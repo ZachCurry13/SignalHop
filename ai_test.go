@@ -45,8 +45,8 @@ func TestFilters(t *testing.T) {
 }
 
 func TestTonightPicks(t *testing.T) {
-	now := time.Now()
-	all := map[string][]program{"2.1": {{show: show{Title: "A"}, Start: now.Add(time.Hour).Unix(), End: now.Add(2 * time.Hour).Unix()}}}
+	now := time.Date(2026, 12, 10, 15, 0, 0, 0, time.Local) // fixed: "tonight" depends on the hour
+	all := map[string][]program{"2.1": {{show: show{Title: "A"}, Start: now.Add(4 * time.Hour).Unix(), End: now.Add(5 * time.Hour).Unix()}}}
 	list := tonightShows(all, []string{"2.1", "9.9"}, now)
 	if len(list) != 1 {
 		t.Fatalf("want 1 show, got %d", len(list))
