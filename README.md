@@ -50,9 +50,16 @@ The image runs as UID/GID `1000:1000` by default. Any UID/GID works; set it with
 not writable, SignalHop logs the folder and the UID/GID it runs as, and keeps serving the
 channel list and tuner status; only playback fails until the mount is fixed.
 
-The container never updates itself. To update, rebuild from a newer copy of this folder.
-If you push the image to a registry, tag each build with a version (for example
-`signalhop:2026-12-09`) and pin that tag; TrueNAS may not re-pull a `latest` tag.
+### Published image
+
+Each version tag (`v1.2.3`) pushed to this repository builds and publishes an x86-64
+image to GitHub Container Registry, as `ghcr.io/<owner>/signalhop:1.2.3` (also `1.2`
+and `latest`), where `<owner>` is the repository owner in lowercase. See the
+repository's **Packages** section for the exact name and tags. To use it instead of
+building, replace `build: .` and `image:` in `docker-compose.yml` with that image.
+
+The container never updates itself. To update, pull a newer version tag. Pin an exact
+version (such as `1.2.3`) rather than `latest`; TrueNAS may not re-pull a `latest` tag.
 
 `/healthz` answers `ok` for health checks and needs no sign-in.
 
@@ -77,6 +84,22 @@ If you push the image to a registry, tag each build with a version (for example
 
 Each viewer uses one tuner, so with a Duo two people (or tabs) can watch at once. A third
 gets "both tuners may be busy". Recording software using the tuner counts too.
+
+## Releasing
+
+Push a version tag to build and publish the image:
+
+```bash
+git tag v1.2.3
+```
+
+```bash
+git push origin v1.2.3
+```
+
+The workflow runs `go vet` and the tests first and publishes nothing if they fail.
+On the very first publish GitHub makes the package private; set it to public once in
+the package's settings so others (and TrueNAS) can pull it without signing in.
 
 ## Development
 
