@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -175,7 +176,8 @@ func clamp(n, lo, hi int) int { return max(lo, min(hi, n)) }
 // deleteRecording removes a recording's files and its entry.
 func (d *dvr) deleteRecording(id string) error {
 	d.stopRecording(id)
-	return d.store.update(func(db *dvrDB) {
+	busy := false
+	err := d.store.update(func(db *dvrDB) {
 		kept := db.Jobs[:0]
 		for _, j := range db.Jobs {
 			if j.ID != id {
@@ -184,6 +186,7 @@ func (d *dvr) deleteRecording(id string) error {
 			}
 			if j.Status == "processing" {
 				kept = append(kept, j) // being converted; deleting now would race the worker
+				busy = true
 				continue
 			}
 			if j.File != "" && inside(d.dir, j.File) {
@@ -196,6 +199,10 @@ func (d *dvr) deleteRecording(id string) error {
 		}
 		db.Jobs = kept
 	})
+	if err == nil && busy {
+		err = errors.New("this recording is still being converted; delete it when it is done")
+	}
+	return err
 }
 
 // inside reports whether rel stays within root (no "..", not absolute).
