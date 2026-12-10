@@ -62,3 +62,6 @@
 .copy-row input { flex: 1; min-width: 0; font-family: var(--font-numbers); font-size: .8rem; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; }
 .cast-menu { right: 8px; min-width: 220px; }
 .cast-menu .hint { margin: 6px 10px; max-width: 240px; }
+.steps { padding-left: 20px; line-height: 1.6; }
+.copy-row { display: flex; gap: 6px; margin: 4px 0 8px; }
+.copy-row input { flex: 1; min-width: 0; font-family: var(--font-numbers); }
