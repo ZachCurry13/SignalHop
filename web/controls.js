@@ -99,7 +99,15 @@ document.addEventListener('keydown', (e) => {
     f: fullScreen,
     c: toggleCaptions,
     m: () => { video.muted = !video.muted; },
+    ' ': () => tv.playlist && (video.paused ? video.play() : video.pause()),
+    ArrowLeft: () => tv.playlist && seekTo(position() - 10),
+    ArrowRight: () => tv.playlist && seekTo(position() + 30),
+    g: () => openGuide(),
+    r: () => dvr.enabled && openRecordings(),
+    '?': () => openHelp(),
   };
+  if (e.key === ' ' && e.target.closest?.('button')) return; // Space presses the focused button instead
+  if (e.target.closest?.('#rw-track')) return; // the rewind bar handles its own arrow keys
   const act = actions[e.key] || actions[e.key.toLowerCase()];
   if (act) { e.preventDefault(); act(); }
 });

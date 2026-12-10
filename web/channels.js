@@ -67,6 +67,16 @@ function channelItem(c) {
   b.addEventListener('touchstart', () => { press = setTimeout(() => toggleHidden(c), 700); }, { passive: true });
   for (const ev of ['touchend', 'touchmove', 'touchcancel']) b.addEventListener(ev, () => clearTimeout(press));
 
+  if (hidden.has(num)) { // shown because the list's "Show" link was tapped
+    const un = document.createElement('button');
+    un.type = 'button';
+    un.className = 'icon-btn unhide';
+    un.textContent = 'Unhide';
+    un.setAttribute('aria-label', 'Unhide ' + c.GuideName);
+    un.addEventListener('click', () => toggleHidden(c));
+    item.append(b, un);
+    return item;
+  }
   const star = document.createElement('button');
   star.type = 'button';
   star.className = 'star' + (favs.has(num) ? ' on' : '');
@@ -86,7 +96,7 @@ function toggleHidden(c) {
   const num = c.GuideNumber;
   if (hidden.has(num)) {
     hidden.delete(num);
-  } else if (confirm(`Hide ${num} ${c.GuideName}? Show it again with "Show hidden channels" in the Tuner panel.`)) {
+  } else if (confirm(`Hide ${num} ${c.GuideName}? To bring it back, tap "hidden · Show" at the bottom of the channel list.`)) {
     hidden.add(num);
   } else {
     return;
@@ -103,11 +113,22 @@ function renderChannels() {
   const shown = orderedChannels();
   const fav = shown.filter((c) => favs.has(c.GuideNumber));
   const rest = shown.filter((c) => !favs.has(c.GuideNumber));
-  const nHidden = showHidden ? 0 : channels.filter((c) => hidden.has(c.GuideNumber)).length;
+  const nHidden = channels.filter((c) => hidden.has(c.GuideNumber)).length;
   const nodes = [];
   if (fav.length) nodes.push(groupLabel('Favorites'), ...fav.map(channelItem));
-  const label = (fav.length ? 'All channels' : 'Channels') + (search ? ` · ${shown.length} match` : nHidden ? ` · ${nHidden} hidden` : '');
+  const label = (fav.length ? 'All channels' : 'Channels') + (search ? ` · ${shown.length} match` : '');
   nodes.push(groupLabel(label), ...rest.map(channelItem));
+  if (nHidden) { // the way back to hidden channels, where people look for it: under the list
+    const note = document.createElement('p');
+    note.className = 'hidden-note';
+    const link = document.createElement('button');
+    link.type = 'button';
+    link.className = 'link-btn';
+    link.textContent = showHidden ? 'Hide them again' : 'Show';
+    link.addEventListener('click', () => { showHidden = !showHidden; renderChannels(); });
+    note.append(`${nHidden} hidden · `, link);
+    nodes.push(note);
+  }
   list.replaceChildren(...nodes);
   markCurrent();
 }
