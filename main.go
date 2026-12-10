@@ -2,6 +2,8 @@
 package main
 
 import (
+	_ "time/tzdata" // TZ works without the OS's time zone files: dates in recording names
+
 	"context"
 	"embed"
 	"errors"
@@ -44,17 +46,25 @@ func main() {
 	defer stop()
 	go streams.reapLoop(ctx, 3*time.Second)
 	go tuner.startup(ctx)
+	g := &guide{dev: dev, url: guideURL}
+	rec := openDVR(envOr("RECORDINGS_DIR", "/recordings"), dev, streams, g)
+	if rec != nil {
+		go rec.loop(ctx)
+		go rec.worker(ctx)
+		go rec.detectAV1()
+	}
 
 	web, _ := fs.Sub(webFS, "web")
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "ok") })
 	enc := &encoder{store: st}
 	go enc.detect()
-	registerAPI(mux, dev, streams, enc)
+	registerAPI(mux, dev, streams, enc, rec)
+	registerDVR(mux, rec)
 	registerUsage(mux, streams)
 	tuner.register(mux)
 	enc.register(mux)
-	(&guide{dev: dev, url: guideURL}).register(mux)
+	g.register(mux)
 	mux.Handle("GET /", http.FileServerFS(web))
 
 	gate := newAuth(os.Getenv("SIGNALHOP_USERNAME"), os.Getenv("SIGNALHOP_PASSWORD"), web, st)

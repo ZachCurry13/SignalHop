@@ -79,6 +79,7 @@ setInterval(() => {
   $('#sleep-btn').textContent = 'Sleep: off';
   $('#sleep-btn').setAttribute('aria-pressed', 'false');
   teardownPlayer();
+  stopRewind();
   stop(session);
   session = null;
   current = null;

@@ -1,0 +1,47 @@
+/* Recording, rewind bar and the Recordings screen. Colors and fonts come from themes/<name>.css. */
+.rec-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--recording); margin-right: 6px; vertical-align: middle; }
+.chip.rec { border-color: var(--recording); }
+.chip.rec[aria-pressed="true"] { background: var(--card); color: var(--text); }
+.chip.rec[aria-pressed="true"] .rec-dot { animation: blink 1.2s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) { .chip.rec[aria-pressed="true"] .rec-dot { animation: none; } }
+.playing-title { cursor: default; max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.rewind {
+  position: absolute; left: 12px; right: 12px; bottom: 12px; background: var(--panel); border: 1px solid var(--border);
+  border-radius: 10px; padding: 6px 10px; display: flex; align-items: center; gap: 8px; opacity: .92;
+}
+.rewind[hidden] { display: none; }
+.stage:has(.rewind:not([hidden])) .toasts { bottom: 64px; }
+.rewind .track { position: relative; flex: 1; height: 10px; background: var(--meter-track); border-radius: 5px; cursor: pointer; min-width: 60px; }
+.rewind .buf { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; background: var(--card-hover); border-radius: 5px; }
+.rewind .pos { position: absolute; top: -4px; width: 4px; height: 18px; background: var(--text); border-radius: 2px; left: calc(100% - 2px); }
+.rewind .t { font-family: var(--font-numbers); font-size: .85rem; white-space: nowrap; min-width: 6ch; text-align: center; }
+@media (max-width: 500px) { #rw-fwd, #rw-back { display: none; } }
+
+.menu-pop {
+  position: absolute; z-index: 5; background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+  padding: 6px; width: 300px; max-width: 90vw; display: flex; flex-direction: column; box-shadow: 0 8px 24px var(--video-backdrop);
+}
+.menu-pop[hidden] { display: none; }
+.menu-pop .h { padding: 8px 10px; display: flex; flex-direction: column; }
+.menu-pop button { background: none; border: 0; text-align: left; padding: 9px 10px; border-radius: 6px; cursor: pointer; color: var(--text); font: inherit; }
+.menu-pop button:hover, .menu-pop button:focus-visible { background: var(--card-hover); }
+.g-prog.rec { box-shadow: inset 3px 0 0 var(--recording); }
+
+.rec-dialog { width: min(640px, 96vw); max-height: 90dvh; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.tabs button { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--main-button); color: var(--main-button-text); border-color: transparent; }
+.rec-list { display: flex; flex-direction: column; gap: 6px; max-height: 50dvh; overflow-y: auto; }
+.item { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.item .sub { color: var(--text-muted); font-size: .85rem; }
+.item .warn { color: var(--warning); font-size: .85rem; }
+.item .acts { display: flex; gap: 6px; flex-shrink: 0; }
+.time-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.time-form b, .time-form .span { grid-column: 1 / -1; }
+.time-form label { color: var(--text-muted); font-size: .85rem; display: flex; flex-direction: column; gap: 4px; }
+.time-form label.check { flex-direction: row; color: var(--text); margin: 0; }
+.time-form input:not([type=checkbox]), .time-form select {
+  padding: 7px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font: inherit;
+}

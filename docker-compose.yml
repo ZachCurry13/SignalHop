@@ -7,16 +7,17 @@ services:
     # user: "568:568"   # e.g. TrueNAS "apps" user; default is 1000:1000
     ports:
       - "8080:8080"
-    # Everything below is optional: the tuner is found automatically.
-    # environment:
-    #   - HDHR_IP=192.0.2.10            # skip discovery and always use this tuner
+    environment:
+      - TZ=America/New_York             # example: set the local time zone (dates in recording names)
+    #   - HDHR_IP=192.0.2.10            # optional: skip discovery and always use this tuner
     #   - SIGNALHOP_USERNAME=viewer     # sign-in needs both of these
     #   - SIGNALHOP_PASSWORD=change-me
-    # volumes:
-    #   - /path/to/signalhop-config:/config   # remembers page choices and sign-ins
+    volumes:
+      - /path/to/tv:/recordings            # recordings and the 3.5-hour rewind buffer (see README)
+    #   - /path/to/signalhop-config:/config   # optional: remembers page choices and sign-ins
     # devices:                         # optional GPU for hardware encoding (see README)
     #   - /dev/dri:/dev/dri
     # group_add:
     #   - "<render-group-id>"
     tmpfs:
-      - /tmp/hls:size=256M   # video chunks live in RAM only
+      - /tmp/hls:size=1G   # live video chunks in RAM; only what is used counts

@@ -33,6 +33,7 @@ To add a theme, copy `dark.css`, change the values, and add a `<link>` for it in
 | `--signal-fair` | Signal readings that are usable but weak (60–79%) |
 | `--signal-poor` | Signal readings that are poor, and "No lock" |
 | `--meter-track` | Empty part of signal meters and bars; the strength line in the Antenna graph |
+| `--recording` | The red recording dot, the Record button's outline, and shows set to record in the guide |
 | `--star` | A favorite channel's star |
 | `--warning` | Non-fatal notices (e.g. refresh failed, weak signal while watching) |
 | `--error` | Errors (e.g. channel could not be tuned, wrong password) |

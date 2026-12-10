@@ -15,9 +15,52 @@ function guideRow(label, line) {
   return row;
 }
 
+// showMenu offers watching or recording a show tapped in the guide.
+function showMenu(c, p, anchor) {
+  const menu = $('#show-menu');
+  const now = Date.now() / 1000;
+  const item = (text, fn) => {
+    const b = el('button', null, text.replace(/^● /, ''));
+    if (text.startsWith('● ')) b.prepend(el('span', 'rec-dot'));
+    b.type = 'button';
+    b.setAttribute('role', 'menuitem');
+    b.addEventListener('click', async () => {
+      menu.hidden = true;
+      try { await fn(); } catch (e) { toast('rec', e.message); }
+    });
+    return b;
+  };
+  const head = el('div', 'h');
+  head.append(el('b', null, p.title + (p.episodeNumber ? ' · ' + p.episodeNumber : '')),
+    el('span', 'hint', `${c.GuideNumber} ${c.GuideName} · ${clock(p.start)}–${clock(p.end)}`));
+  const items = [item(p.start <= now ? '▶ Watch now' : '▶ Watch this channel', () => { guideDlg.close(); play(c.GuideNumber); })];
+  const rec = async (path, body, note) => {
+    dvr = await postJSON(path, body);
+    toast('rec', note, 'info', ['Recordings', () => { guideDlg.close(); openRecordings(); }]);
+    openGuide();
+  };
+  if (dvr.enabled) {
+    items.push(item('● Record this show', () => rec('/api/dvr/record', { channel: c.GuideNumber, start: p.start }, `${p.title} will be recorded.`)));
+    if (p.seriesId) {
+      items.push(item('● Record series: new episodes', () => rec('/api/dvr/rules', { kind: 'series', seriesId: p.seriesId, newOnly: true }, `New episodes of ${p.title} will be recorded.`)));
+      items.push(item('● Record series: all episodes', () => rec('/api/dvr/rules', { kind: 'series', seriesId: p.seriesId }, `All episodes of ${p.title} will be recorded, each once.`)));
+    }
+  }
+  items.push(item('Close', () => {}));
+  menu.replaceChildren(head, ...items);
+  guideDlg.append(menu); // inside the dialog, so it shows above it
+  const box = anchor.getBoundingClientRect();
+  const host = guideDlg.getBoundingClientRect();
+  menu.style.left = Math.min(box.left - host.left, host.width - 300) + 'px';
+  menu.style.top = box.bottom - host.top + 4 + 'px';
+  menu.hidden = false;
+  menu.querySelector('button').focus();
+}
+
 async function openGuide() {
-  guideDlg.showModal();
-  await loadGuide(); // fresh data; the server caches it for 15 minutes
+  if (!guideDlg.open) guideDlg.showModal();
+  $('#show-menu').hidden = true;
+  await Promise.all([loadGuide(), loadDVR()]); // fresh data; the server caches the guide for 15 minutes
   const now = Date.now() / 1000;
   const start = Math.floor(now / 1800) * 1800; // on the half hour
   const head = document.createElement('div');
@@ -41,19 +84,21 @@ async function openGuide() {
       const to = Math.min(p.end, start + span) - start;
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'g-prog' + (p.start <= now && p.end > now ? ' now' : '');
+      const planned = dvr.jobs.some((j) => j.channel === c.GuideNumber && j.start === p.start && ['scheduled', 'recording'].includes(j.status));
+      b.className = 'g-prog' + (p.start <= now && p.end > now ? ' now' : '') + (planned ? ' rec' : '');
       b.style.left = pct(from);
       b.style.width = `calc(${pct(to - from)} - 2px)`;
       b.textContent = p.title;
+      if (planned) b.prepend(el('span', 'rec-dot'));
       b.title = `${p.title} · ${clock(p.start)}–${clock(p.end)}`;
-      b.addEventListener('click', () => { guideDlg.close(); play(c.GuideNumber); });
+      b.addEventListener('click', (e) => showMenu(c, p, e.currentTarget));
       line.append(b);
     }
     rows.push(guideRow(`${favs.has(c.GuideNumber) ? '★ ' : ''}${c.GuideNumber} ${c.GuideName}`, line));
   }
   $('#guide-grid').replaceChildren(...rows);
   $('#guide-note').textContent = rows.length > 1
-    ? 'From SiliconDust\'s guide service. Tap a show to watch its channel.'
+    ? 'From SiliconDust\'s guide service. Tap a show to watch or record it.'
     : 'No guide data: SignalHop could not reach SiliconDust\'s guide service, or it has nothing for these channels.';
 }
 

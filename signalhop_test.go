@@ -145,8 +145,8 @@ func TestFailedTuneReportsError(t *testing.T) {
 func TestHLSPathsAreChecked(t *testing.T) {
 	m := newManager(ramDir(t), newDevice("127.0.0.1"), time.Minute)
 	mux := http.NewServeMux()
-	registerAPI(mux, m.dev, m, &encoder{store: openStore(ramDir(t))})
-	for _, p := range []string{"/hls/0123456789abcdef0123456789abcdef/index.m3u8", "/hls/xyz/index.m3u8", "/hls/0123456789abcdef0123456789abcdef/..%2f..%2fetc"} {
+	registerAPI(mux, m.dev, m, &encoder{store: openStore(ramDir(t))}, nil)
+	for _, p := range []string{"/hls/0123456789abcdef0123456789abcdef/live.m3u8", "/hls/xyz/live.m3u8", "/hls/0123456789abcdef0123456789abcdef/..%2f..%2fetc"} {
 		rec := httptest.NewRecorder()
 		mux.ServeHTTP(rec, httptest.NewRequest("GET", p, nil))
 		if rec.Code != http.StatusNotFound {

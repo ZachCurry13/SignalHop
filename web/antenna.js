@@ -103,6 +103,7 @@ async function tuneAntenna(num) {
   resetPeaks();
   if (num === current && session && !antTuned) return; // the playing video already holds it
   teardownPlayer();
+  stopRewind();
   $('#ant-where').textContent = 'Tuning…';
   try {
     const res = await postJSON('/api/play', { session, channel: num, quality: 'antenna' });

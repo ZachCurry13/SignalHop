@@ -2,16 +2,18 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"time"
 )
 
 var (
 	idRe      = regexp.MustCompile(`^[0-9a-f]{32}$`)
-	hlsFileRe = regexp.MustCompile(`^(index\.m3u8|seg[0-9]+\.ts)$`)
+	hlsFileRe = regexp.MustCompile(`^(live\.m3u8|seg[0-9]+\.ts)$`)
 	channelRe = regexp.MustCompile(`^[0-9]{1,4}(\.[0-9]{1,4})?$`)
 )
 
@@ -33,6 +35,9 @@ type playRequest struct {
 	Channel string `json:"channel"`
 	Audio   int    `json:"audio"`
 	Quality string `json:"quality"`
+
+	Recording string  `json:"recording"` // play a recording instead of a channel
+	Offset    float64 `json:"offset"`    // seconds into the recording
 }
 
 func readBody(w http.ResponseWriter, r *http.Request, v any) bool {
@@ -44,7 +49,7 @@ func readBody(w http.ResponseWriter, r *http.Request, v any) bool {
 	return true
 }
 
-func registerAPI(mux *http.ServeMux, dev *device, m *manager, enc *encoder) {
+func registerAPI(mux *http.ServeMux, dev *device, m *manager, enc *encoder, d *dvr) {
 	mux.HandleFunc("GET /api/channels", func(w http.ResponseWriter, r *http.Request) {
 		list, err := dev.channels(r.URL.Query().Get("refresh") == "1")
 		if err != nil && list == nil {
@@ -67,7 +72,11 @@ func registerAPI(mux *http.ServeMux, dev *device, m *manager, enc *encoder) {
 			jsonError(w, http.StatusBadGateway, err.Error())
 			return
 		}
-		m.label(&rep, r.URL.Query().Get("me"))
+		var recording []string
+		if d != nil {
+			rep.Soon, recording = d.notice(), d.channelsRecording()
+		}
+		m.label(&rep, r.URL.Query().Get("me"), recording)
 		writeJSON(w, http.StatusOK, rep)
 	})
 
@@ -80,19 +89,20 @@ func registerAPI(mux *http.ServeMux, dev *device, m *manager, enc *encoder) {
 			jsonError(w, http.StatusBadRequest, "quality must be high, mobile or antenna")
 			return
 		}
-		if !channelRe.MatchString(req.Channel) || !dev.hasChannel(req.Channel) {
-			jsonError(w, http.StatusBadRequest, "unknown channel")
+		opts, label, err := playSource(req, dev, d)
+		if err != nil {
+			jsonError(w, http.StatusBadRequest, err.Error())
 			return
 		}
 		if idRe.MatchString(req.Session) {
 			m.stop(req.Session) // switching channels: free this viewer's tuner first
 		}
-		opts := encodeOpts{Quality: req.Quality, Audio: req.Audio, HW: req.Quality != "antenna" && enc.on()}
-		s, err := m.play(req.Channel, opts)
+		opts.HW = req.Quality != "antenna" && enc.on()
+		s, err := m.play(label, opts)
 		if err != nil && opts.HW {
 			log.Printf("hardware encoding failed (%v); trying again without it", err)
 			opts.HW = false
-			s, err = m.play(req.Channel, opts)
+			s, err = m.play(label, opts)
 		}
 		if err != nil {
 			jsonError(w, http.StatusBadGateway, err.Error())
@@ -100,7 +110,8 @@ func registerAPI(mux *http.ServeMux, dev *device, m *manager, enc *encoder) {
 		}
 		resp := map[string]any{"session": s.id, "tracks": s.audioTracks()}
 		if opts.Quality != "antenna" {
-			resp["playlist"] = "/hls/" + s.id + "/index.m3u8"
+			resp["playlist"] = "/hls/" + s.id + "/live.m3u8"
+			resp["rewind"] = opts.Keep
 		}
 		writeJSON(w, http.StatusOK, resp)
 	})
@@ -119,16 +130,55 @@ func registerAPI(mux *http.ServeMux, dev *device, m *manager, enc *encoder) {
 
 	mux.HandleFunc("GET /hls/{id}/{file}", func(w http.ResponseWriter, r *http.Request) {
 		id, file := r.PathValue("id"), r.PathValue("file")
-		if !idRe.MatchString(id) || !hlsFileRe.MatchString(file) || !m.touch(id) {
+		s := m.get(id)
+		if !idRe.MatchString(id) || !hlsFileRe.MatchString(file) || s == nil {
 			http.NotFound(w, r)
 			return
 		}
-		if filepath.Ext(file) == ".m3u8" {
+		s.touch()
+		if file == "live.m3u8" {
+			delay, _ := strconv.Atoi(r.URL.Query().Get("delay"))
+			b, err := s.livePlaylist(max(0, delay))
+			if err != nil {
+				http.NotFound(w, r)
+				return
+			}
 			w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
 			w.Header().Set("Cache-Control", "no-cache")
-		} else {
-			w.Header().Set("Content-Type", "video/mp2t")
+			w.Write(b)
+			return
 		}
-		http.ServeFile(w, r, filepath.Join(m.root, id, file))
+		w.Header().Set("Content-Type", "video/mp2t")
+		http.ServeFile(w, r, filepath.Join(s.dir, file))
 	})
+}
+
+// playSource decides what a play request plays: a recording, a channel being
+// recorded (from its file, saving a tuner), or the tuner itself.
+func playSource(req playRequest, dev *device, d *dvr) (encodeOpts, string, error) {
+	o := encodeOpts{Quality: req.Quality, Audio: req.Audio, Keep: ramKeep}
+	if d != nil {
+		o.Keep = diskKeep
+	}
+	if req.Quality == "antenna" {
+		o.Keep = 0
+	}
+	if req.Recording != "" {
+		if d == nil || !jobIDRe.MatchString(req.Recording) || req.Quality == "antenna" {
+			return o, "", errors.New("no such recording")
+		}
+		path, growing, err := d.source(req.Recording)
+		o.File, o.Follow, o.Start = path, growing, max(0, req.Offset)
+		return o, "rec:" + req.Recording, err
+	}
+	if !channelRe.MatchString(req.Channel) || !dev.hasChannel(req.Channel) {
+		return o, "", errors.New("unknown channel")
+	}
+	if d != nil && req.Quality != "antenna" {
+		if path, began, ok := d.recordingOf(req.Channel); ok {
+			o.File, o.Follow = path, true
+			o.Start = max(0, float64(time.Now().Unix()-began-4)) // join near the live edge
+		}
+	}
+	return o, req.Channel, nil
 }

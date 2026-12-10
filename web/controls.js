@@ -41,6 +41,7 @@ function renderControls() {
   }));
   applyCaptions();
   renderPrev();
+  renderRecordButton();
 }
 
 function closeAudioMenu() {
