@@ -18,6 +18,7 @@ import (
 
 type session struct {
 	id, dir, channel string
+	readyKey         string // what it plays, for keeping it ready (ready.go); "" for recordings
 	started          time.Time
 	cancel           context.CancelFunc
 	done             chan struct{} // closed once ffmpeg exited and the folder is gone
@@ -56,10 +57,13 @@ type manager struct {
 
 	mu       sync.Mutex
 	sessions map[string]*session
+	ready    map[string]string // readyKey -> a stream kept ready after its viewer left (ready.go)
 }
 
 func newManager(root string, dev *device, idle time.Duration) *manager {
-	return &manager{root: root, dev: dev, hub: newHub(dev), idle: idle, command: ffmpegCommand, sessions: map[string]*session{}}
+	m := &manager{root: root, dev: dev, hub: newHub(dev), idle: idle, command: ffmpegCommand, sessions: map[string]*session{}, ready: map[string]string{}}
+	m.hub.yield = m.dropReady // a channel kept ready gives its tuner to anything that needs one
+	return m
 }
 
 func newID() string {
@@ -112,7 +116,7 @@ func (m *manager) start(channel string, o encodeOpts) (*session, error) {
 		return nil, fmt.Errorf("cannot start ffmpeg: %w", err)
 	}
 	s := &session{id: id, dir: dir, channel: channel, started: time.Now(), cancel: cancel, done: make(chan struct{}),
-		file: o.File != "", keep: o.Keep}
+		file: o.File != "", keep: o.Keep, readyKey: readyKey(channel, o)}
 	go scanFFmpeg(logR, "stream "+id[:8]+":", func(t []audioTrack) {
 		s.mu.Lock()
 		s.tracks = t
@@ -135,6 +139,7 @@ func (m *manager) start(channel string, o encodeOpts) (*session, error) {
 		if in != nil {
 			in.Close() // waits until the tuner is free when this was its last reader
 		}
+		m.forgetReady(s)
 		m.mu.Lock()
 		delete(m.sessions, id)
 		m.mu.Unlock()
@@ -148,6 +153,10 @@ func (m *manager) start(channel string, o encodeOpts) (*session, error) {
 // play starts a stream and waits until it is usable: the first video chunk, or for
 // a tune-only antenna stream, a moment to show the tuner accepted the channel.
 func (m *manager) play(channel string, o encodeOpts) (*session, error) {
+	if s := m.unpark(readyKey(channel, o)); s != nil {
+		log.Printf("stream %s: channel %s was kept ready", s.id[:8], channel)
+		return s, nil
+	}
 	s, err := m.start(channel, o)
 	if err != nil {
 		return nil, err

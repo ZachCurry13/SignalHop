@@ -15,11 +15,12 @@ function fmtTime(s) {
 function startRewind(res, rec = null, offset = 0) {
   Object.assign(tv, { playlist: res.playlist, delay: 0, keep: res.rewind || 0, since: Date.now(), rec, offset, pausedAt: 0 });
   $('#rewind').hidden = !tv.keep;
+  video.controls = !tv.keep; // the browser's own controls would show through behind the rewind bar
   $('#rw-live').hidden = !!rec;
   renderRewind();
 }
 
-function stopRewind() { tv.playlist = ''; tv.rec = null; $('#rewind').hidden = true; $('#skip-ad').hidden = true; }
+function stopRewind() { tv.playlist = ''; tv.rec = null; $('#rewind').hidden = true; $('#skip-ad').hidden = true; video.controls = true; }
 
 function age() { return (Date.now() - tv.since) / 1000; }
 function lag() { return hls && hls.latency ? hls.latency : 3; }

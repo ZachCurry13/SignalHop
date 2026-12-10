@@ -17,6 +17,7 @@
 .toast.info { border-left-color: var(--main-button); }
 .toast button { background: none; border: 0; cursor: pointer; color: var(--main-button); padding: 2px 4px; }
 .toast .x { color: var(--text-muted); margin-left: auto; }
+@media (max-width: 600px) { .toasts { right: 12px; max-width: none; } .toast { flex-wrap: nowrap; } } /* phones: one wide line, not a tall box over the picture */
 
 .usage { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
 .usage .tun {

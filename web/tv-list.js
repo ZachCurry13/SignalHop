@@ -1,0 +1,99 @@
+'use strict';
+// TV remote mode: the side panel, with the channel list (favorites first) or recordings,
+// and buttons for the guide, recordings, help and leaving TV mode. Old-browser JavaScript.
+var favs = JSON.parse(localStorage.getItem('signalhop.favs') || '[]');
+var hiddenChs = JSON.parse(localStorage.getItem('signalhop.hidden') || '[]');
+var side = { view: 'channels', favOnly: false, zone: 'list', at: 0 };
+
+function shown() {
+  var vis = channels.filter(function (c) { return hiddenChs.indexOf(c.GuideNumber) < 0; });
+  var f = vis.filter(function (c) { return favs.indexOf(c.GuideNumber) >= 0; });
+  return side.favOnly ? f : f.concat(vis.filter(function (c) { return favs.indexOf(c.GuideNumber) < 0; }));
+}
+function item(title, sub, onPick, on) {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'ch' + (on ? ' on' : '');
+  b.textContent = title;
+  var s = document.createElement('small');
+  s.textContent = sub || ' ';
+  b.appendChild(s);
+  b.addEventListener('click', onPick);
+  return b;
+}
+function group(text) { var p = document.createElement('p'); p.className = 'group'; p.textContent = text; return p; }
+
+function refreshList() { if (side.view === 'channels') renderChannels(); }
+function renderChannels() {
+  var list = $('list'), all = shown();
+  list.innerHTML = '';
+  if (side.favOnly) list.appendChild(group('Favorites only · FAV shows all'));
+  all.forEach(function (c, i) {
+    var fav = favs.indexOf(c.GuideNumber) >= 0;
+    if (!side.favOnly && i === 0 && fav) list.appendChild(group('Favorites'));
+    if (!side.favOnly && i > 0 && favs.indexOf(all[i - 1].GuideNumber) >= 0 && !fav) list.appendChild(group('All channels'));
+    list.appendChild(item(c.GuideNumber + '  ' + c.GuideName, nowLine(c.GuideNumber), function () { play(c.GuideNumber); closeSide(); }, c.GuideNumber === current));
+  });
+  if (!all.length) list.appendChild(group(side.favOnly ? 'No favorites yet: star channels on the full page.' : 'No channels. Run a channel scan from the full page.'));
+  mark();
+}
+function renderRecordings() {
+  api('/api/dvr').then(function (d) {
+    dvr = d;
+    var list = $('list');
+    list.innerHTML = '';
+    list.appendChild(group('Recordings · Back returns to channels'));
+    var done = (d.jobs || []).filter(function (j) { return j.status === 'done'; }).reverse();
+    done.forEach(function (j) {
+      var when = new Date(j.start * 1000).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      list.appendChild(item(j.title + (j.episodeNumber ? ' · ' + j.episodeNumber : ''), when + (j.position > 30 ? ' · resumes' : ''), function () { playRecording(j); closeSide(); }));
+    });
+    if (!done.length) list.appendChild(group(d.enabled ? 'Nothing recorded yet.' : 'Recording is off on this SignalHop.'));
+    side.at = 0;
+    mark();
+  }).catch(function (e) { toast(e.message); });
+}
+
+function openSide(view) {
+  side.view = view;
+  side.zone = 'list';
+  $('side').hidden = false;
+  if (view === 'recordings') { renderRecordings(); return; }
+  renderChannels();
+  side.at = Math.max(0, targets().map(function (b) { return b.classList.contains('on'); }).indexOf(true));
+  mark();
+}
+function closeSide() { $('side').hidden = true; side.view = 'channels'; }
+function toggleFav() { side.favOnly = !side.favOnly; openSide('channels'); }
+
+// --- moving with the remote ---
+function targets() { return [].slice.call(document.querySelectorAll(side.zone === 'bar' ? '.tvbtn' : '#list .ch')); }
+function mark() {
+  [].forEach.call(document.querySelectorAll('#side .focus'), function (e) { e.classList.remove('focus'); });
+  var t = targets();
+  if (!t.length || $('side').hidden) return;
+  side.at = Math.max(0, Math.min(side.at, t.length - 1));
+  t[side.at].classList.add('focus');
+  if (side.zone === 'list') t[side.at].scrollIntoView(false);
+}
+// sideKey handles a remote key while the panel is open.
+function sideKey(k) {
+  if (k === 'back') { if (side.view === 'recordings') openSide('channels'); else closeSide(); return; }
+  if (k === 'ok') { var t = targets()[side.at]; if (t) t.click(); return; }
+  if (side.zone === 'bar') {
+    if (k === 'left') side.at--;
+    if (k === 'right') side.at++;
+    if (k === 'down') { side.zone = 'list'; side.at = 0; }
+  } else {
+    if (k === 'up' && side.at === 0) { side.zone = 'bar'; side.at = 0; } else if (k === 'up') side.at--;
+    if (k === 'down') side.at++;
+    if (k === 'chup') side.at -= 6; // CH/PAGE pages through the list
+    if (k === 'chdown') side.at += 6;
+  }
+  mark();
+}
+
+$('t-guide').addEventListener('click', function () { closeSide(); openGuide(); });
+$('t-recordings').addEventListener('click', function () { openSide('recordings'); });
+$('t-help').addEventListener('click', function () { closeSide(); $('help').hidden = false; });
+$('t-exit').addEventListener('click', function () { localStorage.setItem('signalhop.tv', '0'); location.href = '/'; });

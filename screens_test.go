@@ -120,3 +120,19 @@ func TestTVSignIn(t *testing.T) {
 		}
 	}
 }
+
+func TestTVSetupScript(t *testing.T) {
+	old := version
+	defer func() { version = old }()
+	for _, tc := range []struct{ v, want string }{{"1.8.1", "VERSION='1.8.1'"}, {"dev", "VERSION='@VERSION@'"}, {"1.8.1'; rm -rf /", "VERSION='@VERSION@'"}} {
+		version = tc.v
+		rec := httptest.NewRecorder()
+		serveTVSetup(rec, httptest.NewRequest("GET", "/tv-setup.sh", nil))
+		if !strings.Contains(rec.Body.String(), tc.want) {
+			t.Errorf("version %q: script lacks %s", tc.v, tc.want)
+		}
+	}
+	if !public("/tv-setup.sh") {
+		t.Error("a TV's shell cannot sign in, so the setup script must be public")
+	}
+}

@@ -1,12 +1,12 @@
 'use strict';
-// TV remote mode. Written for old TV browsers (webOS 4 has Chrome 53): no async/await,
-// no object spread, no optional chaining, no Element.append. Check before using anything newer.
+// TV remote mode: watching. Written for old TV browsers (webOS 4 has Chrome 53): no async/await,
+// no arrow functions, no object spread, no optional chaining, no Element.append.
+// tv-list.js has the channel list, tv-guide.js the guide grid, tv-keys.js the remote.
 var $ = function (id) { return document.getElementById(id); };
 var video = $('video');
-var channels = [], guide = {}, session = null, current = null, hls = null;
-var zone = 'list', at = 0, view = 'channels', digits = '', digitTimer = null, osdTimer = null;
-var favs = JSON.parse(localStorage.getItem('signalhop.favs') || '[]');
-var hiddenChs = JSON.parse(localStorage.getItem('signalhop.hidden') || '[]');
+var channels = [], guide = {}, dvr = { jobs: [] }, session = null, current = null, hls = null;
+var live = { playlist: '', keep: 0, delay: 0, pausedAt: 0, rec: false };
+var toastTimer = null, bannerTimer = null;
 
 function api(path, body) {
   var opts = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' } : { credentials: 'same-origin' };
@@ -20,94 +20,42 @@ function api(path, body) {
 }
 
 function clock(unix) { return new Date(unix * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+function channel(num) { return channels.filter(function (c) { return c.GuideNumber === num; })[0]; }
 function nowLine(num) {
   var g = guide[num] || [];
   return g[0] ? g[0].title + ' · until ' + clock(g[0].end) + (g[1] ? ' · then ' + g[1].title : '') : '';
 }
-function osd(text, stay) {
-  $('osd').textContent = text;
-  clearTimeout(osdTimer);
-  if (!stay) osdTimer = setTimeout(function () { $('osd').textContent = ''; }, 5000);
+function toast(text, stay) {
+  $('toast').textContent = text;
+  clearTimeout(toastTimer);
+  if (!stay) toastTimer = setTimeout(function () { $('toast').textContent = ''; }, 4000);
 }
 
-// --- the list: channels (favorites first) or recordings ---
-function item(title, sub, onPick, on) {
-  var b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'ch' + (on ? ' on' : '');
-  b.textContent = title;
-  var s = document.createElement('small');
-  s.textContent = sub;
-  b.appendChild(s);
-  b.addEventListener('click', onPick);
-  return b;
-}
-function group(text) { var p = document.createElement('p'); p.className = 'group'; p.textContent = text; return p; }
-function shown() {
-  var vis = channels.filter(function (c) { return hiddenChs.indexOf(c.GuideNumber) < 0; });
-  var f = vis.filter(function (c) { return favs.indexOf(c.GuideNumber) >= 0; });
-  return f.concat(vis.filter(function (c) { return favs.indexOf(c.GuideNumber) < 0; }));
-}
-function renderChannels() {
-  var list = $('list');
-  list.innerHTML = '';
-  var all = shown();
-  all.forEach(function (c, i) {
-    if (i === 0 && favs.indexOf(c.GuideNumber) >= 0) list.appendChild(group('Favorites'));
-    if (i > 0 && favs.indexOf(all[i - 1].GuideNumber) >= 0 && favs.indexOf(c.GuideNumber) < 0) list.appendChild(group('All channels'));
-    list.appendChild(item(c.GuideNumber + '  ' + c.GuideName, nowLine(c.GuideNumber) || ' ', function () { play(c.GuideNumber); }, c.GuideNumber === current));
-  });
-  if (!all.length) list.innerHTML = '<p class="hint">No channels. Run a channel scan from the full page.</p>';
-  mark();
-}
-function renderRecordings() {
-  api('/api/dvr').then(function (d) {
-    var list = $('list');
-    list.innerHTML = '';
-    list.appendChild(group('Recordings · Back returns to channels'));
-    var done = (d.jobs || []).filter(function (j) { return j.status === 'done'; }).reverse();
-    done.forEach(function (j) {
-      var when = new Date(j.start * 1000).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-      list.appendChild(item(j.title + (j.episodeNumber ? ' · ' + j.episodeNumber : ''), when + (j.position > 30 ? ' · resumes' : ''), function () { playRecording(j); }));
-    });
-    if (!done.length) list.appendChild(group(d.enabled ? 'Nothing recorded yet.' : 'Recording is off on this SignalHop.'));
-    at = 0;
-    mark();
-  }).catch(function (e) { osd(e.message); });
-}
-
-// --- moving with the remote ---
-function targets() { return zone === 'bar' ? [].slice.call(document.querySelectorAll('.tvbtn')) : [].slice.call(document.querySelectorAll('#list .ch')); }
-function mark() {
-  [].forEach.call(document.querySelectorAll('.focus'), function (e) { e.classList.remove('focus'); });
-  var t = targets();
-  if (!t.length) return;
-  at = Math.max(0, Math.min(at, t.length - 1));
-  t[at].classList.add('focus');
-  if (zone === 'list') t[at].scrollIntoView(false);
-}
-function move(key) {
-  if (zone === 'bar') {
-    if (key === 'left') at--;
-    if (key === 'right') at++;
-    if (key === 'down') { zone = 'list'; at = Math.max(0, targets().map(function (b) { return b.classList.contains('on'); }).indexOf(true)); }
-  } else {
-    if (key === 'up' && at === 0) { zone = 'bar'; at = 0; } else if (key === 'up') at--;
-    if (key === 'down') at++;
-  }
-  mark();
+// The banner: channel, the show on now and what's next; shown after a change and on INFO.
+function banner(show) {
+  clearTimeout(bannerTimer);
+  if (!show || !current) { $('banner').hidden = true; return; }
+  var c = channel(current), g = guide[current] || [], p = g[0], now = Date.now() / 1000;
+  $('b-num').textContent = current;
+  $('b-title').textContent = (c ? c.GuideName : '') + (p ? ' · ' + p.title : '');
+  $('b-sub').textContent = p ? clock(p.start) + ' – ' + clock(p.end) + (g[1] ? ' · then: ' + g[1].title : '') + ' · REC to record' : 'No guide for this channel';
+  $('b-bar').style.width = p ? Math.max(0, Math.min(100, (now - p.start) / (p.end - p.start) * 100)) + '%' : '0';
+  $('b-clock').textContent = clock(now);
+  $('banner').hidden = false;
+  bannerTimer = setTimeout(function () { $('banner').hidden = true; }, 6000);
 }
 
 // --- playing ---
 function attach(url) {
   if (hls) { hls.destroy(); hls = null; }
-  if (video.canPlayType('application/vnd.apple.mpegurl')) { // the TV's own player, when it has HLS
+  // The TV's own player on LG and where there is no other; some desktop browsers claim HLS and then fail.
+  if (video.canPlayType('application/vnd.apple.mpegurl') && (/Web0S|webOS/.test(navigator.userAgent) || !window.MediaSource)) {
     video.src = url;
     video.play();
     return;
   }
   loadHls(function () {
-    if (!window.Hls || !Hls.isSupported()) { osd('This TV cannot play live streams.', true); return; }
+    if (!window.Hls || !Hls.isSupported()) { toast('This TV cannot play live streams.', true); return; }
     hls = new Hls({ liveSyncDurationCount: 2 });
     hls.loadSource(url);
     hls.attachMedia(video);
@@ -119,31 +67,34 @@ function loadHls(done) {
   var s = document.createElement('script');
   s.src = '/vendor/hls.min.js';
   s.onload = done;
-  s.onerror = function () { osd('Could not load the video player.', true); };
+  s.onerror = function () { toast('Could not load the video player.', true); };
   document.head.appendChild(s);
 }
-function start(body, label) {
-  osd('Tuning ' + label + '…', true);
+function start(body, label, rec) {
+  toast('Tuning ' + label + '…', true);
   body.session = session;
   body.quality = 'high';
   body.audio = 0;
   return api('/api/play', body).then(function (res) {
     session = res.session;
+    live = { playlist: res.playlist, keep: res.rewind || 0, delay: 0, pausedAt: 0, rec: rec };
     attach(res.playlist);
-    osd(label);
-  }).catch(function (e) { osd(e.message, true); });
+    toast('');
+  }).catch(function (e) { toast(e.message, true); });
 }
 function play(num) {
-  var c = channels.filter(function (x) { return x.GuideNumber === num; })[0];
-  if (!c) { osd('No channel ' + num); return; }
+  var c = channel(num);
+  if (channels.length && !c) { toast('No channel ' + num); return; }
   current = num;
   localStorage.setItem('signalhop.last', num);
-  if (view === 'channels') renderChannels();
-  start({ channel: num }, num + ' ' + c.GuideName + (nowLine(num) ? ' · ' + nowLine(num) : ''));
+  refreshList();
+  banner(true);
+  start({ channel: num }, num + (c ? ' ' + c.GuideName : ''), false);
 }
 function playRecording(j) {
   current = null;
-  start({ recording: j.id, offset: j.position > 30 ? j.position - 5 : 0 }, '▶ ' + j.title);
+  banner(false);
+  start({ recording: j.id, offset: j.position > 30 ? j.position - 5 : 0 }, '▶ ' + j.title, true);
 }
 function step(dir) { // CH+ goes up in channel number, CH− down
   var list = shown().map(function (c) { return c.GuideNumber; }).sort(function (a, b) { return parseFloat(a) - parseFloat(b) || a.localeCompare(b); });
@@ -151,65 +102,62 @@ function step(dir) { // CH+ goes up in channel number, CH− down
   var i = list.indexOf(current);
   play(list[(i < 0 ? 0 : i + dir + list.length) % list.length]);
 }
-function togglePause() {
-  if (!video.src && !hls) return;
-  if (video.paused) { video.play(); osd('▶'); } else { video.pause(); osd('❚❚ Paused', true); }
+
+// Live TV rewinds by asking for the playlist moved back `delay` seconds, as the full page does.
+function relive(delay) {
+  live.delay = Math.max(0, Math.min(live.keep, delay));
+  attach(live.playlist + '?delay=' + Math.round(live.delay));
+}
+function togglePause(want) {
+  if (!live.playlist || (want === 'play' && !video.paused) || (want === 'pause' && video.paused)) return;
+  if (!video.paused) { video.pause(); live.pausedAt = Date.now(); toast('❚❚ Paused', true); return; }
+  toast('▶');
+  if (!live.rec && live.pausedAt) relive(live.delay + (Date.now() - live.pausedAt) / 1000); else video.play();
+  live.pausedAt = 0;
+}
+function skip(sec) {
+  if (!live.playlist) return;
+  if (live.rec) { video.currentTime = Math.max(0, video.currentTime + sec); return; }
+  if (!live.keep) { toast('Rewind needs a recordings folder on SignalHop.'); return; }
+  relive(live.delay - sec);
+  toast(live.delay ? Math.round(live.delay) + ' s behind live' : 'Live');
+}
+function toLive() { if (live.playlist && !live.rec) { relive(0); toast('Live'); } }
+
+function record(num, startAt, label) {
+  api('/api/dvr/record', { channel: num, start: startAt }).then(function (d) {
+    dvr = d;
+    toast('● ' + label + ' will be recorded.');
+    refreshGrid();
+  }).catch(function (e) { toast(e.message); });
+}
+function captions() {
+  var t = video.textTracks && video.textTracks[0];
+  if (!t) { toast('No captions from this TV\'s player.'); return; }
+  t.mode = t.mode === 'showing' ? 'hidden' : 'showing';
+  toast('Captions ' + (t.mode === 'showing' ? 'on' : 'off'));
 }
 
-// --- keys: webOS remote codes plus a keyboard's ---
-var KEY = { 37: 'left', 38: 'up', 39: 'right', 40: 'down', 13: 'ok', 33: 'chup', 427: 'chup', 34: 'chdown', 428: 'chdown',
-  415: 'play', 19: 'pause', 179: 'toggle', 10252: 'toggle', 32: 'toggle', 461: 'back', 8: 'back', 27: 'back' };
-document.addEventListener('keydown', function (e) {
-  var code = e.keyCode, k = KEY[code];
-  var d = code >= 48 && code <= 57 ? code - 48 : code >= 96 && code <= 105 ? code - 96 : -1;
-  if (d >= 0 || ((code === 190 || code === 110 || code === 189) && digits)) {
-    digits += d >= 0 ? String(d) : '.';
-    osd('Channel ' + digits, true);
-    clearTimeout(digitTimer);
-    digitTimer = setTimeout(function () { var n = digits; digits = ''; play(n); }, 1500);
-    e.preventDefault();
-    return;
-  }
-  if (!k) return;
-  e.preventDefault();
-  if (k === 'ok' && digits) { clearTimeout(digitTimer); var n = digits; digits = ''; play(n); return; }
-  if (!$('help').hidden) { if (k === 'back' || k === 'ok') $('help').hidden = true; return; }
-  if (document.body.classList.contains('full')) {
-    if (k === 'back' || k === 'ok' || k === 'up' || k === 'down') document.body.classList.remove('full');
-    else if (k === 'chup') step(1); else if (k === 'chdown') step(-1);
-    else if (k === 'play' || k === 'pause' || k === 'toggle') togglePause();
-    return;
-  }
-  if (k === 'up' || k === 'down' || k === 'left' || k === 'right') move(k);
-  else if (k === 'ok') { var t = targets()[at]; if (t) t.click(); }
-  else if (k === 'chup') step(1);
-  else if (k === 'chdown') step(-1);
-  else if (k === 'play') { if (video.paused) togglePause(); }
-  else if (k === 'pause') { if (!video.paused) togglePause(); }
-  else if (k === 'toggle') togglePause();
-  else if (k === 'back') {
-    if (view === 'recordings') { view = 'channels'; renderChannels(); } else document.body.classList.add('full');
-  }
+video.addEventListener('error', function () { toast('The picture stopped. Change channel to try again.', true); });
+window.addEventListener('pagehide', function () { // keeps the channel ready briefly, so reopening is instant
+  if (session) navigator.sendBeacon('/api/stop', JSON.stringify({ session: session, park: true }));
 });
-
-$('b-recordings').addEventListener('click', function () { view = 'recordings'; zone = 'list'; renderRecordings(); });
-$('b-help').addEventListener('click', function () { $('help').hidden = false; });
-$('b-exit').addEventListener('click', function () { localStorage.setItem('signalhop.tv', '0'); location.href = '/'; });
-video.addEventListener('click', function () { document.body.classList.toggle('full'); });
-video.addEventListener('error', function () { osd('The picture stopped. Press OK on a channel to try again.', true); });
-window.addEventListener('pagehide', function () { if (session) navigator.sendBeacon('/api/stop', JSON.stringify({ session: session })); });
-
 // Keep-alive and tuner labels; a paused viewer keeps its place, as on the full page.
 setInterval(function () {
   if (session) api('/api/status?me=' + session + (video.paused ? '&paused=' + session : '')).catch(function () {});
 }, 30000);
-setInterval(function () { api('/api/guide').then(function (g) { guide = g || {}; if (view === 'channels') renderChannels(); }).catch(function () {}); }, 5 * 60000);
+setInterval(function () { api('/api/guide').then(function (g) { guide = g || {}; refreshList(); }).catch(function () {}); }, 5 * 60000);
 
-localStorage.setItem('signalhop.tv', '1'); // this device opens TV mode from now on
-api('/api/channels').then(function (res) {
-  channels = res.channels || [];
-  renderChannels();
+function boot() {
+  localStorage.setItem('signalhop.tv', '1'); // this device opens TV mode from now on
   var last = localStorage.getItem('signalhop.last');
-  if (last && channels.some(function (c) { return c.GuideNumber === last; })) play(last);
-  return api('/api/guide');
-}).then(function (g) { guide = g || {}; renderChannels(); }).catch(function (e) { osd('Could not load channels: ' + e.message, true); });
+  if (last) play(last); // tune before the channel list arrives: the slow part runs on the server
+  api('/api/channels').then(function (res) {
+    channels = res.channels || [];
+    if ((!last || !channel(last)) && shown().length) play(shown()[0].GuideNumber); // first visit, or the last channel is gone
+    refreshList();
+    return api('/api/guide');
+  }).then(function (g) { guide = g || {}; refreshList(); banner(!$('banner').hidden); })
+    .catch(function (e) { toast('Could not load channels: ' + e.message, true); });
+  api('/api/dvr').then(function (d) { dvr = d; }).catch(function () {});
+}

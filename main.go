@@ -87,6 +87,7 @@ func main() {
 	g.registerSearch(mux)
 	mux.Handle("GET /", http.FileServerFS(web))
 	mux.HandleFunc("GET /tv", func(w http.ResponseWriter, r *http.Request) { http.ServeFileFS(w, r, web, "tv.html") }) // TV remote mode
+	mux.HandleFunc("GET /tv-setup.sh", serveTVSetup)                                                                   // LG TV setup over SSH (tvsetup.go)
 
 	gate := newAuth(os.Getenv("SIGNALHOP_USERNAME"), os.Getenv("SIGNALHOP_PASSWORD"), web, st)
 	srv := &http.Server{Addr: ":" + port, Handler: gate.wrap(mux), ReadHeaderTimeout: 10 * time.Second}
