@@ -1,0 +1,49 @@
+/* Antenna screen and station check. Colors and fonts come from themes/<name>.css. */
+.antenna { width: min(440px, 100vw); max-height: 100dvh; }
+@media (max-width: 500px) {
+  .antenna { inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border-radius: 0; border: 0; }
+}
+.ant-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.ant-head h2 { margin: 0; }
+.ant-body { display: flex; flex-direction: column; gap: 12px; }
+.ant-body[hidden] { display: none; }
+.station { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.station select {
+  font-size: 1.05rem; font-weight: 600; padding: 6px 8px; background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+}
+.big { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.big .label { display: flex; justify-content: space-between; color: var(--text-muted); font-size: .9rem; }
+.big .val { font-family: var(--font-numbers); font-size: 3rem; font-weight: 700; line-height: 1.1; }
+.meter { position: relative; height: 14px; background: var(--meter-track); border-radius: 7px; margin-top: 6px; }
+.meter .fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 7px; transition: width .4s; }
+.meter .peak { position: absolute; top: -4px; bottom: -4px; left: -10px; width: 4px; background: var(--text); border-radius: 2px; }
+.fill.good { background: var(--signal-good); } .fill.fair { background: var(--signal-fair); } .fill.poor { background: var(--signal-poor); }
+@media (prefers-reduced-motion: reduce) { .meter .fill { transition: none; } }
+.btnrow { display: flex; gap: 8px; flex-wrap: wrap; }
+.btnrow > button { flex: 1; padding: 10px; }
+.wide { width: 100%; padding: 12px; }
+table.scan { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.scan th { text-align: left; color: var(--text-muted); font-weight: 500; padding: 6px 4px; border-bottom: 1px solid var(--border); }
+.scan td { padding: 7px 4px; border-bottom: 1px solid var(--border); font-family: var(--font-numbers); white-space: nowrap; }
+.scan td.name { font-family: var(--font); white-space: normal; }
+.mini { display: inline-block; position: relative; width: 46px; height: 6px; background: var(--meter-track); border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+.mini b { position: absolute; inset: 0 auto 0 0; border-radius: 3px; }
+.delta-up { color: var(--signal-good); } .delta-down { color: var(--signal-poor); }
+
+
+/* Live graph */
+.graph { width: 100%; height: 90px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+.graph polyline { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.graph .quality { stroke: var(--signal-good); stroke-width: 3; }
+.graph .strength { stroke: var(--meter-track); stroke-width: 2; }
+.graph .target { stroke: var(--text-muted); stroke-width: 1; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+.graph-key { margin: -6px 0 0; font-size: .8rem; }
+
+/* Overall score and best spots */
+.overall { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.overall[hidden], #spots-box[hidden], .namebox[hidden] { display: none; }
+.overall .val { font-family: var(--font-numbers); font-size: 3rem; font-weight: 700; line-height: 1.1; }
+.namebox { display: flex; gap: 8px; }
+.namebox input { flex: 1; min-width: 0; padding: 8px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; }
+.spots tr.best td { background: var(--card-selected); }
+#spots-box .icon-btn { margin-top: 8px; }

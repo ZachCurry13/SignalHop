@@ -52,10 +52,8 @@ video { width: 100%; max-height: calc(100dvh - 60px); aspect-ratio: 16 / 9; back
 .message { color: var(--error); max-width: 36ch; }
 .message.warning { color: var(--warning); }
 
-.channels {
-  background: var(--panel); border-left: 1px solid var(--border);
-  overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px;
-}
+.side { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-left: 1px solid var(--border); }
+.channels { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
 .channel {
   display: flex; gap: 12px; align-items: baseline; text-align: left; width: 100%;
   background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; cursor: pointer;
@@ -68,8 +66,8 @@ video { width: 100%; max-height: calc(100dvh - 60px); aspect-ratio: 16 / 9; back
 
 @media (max-width: 800px) {
   .layout { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .side { border-left: 0; border-top: 1px solid var(--border); }
   .channels {
-    border-left: 0; border-top: 1px solid var(--border);
     display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); align-content: start;
     padding-bottom: max(8px, env(safe-area-inset-bottom));
   }
@@ -125,38 +123,6 @@ video { width: 100%; max-height: calc(100dvh - 60px); aspect-ratio: 16 / 9; back
 .menu button { background: none; border: 0; text-align: left; padding: 8px 10px; border-radius: 6px; cursor: pointer; }
 .menu button:hover { background: var(--card-hover); }
 .menu button[aria-checked="true"] { background: var(--card-selected); }
-
-/* Antenna screen */
-.antenna { width: min(440px, 100vw); max-height: 100dvh; }
-@media (max-width: 500px) {
-  .antenna { inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border-radius: 0; border: 0; }
-}
-.ant-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-.ant-head h2 { margin: 0; }
-.ant-body { display: flex; flex-direction: column; gap: 12px; }
-.ant-body[hidden] { display: none; }
-.station { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-.station select {
-  font-size: 1.05rem; font-weight: 600; padding: 6px 8px; background: var(--card); border: 1px solid var(--border); border-radius: 8px;
-}
-.big { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
-.big .label { display: flex; justify-content: space-between; color: var(--text-muted); font-size: .9rem; }
-.big .val { font-family: var(--font-numbers); font-size: 3rem; font-weight: 700; line-height: 1.1; }
-.meter { position: relative; height: 14px; background: var(--meter-track); border-radius: 7px; margin-top: 6px; }
-.meter .fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 7px; transition: width .4s; }
-.meter .peak { position: absolute; top: -4px; bottom: -4px; left: -10px; width: 4px; background: var(--text); border-radius: 2px; }
-.fill.good { background: var(--signal-good); } .fill.fair { background: var(--signal-fair); } .fill.poor { background: var(--signal-poor); }
-@media (prefers-reduced-motion: reduce) { .meter .fill { transition: none; } }
-.btnrow { display: flex; gap: 8px; flex-wrap: wrap; }
-.btnrow > button { flex: 1; padding: 10px; }
-.wide { width: 100%; padding: 12px; }
-table.scan { width: 100%; border-collapse: collapse; font-size: .9rem; }
-.scan th { text-align: left; color: var(--text-muted); font-weight: 500; padding: 6px 4px; border-bottom: 1px solid var(--border); }
-.scan td { padding: 7px 4px; border-bottom: 1px solid var(--border); font-family: var(--font-numbers); white-space: nowrap; }
-.scan td.name { font-family: var(--font); white-space: normal; }
-.mini { display: inline-block; position: relative; width: 46px; height: 6px; background: var(--meter-track); border-radius: 3px; margin-right: 6px; vertical-align: middle; }
-.mini b { position: absolute; inset: 0 auto 0 0; border-radius: 3px; }
-.delta-up { color: var(--signal-good); } .delta-down { color: var(--signal-poor); }
 
 /* Tuner panel */
 .dialog {

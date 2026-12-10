@@ -8,6 +8,7 @@ let antTimer = null;
 let peaks = {};
 let scanning = false;
 let toneCtx = null;
+let readings = [];        // last 2 minutes of readings for the graph
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -42,8 +43,17 @@ function setMeter(id, value) {
   box.querySelector('.peak-text').textContent = 'peak ' + peaks[id] + '%';
 }
 
+// drawGraph plots quality and strength for the last 120 readings (one per second), 0–100% mapped to y 95–5.
+function drawGraph() {
+  const pts = (key) => readings.map((h, i) => `${i + 120 - readings.length},${95 - h[key] * 0.9}`).join(' ');
+  $('#ant-graph .quality').setAttribute('points', pts('q'));
+  $('#ant-graph .strength').setAttribute('points', pts('s'));
+}
+
 function resetPeaks() {
   peaks = {};
+  readings = [];
+  drawGraph();
   for (const id of ['m-strength', 'm-quality', 'm-symbol']) {
     $('#' + id + ' .peak').style.left = '-10px';
     $('#' + id + ' .peak-text').textContent = '';
@@ -77,7 +87,11 @@ async function antTick() {
     setMeter('m-strength', t ? t.strength : null);
     setMeter('m-quality', t ? t.quality : null);
     setMeter('m-symbol', t ? t.symbol : null);
-    if (t) beep(t.quality);
+    if (t) {
+      beep(t.quality);
+      readings = [...readings, { q: t.quality, s: t.strength }].slice(-120);
+      drawGraph();
+    }
   } catch (e) {
     $('#ant-where').textContent = e.message;
   }

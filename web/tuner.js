@@ -32,6 +32,47 @@ function renderTuner(s) {
   }));
 }
 
+// renderUsage shows what each tuner is doing; another viewer's stream can be stopped.
+function renderUsage(status) {
+  if (!dialog.open) return;
+  $('#usage').replaceChildren(...(status.tuners || []).map((t, i) => {
+    const row = document.createElement('div');
+    row.className = 'tun';
+    const text = document.createElement('div');
+    const what = document.createElement('div');
+    what.textContent = `Tuner ${i + 1} · ` + (t.user ? `${t.channel || '…'} ${t.name || ''}` : 'free');
+    const who = document.createElement('div');
+    who.className = 'who';
+    const mins = t.since ? ` · ${Math.max(1, Math.round((Date.now() / 1000 - t.since) / 60))} min` : '';
+    who.textContent = { me: 'SignalHop, this browser', signalhop: 'SignalHop, another viewer' + mins, other: 'Another app (not SignalHop)' }[t.user] || '';
+    text.append(what, who);
+    row.append(text);
+    if (t.user === 'signalhop' && t.stream) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'icon-btn';
+      b.textContent = 'Stop';
+      b.addEventListener('click', async () => {
+        try { await postJSON('/api/tuner/stop', { stream: t.stream }); } catch (e) { tunerMessage(e.message); }
+        pollTuners();
+      });
+      row.append(b);
+    }
+    return row;
+  }));
+}
+
+// Theme: follow the device, or pin dark or light in this browser.
+function applyTheme(v) {
+  $('#light-theme').media = v === 'light' ? 'all' : v === 'dark' ? 'not all' : '(prefers-color-scheme: light)';
+  $('#theme').value = v;
+}
+$('#theme').addEventListener('change', (e) => {
+  localStorage.setItem('signalhop.theme', e.target.value);
+  applyTheme(e.target.value);
+});
+applyTheme(['dark', 'light'].includes(localStorage.getItem('signalhop.theme')) ? localStorage.getItem('signalhop.theme') : 'auto');
+
 async function refreshTuner(search) {
   if (search) {
     $('#tuner-search').disabled = true;
@@ -70,6 +111,7 @@ async function chooseTuner(host) {
 async function openTuner() {
   if (!dialog.open) dialog.showModal();
   loadEncoder();
+  pollTuners();
   const s = await refreshTuner(false);
   if (s && !s.current && !s.fixed) {
     const found = await refreshTuner(true);

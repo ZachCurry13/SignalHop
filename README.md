@@ -5,12 +5,19 @@ tuner (built for the two-tuner Duo). It opens in any desktop or phone browser on
 home network or over a VPN.
 
 - Finds the HDHomeRun by itself: no address to look up (see **Finding the tuner**).
-- **Antenna screen** for aiming the antenna: live signal readings with peak marks and an
-  optional tone, and a check of every station that compares each antenna position.
-- Signal pill for the channel being watched, and how many tuners are in use.
-- Favorites, hidden channels, what's on now and next, and the last channel reopens.
+- **Antenna screen** for aiming the antenna: live signal readings with peak marks, a
+  2-minute graph and an optional tone, and a check of every station that gives each
+  antenna spot an overall score and ranks the best spots.
+- Signal pill for the channel being watched, a notice when the signal turns weak, and
+  what each tuner is doing (another viewer's stream can be stopped to free a tuner).
+- Favorites, hidden channels, search, what's on now and next, a 3-hour guide, and the
+  last channel reopens.
 - Captions (CC) and a choice of audio track (for example Spanish or described video).
-- Keyboard and swipe channel changes, full screen, and an icon for the phone home screen.
+- Type a channel number, keyboard and swipe channel changes, previous channel, sleep
+  timer, picture-in-picture, full screen, and an icon for the phone home screen.
+- Reconnects by itself when a stream drops, and offers Mobile quality when the
+  connection is too slow for High.
+- Dark and light themes.
 - Converts the tuner's MPEG-2/AC3 broadcast to browser-friendly H.264/AAC HLS with `ffmpeg`,
   optionally on the GPU. **High** (original resolution, deinterlaced) or **Mobile** (720p, about 3 Mbps).
 - Video chunks are written to RAM (`tmpfs`), never to disk.
@@ -49,18 +56,36 @@ first one found is used, and the others are offered in the **Tuner** panel.
 - **Antenna:** opens a full-screen view made for standing at the antenna with a phone.
   Pick a station, then turn the antenna slowly. Quality matters more than strength: a very
   strong signal can still be poor. Aim for quality above 80% and errors (symbol quality) at
-  100%. The white mark keeps the best reading; **Tone** beeps higher as quality improves.
+  100%. The white mark keeps the best reading, the graph shows the last 2 minutes, and
+  **Tone** beeps higher as quality improves.
   **Check all stations** tunes one channel per station (about 3 to 5 seconds each) and shows
-  how each changed since the last check: try a spot, check, move, and check again.
+  how each changed since the last check. It also gives the spot an **overall** score: the
+  average quality of all stations, with a station that doesn't lock counted as 0%, so
+  losing a station pulls the score down. Each check can be named ("Attic, facing north"),
+  and **Best spots** ranks all saved checks: try a spot, check, move, and check again.
   It uses one tuner and does not play video. Tapping the signal pill opens the same screen.
 - **Channels:** tap the star to make a favorite. Right-click a channel (or press and hold on
-  a phone) to hide it; **Show hidden channels** in the Tuner panel brings them back.
-  Favorites, hidden channels, captions and the last channel are kept in each browser.
-- **Keys:** Up/Down change channel, F full screen, C captions, M mute. On a phone, swipe left
-  or right on the video.
+  a phone) to hide it; **Show hidden channels** in the Tuner panel brings them back. The
+  search box matches channel numbers, names and the show on now.
+  Favorites, hidden channels, captions, theme, saved antenna spots and the last channel
+  are kept in each browser.
+- **Keys:** type a channel number (such as `5.1`; Enter jumps at once), Up/Down change
+  channel, Backspace goes back to the previous channel, F full screen, C captions, M mute.
+  On a phone, swipe left or right on the video. The **↩** button also goes back.
+- **Sleep** stops playback and frees the tuner after 30, 60 or 90 minutes, or when the
+  show ends (each tap moves to the next choice).
+- **PiP** (picture-in-picture) appears where the browser supports it.
+- **Guide** shows the next three hours on every channel; tapping a show plays its channel.
+- **Tuner panel** shows what each tuner is doing: this browser, another SignalHop viewer
+  (with a **Stop** button to free that tuner), or another app such as the HDHomeRun app or
+  a DVR (which SignalHop cannot stop). It also has the **Theme** choice: follow the device,
+  or always dark or light.
 - **CC and Audio** buttons appear when the channel sends captions or has more than one
   audio track. Changing the audio track restarts the stream for a couple of seconds.
-- **Now playing** comes from SiliconDust's guide service. To use it, SignalHop sends the
+- **Notices:** a weak signal on the channel being watched (quality under 60%) links to the
+  Antenna screen; repeated stalls on High offer Mobile; a dropped stream is restarted
+  up to 3 times.
+- **Now playing** and the **Guide** come from SiliconDust's guide service. To use it, SignalHop sends the
   tuner's own guide access code (`DeviceAuth`, read from the tuner) to `api.hdhomerun.com`,
   as the official HDHomeRun app does. If the service is unreachable, the lines just don't show.
 - **Home screen:** use the browser's "Add to Home Screen". On iPhone it then opens full
@@ -151,13 +176,14 @@ version (such as `1.2.3`) rather than `latest`; TrueNAS may not re-pull a `lates
 | Path | What it does |
 |------|--------------|
 | `GET /api/channels[?refresh=1]` | Channel list from the tuner (cached) |
-| `GET /api/status[?keep=<session>]` | Tuner counts and each tuner's channel and signal; `keep` keeps an antenna session alive |
+| `GET /api/status[?keep=<session>][&me=<session>]` | Tuner counts and each tuner's channel, signal and user (`me`, `signalhop` or `other`); `keep` keeps an antenna session alive, `me` marks this viewer's tuner |
 | `POST /api/play` | `{session, channel, quality, audio}`: stops this viewer's old stream and starts a new one. `quality` is `high`, `mobile` or `antenna` (holds the channel for signal readings, no video). Returns the audio tracks found |
 | `POST /api/stop` | `{session}`: stops a stream (sent when the page closes) |
 | `GET /api/tuner` | Tuner in use and tuners found |
 | `POST /api/tuner/search` | Search the network again |
 | `POST /api/tuner` | `{host}`: switch to the tuner at that address (refused when `HDHR_IP` is set) |
-| `GET /api/guide` | Now and next per channel |
+| `GET /api/guide` | Shows of the next three hours per channel (at least now and next) |
+| `POST /api/tuner/stop` | `{stream}`: stop another SignalHop viewer's stream, by the tag `/api/status` gives |
 | `GET`/`POST /api/encoder` | Hardware encoding: found, tested, on or off |
 | `GET /hls/<session>/index.m3u8`, `seg*.ts` | The live stream; each request resets the 15-second idle timer |
 

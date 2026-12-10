@@ -94,6 +94,9 @@ type tunerStatus struct {
 	Strength  int    `json:"strength"`
 	Quality   int    `json:"quality"`
 	Symbol    int    `json:"symbol"`
+	User      string `json:"user,omitempty"`   // "me", "signalhop" (another viewer) or "other" (another app)
+	Stream    string `json:"stream,omitempty"` // tag for POST /api/tuner/stop
+	Since     int64  `json:"since,omitempty"`  // unix seconds the SignalHop stream started
 	busy      bool
 }
 

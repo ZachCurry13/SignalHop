@@ -40,6 +40,7 @@ function renderControls() {
     return item;
   }));
   applyCaptions();
+  renderPrev();
 }
 
 function closeAudioMenu() {
@@ -61,9 +62,37 @@ function fullScreen() {
 }
 $('#full-btn').addEventListener('click', fullScreen);
 
+// Type a channel number (e.g. 5 . 1) to jump to it; Enter jumps at once.
+let jumpBuf = '';
+let jumpTimer = null;
+function jumpKey(k) {
+  jumpBuf = k === 'Backspace' ? jumpBuf.slice(0, -1) : (jumpBuf + k).slice(0, 9);
+  $('#jump').hidden = !jumpBuf;
+  $('#jump').textContent = jumpBuf;
+  clearTimeout(jumpTimer);
+  if (jumpBuf) jumpTimer = setTimeout(jumpNow, 1500);
+}
+function jumpNow() {
+  clearTimeout(jumpTimer);
+  const want = jumpBuf;
+  jumpBuf = '';
+  const c = channels.find((x) => x.GuideNumber === want) || channels.find((x) => x.GuideNumber === want + '.1')
+    || channels.find((x) => x.GuideNumber.startsWith(want));
+  if (c) {
+    $('#jump').hidden = true;
+    play(c.GuideNumber);
+  } else {
+    $('#jump').textContent = 'No ' + want;
+    setTimeout(() => { $('#jump').hidden = true; }, 1200);
+  }
+}
+
 document.addEventListener('keydown', (e) => {
   if (e.target.closest?.('input, select, textarea') || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^[0-9.]$/.test(e.key) || (jumpBuf && e.key === 'Backspace')) { e.preventDefault(); jumpKey(e.key); return; }
+  if (jumpBuf && e.key === 'Enter') { e.preventDefault(); jumpNow(); return; }
   const actions = {
+    Backspace: () => previous && play(previous),
     ArrowUp: () => stepChannel(-1),
     ArrowDown: () => stepChannel(1),
     f: fullScreen,

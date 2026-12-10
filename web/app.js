@@ -6,6 +6,7 @@ const badge = $('#tuners');
 
 let session = null;   // this tab's server-side stream id (video or antenna)
 let current = null;   // GuideNumber now playing
+let previous = null;  // channel watched before this one
 let audio = 0;        // chosen audio track of the current channel
 let tracks = [];      // audio tracks of the current channel
 let quality = localStorage.getItem('signalhop.quality') === 'mobile' ? 'mobile' : 'high';
@@ -45,7 +46,7 @@ function attach(url) {
   if (window.Hls && Hls.isSupported()) {
     hls = new Hls({ liveSyncDurationCount: 2 });
     hls.on(Hls.Events.ERROR, (_, d) => {
-      if (d.fatal) showOverlay({ message: 'Playback stopped. Pick the channel again to restart.' });
+      if (d.fatal) reconnect();
     });
     hls.loadSource(url);
     hls.attachMedia(video);
@@ -60,6 +61,7 @@ function attach(url) {
 
 async function play(num, audioIndex = 0) {
   const token = ++playToken;
+  if (current && current !== num) previous = current;
   current = num;
   audio = audioIndex;
   localStorage.setItem('signalhop.last', num);
@@ -74,7 +76,9 @@ async function play(num, audioIndex = 0) {
     renderControls();
     attach(res.playlist);
   } catch (e) {
-    if (token === playToken) showOverlay({ message: e.message });
+    if (token !== playToken) return;
+    showOverlay({ message: e.message });
+    if (/busy/i.test(e.message)) toast('busy', 'Both tuners are in use.', 'warning', ["See who's using them", openTuner]);
   }
 }
 
@@ -113,16 +117,18 @@ function showSignal(status) {
   pill.className = 'sig ' + signalLevel(t.quality);
   const lit = Math.ceil(t.quality / 25);
   pill.querySelectorAll('.bars i').forEach((bar, i) => bar.classList.toggle('lit', i < lit));
+  checkWeak(t);
 }
 
 async function pollTuners() {
   if (document.hidden) return;
   try {
-    const status = await api('/api/status');
+    const status = await api('/api/status' + (session ? '?me=' + session : ''));
     const { inUse, total } = status;
     badge.textContent = `${inUse}/${total} Tuners In Use`;
     badge.className = 'badge' + (inUse === 0 ? '' : inUse >= total ? ' full' : ' busy');
     showSignal(status);
+    renderUsage(status);
   } catch {
     badge.textContent = 'Tuner offline';
     badge.className = 'badge unknown';

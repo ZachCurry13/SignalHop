@@ -3,6 +3,7 @@
 function showScan(on) {
   $('#ant-live').hidden = on;
   $('#ant-scan-view').hidden = !on;
+  if (on) renderSpots();
 }
 
 async function checkAll() {
@@ -13,6 +14,7 @@ async function checkAll() {
   const results = [];
   const started = Date.now();
   $('#scan-rows').replaceChildren();
+  $('#overall').hidden = $('#spot-form').hidden = true;
   for (const [i, c] of list.entries()) {
     if (!scanning) return;
     $('#scan-summary').textContent = `Checking ${i + 1} of ${list.length}: ${c.GuideNumber} ${c.GuideName}…`;
@@ -34,7 +36,75 @@ async function checkAll() {
   const ago = before ? `Compared with the check ${Math.round((Date.now() - before.time) / 60000)} min ago.` : 'Check again after moving the antenna to compare.';
   $('#scan-summary').textContent = `Checked ${results.length} stations in ${secs} s. ${ago}`;
   localStorage.setItem('signalhop.scan', JSON.stringify({ time: Date.now(), results }));
+  showOverall(results, before);
 }
+
+// overallScore is the average quality of all stations; a station that doesn't lock counts as 0.
+function overallScore(results) {
+  if (!results || !results.length) return 0;
+  return Math.round(results.reduce((sum, r) => sum + (r.lock ? r.quality : 0), 0) / results.length);
+}
+
+function loadSpots() { return JSON.parse(localStorage.getItem('signalhop.spots') || '[]'); }
+function saveSpots(spots) { localStorage.setItem('signalhop.spots', JSON.stringify(spots.slice(-20))); }
+
+function showOverall(results, before) {
+  const score = overallScore(results);
+  const locked = results.filter((r) => r.lock).length;
+  const spots = loadSpots();
+  const best = spots.every((p) => score >= p.overall);
+  spots.push({ name: 'Check at ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), time: Date.now(), overall: score, locked, total: results.length });
+  saveSpots(spots);
+  const level = signalLevel(score);
+  $('#overall-val').textContent = score + '%';
+  $('#overall-val').className = 'val ' + level;
+  $('#overall-fill').className = 'fill ' + level;
+  $('#overall-fill').style.width = score + '%';
+  const parts = [`${locked} of ${results.length} stations locked`];
+  if (before && before.results) {
+    const d = score - overallScore(before.results);
+    parts.push(d > 0 ? `▲ ${d} vs last check` : d < 0 ? `▼ ${-d} vs last check` : 'same as last check');
+  }
+  if (best && spots.length > 1) parts.push('best so far');
+  $('#overall-sub').textContent = parts.join(' · ');
+  $('#spot-name').value = '';
+  $('#overall').hidden = $('#spot-form').hidden = false;
+  renderSpots();
+}
+
+// renderSpots ranks every saved check, best first.
+function renderSpots() {
+  const spots = loadSpots();
+  $('#spots-box').hidden = !spots.length;
+  const ranked = [...spots].sort((a, b) => b.overall - a.overall || b.locked - a.locked);
+  $('#spot-rows').replaceChildren(...ranked.slice(0, 10).map((p, i) => {
+    const tr = document.createElement('tr');
+    if (i === 0 && spots.length > 1) tr.className = 'best';
+    for (const [text, cls] of [[i + 1], [p.name, 'name'], [p.overall + '%', signalLevel(p.overall)], [`${p.locked}/${p.total}`]]) {
+      const td = document.createElement('td');
+      td.textContent = text;
+      if (cls) td.className = cls;
+      tr.append(td);
+    }
+    return tr;
+  }));
+}
+
+$('#spot-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = $('#spot-name').value.trim();
+  const spots = loadSpots();
+  if (!name || !spots.length) return;
+  spots[spots.length - 1].name = name; // names the check just finished
+  saveSpots(spots);
+  $('#spot-form').hidden = true;
+  renderSpots();
+});
+$('#spots-clear').addEventListener('click', () => {
+  if (!confirm('Clear all saved antenna spots in this browser?')) return;
+  localStorage.removeItem('signalhop.spots');
+  renderSpots();
+});
 
 function renderScan(results, before) {
   const prev = Object.fromEntries(((before && before.results) || []).map((r) => [r.num, r]));

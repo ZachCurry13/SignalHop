@@ -12,7 +12,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="SignalHop">
   <link rel="stylesheet" href="/themes/dark.css">
+  <link rel="stylesheet" href="/themes/light.css" id="light-theme" media="(prefers-color-scheme: light)">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/antenna.css">
+  <link rel="stylesheet" href="/panels.css">
 </head>
 <body>
   <header class="bar">
@@ -25,6 +28,7 @@
       <button type="button" data-quality="high" aria-pressed="true">High</button>
       <button type="button" data-quality="mobile" aria-pressed="false">Mobile</button>
     </div>
+    <button type="button" class="icon-btn" id="guide-btn">Guide</button>
     <button type="button" class="icon-btn" id="antenna-btn">Antenna</button>
     <button type="button" class="icon-btn" id="tuner-btn">Tuner</button>
   </header>
@@ -37,22 +41,31 @@
         <p class="hint" id="hint">Pick a channel to start watching.</p>
         <p class="message" id="message" role="alert" hidden></p>
       </div>
+      <div class="jump" id="jump" aria-live="polite" hidden></div>
       <div class="controls" id="controls">
+        <button type="button" class="chip" id="prev-btn" title="Previous channel (Backspace)" hidden></button>
         <button type="button" class="chip" id="cc-btn" aria-pressed="false" hidden>CC</button>
         <button type="button" class="chip" id="audio-btn" aria-haspopup="true" aria-expanded="false" hidden>Audio</button>
+        <button type="button" class="chip" id="sleep-btn" title="Stop playback after a while">Sleep: off</button>
+        <button type="button" class="chip" id="pip-btn" hidden>PiP</button>
         <button type="button" class="chip" id="full-btn">Full screen</button>
         <div class="menu" id="audio-menu" role="menu" hidden></div>
       </div>
+      <div class="toasts" id="toasts" aria-live="polite"></div>
     </section>
-    <nav class="channels" id="channels" aria-label="Channels">
-      <p class="empty">Loading channels…</p>
-    </nav>
+    <div class="side">
+      <input type="search" class="search" id="search" placeholder="Search channels or shows" aria-label="Search channels or shows">
+      <nav class="channels" id="channels" aria-label="Channels">
+        <p class="empty">Loading channels…</p>
+      </nav>
+    </div>
   </main>
 
   <dialog id="tuner-dialog" class="dialog" aria-labelledby="tuner-title">
     <h2 id="tuner-title">Tuner</h2>
     <p id="tuner-current"></p>
     <p class="hint" id="tuner-note"></p>
+    <div class="usage" id="usage"></div>
     <div class="found" id="tuner-found"></div>
     <div class="btnrow">
       <button type="button" class="icon-btn" id="tuner-search">Search again</button>
@@ -66,6 +79,9 @@
       </div>
     </form>
     <label class="check"><input type="checkbox" id="show-hidden"> Show hidden channels</label>
+    <label class="check">Theme
+      <select id="theme"><option value="auto">Same as this device</option><option value="dark">Dark</option><option value="light">Light</option></select>
+    </label>
     <label class="check" id="hw-row" hidden><input type="checkbox" id="hw-on"> Hardware encoding (uses the GPU)</label>
     <p class="hint" id="hw-note"></p>
     <p class="message" id="tuner-msg" role="status" hidden></p>
@@ -79,6 +95,12 @@
         <select id="ant-channel" aria-label="Station to measure"></select>
         <span class="hint" id="ant-where"></span>
       </div>
+      <svg class="graph" id="ant-graph" viewBox="0 0 120 100" preserveAspectRatio="none" role="img" aria-label="Signal over the last 2 minutes">
+        <line class="target" x1="0" x2="120" y1="23" y2="23"></line>
+        <polyline class="strength" points=""></polyline>
+        <polyline class="quality" points=""></polyline>
+      </svg>
+      <p class="hint graph-key">Last 2 minutes: <span class="good">quality</span>, strength (faint). Dashed line: 80% quality.</p>
       <div class="big" id="m-strength"><div class="label"><span>Signal strength</span><span class="peak-text"></span></div>
         <div class="val">–</div><div class="meter"><div class="fill"></div><div class="peak"></div></div></div>
       <div class="big" id="m-quality"><div class="label"><span>Signal quality</span><span class="peak-text"></span></div>
@@ -94,16 +116,37 @@
     </section>
     <section id="ant-scan-view" class="ant-body" hidden>
       <p class="hint" id="scan-summary" role="status"></p>
+      <div class="overall" id="overall" hidden>
+        <div class="hint">Overall for this spot</div>
+        <div class="val" id="overall-val">–</div>
+        <div class="meter"><div class="fill" id="overall-fill"></div></div>
+        <div class="hint" id="overall-sub"></div>
+      </div>
+      <form class="row namebox" id="spot-form" hidden>
+        <input id="spot-name" maxlength="40" placeholder="Name this spot, e.g. Attic, facing north" aria-label="Name this spot">
+        <button type="submit" class="main-btn">Save</button>
+      </form>
       <table class="scan">
         <thead><tr><th>Station</th><th>Quality</th><th>Strength</th><th>Change</th></tr></thead>
         <tbody id="scan-rows"></tbody>
       </table>
-      <p class="hint">Results are saved in this browser: move the antenna, check again and compare. "Change" is quality compared with the last check.</p>
+      <p class="hint">Results are saved in this browser: move the antenna, check again and compare. "Change" is quality compared with the last check. Overall is the average quality of all stations, with a station that doesn't lock counted as 0%.</p>
+      <div id="spots-box" hidden>
+        <p class="hint">Best spots</p>
+        <table class="scan spots"><thead><tr><th>#</th><th>Spot</th><th>Overall</th><th>Locked</th></tr></thead><tbody id="spot-rows"></tbody></table>
+        <button type="button" class="icon-btn" id="spots-clear">Clear saved spots</button>
+      </div>
       <div class="btnrow">
         <button type="button" class="icon-btn" id="scan-back">Back</button>
         <button type="button" class="main-btn" id="scan-again">Check again</button>
       </div>
     </section>
+  </dialog>
+
+  <dialog id="guide" class="dialog guide-dialog" aria-labelledby="guide-title">
+    <div class="ant-head"><h2 id="guide-title">Guide</h2><button type="button" class="icon-btn" id="guide-done">Close</button></div>
+    <div class="guide-grid" id="guide-grid"></div>
+    <p class="hint" id="guide-note"></p>
   </dialog>
 
   <script src="/vendor/hls.min.js"></script>
@@ -113,5 +156,7 @@
   <script src="/antenna.js"></script>
   <script src="/scan.js"></script>
   <script src="/tuner.js"></script>
+  <script src="/extras.js"></script>
+  <script src="/guide.js"></script>
 </body>
 </html>

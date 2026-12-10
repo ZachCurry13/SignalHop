@@ -58,13 +58,14 @@ func TestGuideNowAndNext(t *testing.T) {
 			{"StartTime":` + itoa(now-7200) + `,"EndTime":` + itoa(now-3600) + `,"Title":"Over"},
 			{"StartTime":` + itoa(now-600) + `,"EndTime":` + itoa(now+600) + `,"Title":"Now"},
 			{"StartTime":` + itoa(now+600) + `,"EndTime":` + itoa(now+1800) + `,"Title":"Next"},
-			{"StartTime":` + itoa(now+1800) + `,"EndTime":` + itoa(now+3600) + `,"Title":"Later"}]}]`))
+			{"StartTime":` + itoa(now+1800) + `,"EndTime":` + itoa(now+3600) + `,"Title":"Later"},
+			{"StartTime":` + itoa(now+5*3600) + `,"EndTime":` + itoa(now+6*3600) + `,"Title":"Too far"}]}]`))
 	}))
 	defer svc.Close()
 	host := fakeTunerServer(t, `[]`)
 	g := &guide{dev: newDevice(host), url: svc.URL}
 	got := g.get()["5.1"]
-	if len(got) != 2 || got[0].Title != "Now" || got[1].Title != "Next" {
+	if len(got) != 3 || got[0].Title != "Now" || got[1].Title != "Next" || got[2].Title != "Later" {
 		t.Errorf("guide = %+v", got)
 	}
 	if gotAuth != "secret-auth" {
@@ -102,5 +103,34 @@ func TestLoginLockoutAndPersistence(t *testing.T) {
 	}
 	if loc := post("secret").Header().Get("Location"); loc != "/login?locked=1" {
 		t.Errorf("locked address got %q", loc)
+	}
+}
+
+func TestTunerUsageLabels(t *testing.T) {
+	m := newManager(ramDir(t), newDevice("127.0.0.1"), time.Minute)
+	mine := &session{id: strings.Repeat("a", 32), channel: "5.1", started: time.Now(), done: make(chan struct{})}
+	theirs := &session{id: strings.Repeat("b", 32), channel: "11.1", started: time.Now(), done: make(chan struct{})}
+	m.sessions[mine.id], m.sessions[theirs.id] = mine, theirs
+	rep := tunerReport{Tuners: []tunerStatus{
+		{Resource: "tuner0", Channel: "5.1", busy: true},
+		{Resource: "tuner1", Channel: "11.1", busy: true},
+		{Resource: "tuner2", Channel: "9.1", busy: true},
+		{Resource: "tuner3"},
+	}}
+	m.label(&rep, mine.id)
+	want := []string{"me", "signalhop", "other", ""}
+	for i, w := range want {
+		if rep.Tuners[i].User != w {
+			t.Errorf("tuner %d user = %q, want %q", i, rep.Tuners[i].User, w)
+		}
+	}
+	if rep.Tuners[1].Stream != streamTag(theirs.id) || rep.Tuners[2].Stream != "" {
+		t.Errorf("stream tags = %q, %q", rep.Tuners[1].Stream, rep.Tuners[2].Stream)
+	}
+	if strings.Contains(rep.Tuners[1].Stream, theirs.id[:8]) {
+		t.Error("tag leaks the session id")
+	}
+	if m.stopTag("nope") {
+		t.Error("unknown tag stopped something")
 	}
 }

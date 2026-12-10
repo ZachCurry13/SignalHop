@@ -17,10 +17,11 @@ import (
 )
 
 type session struct {
-	id, dir string
-	cancel  context.CancelFunc
-	done    chan struct{} // closed once ffmpeg exited and the folder is gone
-	lastHit atomic.Int64  // unix nanos of the last playlist or segment request
+	id, dir, channel string
+	started          time.Time
+	cancel           context.CancelFunc
+	done             chan struct{} // closed once ffmpeg exited and the folder is gone
+	lastHit          atomic.Int64  // unix nanos of the last playlist or segment request
 
 	mu     sync.Mutex
 	tracks []audioTrack // the broadcast's audio tracks, once ffmpeg has read them
@@ -70,7 +71,7 @@ func (m *manager) start(channel string, o encodeOpts) (*session, error) {
 		os.RemoveAll(dir)
 		return nil, fmt.Errorf("cannot start ffmpeg: %w", err)
 	}
-	s := &session{id: id, dir: dir, cancel: cancel, done: make(chan struct{})}
+	s := &session{id: id, dir: dir, channel: channel, started: time.Now(), cancel: cancel, done: make(chan struct{})}
 	go scanFFmpeg(logR, "stream "+id[:8]+":", func(t []audioTrack) {
 		s.mu.Lock()
 		s.tracks = t
