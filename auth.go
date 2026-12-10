@@ -53,7 +53,7 @@ func (a *auth) enabled() bool { return a.user != "" && a.pass != "" }
 
 // public paths work without signing in: health check, login page, its styles and the home-screen icon.
 func public(p string) bool {
-	return p == "/healthz" || p == "/login" || p == "/style.css" || p == "/manifest.webmanifest" ||
+	return p == "/healthz" || p == "/login" || p == "/style.css" || p == "/manifest.webmanifest" || p == "/tv-setup.sh" ||
 		strings.HasPrefix(p, "/themes/") || strings.HasPrefix(p, "/icons/") ||
 		strings.HasPrefix(p, "/iptv/") || strings.HasPrefix(p, "/cast/") // other apps and cast TVs cannot sign in: these routes check their own secret
 }

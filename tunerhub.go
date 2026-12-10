@@ -24,6 +24,7 @@ var streamClient = &http.Client{Transport: &http.Transport{
 type hub struct {
 	dev     *device
 	connect func(ctx context.Context, channel string) (io.ReadCloser, error) // the tuner's stream; tests replace it
+	yield   func() bool                                                      // frees tuners held only to start fast (ready.go); true if it freed any
 
 	mu    sync.Mutex
 	feeds map[string]*feed
@@ -59,6 +60,14 @@ func newHub(dev *device) *hub {
 
 // open joins the channel's feed, connecting to the tuner if nobody watches it yet.
 func (h *hub) open(ctx context.Context, channel, kind string) (*tap, error) {
+	t, err := h.openOnce(ctx, channel, kind)
+	if errors.Is(err, errTunersBusy) && h.yield != nil && h.yield() {
+		t, err = h.openOnce(ctx, channel, kind)
+	}
+	return t, err
+}
+
+func (h *hub) openOnce(ctx context.Context, channel, kind string) (*tap, error) {
 	h.mu.Lock()
 	f := h.feeds[channel]
 	if f == nil {

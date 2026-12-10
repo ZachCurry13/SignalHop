@@ -1,6 +1,8 @@
 #!/bin/sh
 # Packages webos/app as an .ipk for LG webOS TVs (installed with Developer Mode or the
-# Homebrew Channel). Needs only sh, tar, gzip and ar. Usage: webos/build-ipk.sh VERSION OUT_DIR
+# Homebrew Channel). Needs only sh, tar and gzip. Usage: webos/build-ipk.sh VERSION OUT_DIR
+# The layout matches packages webOS installs: plain "ar" member names (no GNU "/"
+# suffix), mode 100644, and tar paths without a leading "./".
 set -eu
 version=${1:?version, for example 1.8.0}
 out=${2:?output folder}
@@ -25,9 +27,15 @@ webOS-Package-Format-Version: 2
 webOS-Packager-Version: x.y.x
 CTRL
 echo 2.0 > "$work/debian-binary"
-tar --owner=0 --group=0 -czf "$work/control.tar.gz" -C "$work/control" .
-tar --owner=0 --group=0 -czf "$work/data.tar.gz" -C "$work/data" .
+tar --format=ustar --owner=0 --group=0 -czf "$work/control.tar.gz" -C "$work/control" control
+tar --format=ustar --owner=0 --group=0 -czf "$work/data.tar.gz" -C "$work/data" usr
 mkdir -p "$out"
-rm -f "$out/signalhop_${version}_all.ipk"
-(cd "$work" && ar rc "$out/signalhop_${version}_all.ipk" debian-binary control.tar.gz data.tar.gz)
-echo "$out/signalhop_${version}_all.ipk"
+ipk="$out/signalhop_${version}_all.ipk"
+# ar archive by hand: GNU ar writes "name/", which the TV's installer refuses.
+member() {
+  printf '%-16s%-12s%-6s%-6s%-8s%-10s`\n' "$1" "$(date +%s)" 0 0 100644 "$(wc -c < "$work/$1" | tr -d ' ')"
+  cat "$work/$1"
+  [ $(( $(wc -c < "$work/$1") % 2 )) -eq 0 ] || printf '\n'
+}
+{ printf '!<arch>\n'; member debian-binary; member control.tar.gz; member data.tar.gz; } > "$ipk"
+echo "$ipk"

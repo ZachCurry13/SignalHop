@@ -26,8 +26,9 @@ home network or over a VPN.
 - Records shows, whole series (new or all episodes) or a channel at a set time, and
   saves them in the folder layout Plex, Jellyfin and Emby expect, optionally shrunk to AV1.
 - Without a recordings folder, live video chunks are written to RAM (`tmpfs`) only.
-- Frees a tuner as soon as its last viewer switches channel, closes the page, or stops fetching
-  video for 15 seconds.
+- Starts fast and frees tuners when needed: a channel just left (by switching or closing the page)
+  keeps running for 45 seconds, so going back or reopening is instant, but it hands its tuner to
+  anything else that needs one at once. A stream nobody fetches for 15 seconds stops.
 - Images for x86-64 and 64-bit ARM.
 
 ## Security: home network only
@@ -36,7 +37,8 @@ SignalHop is built for a trusted home network. Do not expose its port to the int
 For access away from home, connect through a VPN (such as WireGuard) or put it behind an
 HTTPS reverse proxy that has its own sign-in. Links for other apps (`/iptv/…`, off by
 default) and cast links (`/cast/…`) work without signing in, by a secret in the link, so
-a reverse proxy should not pass `/iptv/` to the internet.
+a reverse proxy should not pass `/iptv/` to the internet. The LG setup script
+(`/tv-setup.sh`) is also open: it holds nothing private.
 
 Optional built-in sign-in: set **both** `SIGNALHOP_USERNAME` and `SIGNALHOP_PASSWORD`.
 They are applied at every start. Without them SignalHop runs with no sign-in and says so in
@@ -187,19 +189,38 @@ the Tuner panel shows Plex's use. When every tuner is busy, the media server get
 
 ## TVs, other apps and casting
 
-- **TV remote mode (`/tv`):** a page for a TV's own web browser, moved around with the
-  remote's arrows and OK: a big channel list (favorites first, what's on now and next),
-  recordings, CH+/CH− and number keys, play/pause, and Back for full screen. It is
-  written for old TV browsers (LG webOS 4 and later), so it leaves out guide search,
-  Multiview, the antenna screen and settings, which stay on the full page. TV browsers
-  that say so (LG webOS, Fire TV, Sony) open it automatically; **Help → Use TV remote
-  mode** turns it on for any device, and **Exit TV mode** turns it off there. Whether a
-  TV's browser passes on CH+/CH− and play/pause depends on the TV.
-- **LG TV app:** each release has a `signalhop_<version>_all.ipk`. It puts SignalHop in
-  the TV's app bar; on first start it asks for SignalHop's address (as typed in a
-  browser) and then opens the TV page. Install it like any homebrew app: with the
-  Homebrew Channel on a rooted TV, or with LG's Developer Mode app and a tool such as
-  `ares-install`. To change the address, press OK while it says "Opening…" at start.
+- **TV remote mode (`/tv`):** a page for a TV's own web browser that works like a TV: it
+  opens full screen on the last channel, with a banner of what's on now and next.
+  - **CH ▲▼** and the number keys change channel; **OK** or **LIST** opens the channel
+    list (favorites first; **FAV** shows only favorites).
+  - **GUIDE** opens a guide grid of about two days: arrows move, **CH/PAGE** pages,
+    **OK** watches a show on now or offers to record a later one (or its series).
+  - **INFO** shows the banner, **REC** records, **❚❚ ▶ ◀◀ ▶▶ ■** pause, play, go back
+    10 s, ahead 30 s and back to live, **CC** turns captions on where the TV's player
+    has them. The colored buttons open Recordings, the Guide, the list and Help.
+  - It is written for old TV browsers (LG webOS 4 and later) and leaves out guide search,
+    Multiview, the antenna screen and settings, which stay on the full page.
+
+  TV browsers that say so (LG webOS, Fire TV, Sony) open it automatically; **Help → Use
+  TV remote mode** turns it on for any device, and **Exit TV mode** turns it off there.
+  Which buttons a TV passes on to a web page depends on the TV: Help shows the code of
+  the last button pressed, to check.
+- **LG TV app:** each release has a `signalhop_<version>_all.ipk` that puts SignalHop in
+  the TV's app bar and opens the TV page at once. On first start it looks for SignalHop
+  on the home network on port 8080, or asks for the address (as typed in a browser).
+  - On a rooted TV with the Homebrew Channel, one command over SSH installs or updates
+    the app for SignalHop's version and saves the address in it:
+
+    ```sh
+    curl -fsS http://<signalhop-address>/tv-setup.sh | sh -s http://<signalhop-address>
+    ```
+
+    To open SignalHop with the remote's **TV** button, map that button with LG Input
+    Hook (from the Homebrew Channel) to launch `io.github.zachcurry13.signalhop`.
+  - Otherwise install it like any homebrew app: with the Homebrew Channel, or LG's
+    Developer Mode app and a tool such as `ares-install`.
+  - To change the address, run the setup command again, or launch the app with
+    `{"setup": true}`.
 - **Watch in other apps (off by default):** **Tuner → Watch in other apps** gives a
   channel-list link (M3U) and a guide link (XMLTV) for apps such as VLC, Kodi,
   TiviMate or Jellyfin's Live TV. Each link carries a secret key, because those apps
@@ -311,12 +332,14 @@ panel on phones) and in the first lines of the log. Images built by hand show `d
 | `GET /api/version` | The running version (`dev` for builds by hand) |
 | `GET /api/channels[?refresh=1]` | Channel list from the tuner (cached) |
 | `GET /api/status[?keep=<session>][&me=<session>][&paused=<session>]` | Tuner counts and each tuner's channel, signal and user (`me`, `signalhop`, `recording`, `plex` or `other`) and how many streams share it; `keep` keeps an antenna session alive, `me` marks this viewer's tuner, `paused` holds a paused viewer's stream for 3 minutes |
-| `POST /api/play` | `{session, channel, quality, audio}` or `{session, recording, offset}`: stops this viewer's old stream and starts a new one. `quality` is `high`, `mobile` or `antenna` (holds the channel for signal readings, no video). Returns the playlist, the audio tracks found and the seconds that can be rewound |
-| `POST /api/stop` | `{session}`: stops a stream (sent when the page closes) |
+| `POST /api/play` | `{session, channel, quality, audio}` or `{session, recording, offset}`: keeps this viewer's old channel ready for 45 seconds (it gives up its tuner when one is needed), and starts the new one, at once if it was kept ready. `quality` is `high`, `mobile` or `antenna` (holds the channel for signal readings, no video). Returns the playlist, the audio tracks found and the seconds that can be rewound |
+| `POST /api/stop` | `{session, park}`: stops a stream; with `park`, keeps it ready for 45 seconds instead (sent when the page closes) |
 | `GET /api/tuner` | Tuner in use and tuners found |
 | `POST /api/tuner/search` | Search the network again |
 | `POST /api/tuner` | `{host}`: switch to the tuner at that address (refused when `HDHR_IP` is set) |
 | `GET /api/guide` | Shows of the next three hours per channel (at least now and next) |
+| `GET /api/guide/ahead` | Shows of about the next two days per channel, for the TV guide grid |
+| `GET /tv-setup.sh` | The LG TV setup script, for this version (no sign-in: a TV's shell cannot sign in) |
 | `POST /api/tuner/stop` | `{stream}`: stop SignalHop's use of a tuner (everyone sharing it), by the tag `/api/status` gives |
 | `POST /api/tuner/free` | `{tuner}` (such as `tuner1`): make the tuner drop what another device is watching, through the tuner's control port (TCP 65001) |
 | `GET /api/guide/search?q=` | Shows in the next two days whose title or episode title contains `q` (2–60 letters), grouped by show |
@@ -354,7 +377,8 @@ git push origin v1.2.3
 ```
 
 Attach the LG TV app to the GitHub release: `webos/build-ipk.sh 1.2.3 dist` builds
-`dist/signalhop_1.2.3_all.ipk` (needs only `tar`, `gzip` and `ar`).
+`dist/signalhop_1.2.3_all.ipk` (needs only `sh`, `tar` and `gzip`). Keep that file name:
+the TV setup script downloads it by name for the running version.
 
 The workflow runs `go vet` and the tests first and publishes nothing if they fail. Pull
 requests run the same checks and image build without publishing.

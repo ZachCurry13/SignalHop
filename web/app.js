@@ -81,6 +81,7 @@ async function play(num, audioIndex = 0) {
     attach(res.playlist);
   } catch (e) {
     if (token !== playToken) return;
+    stopRewind(); // nothing is playing, so the last channel's rewind bar goes too
     showOverlay({ message: e.message });
     if (/busy/i.test(e.message)) toast('busy', 'Both tuners are in use.', 'warning', ["See who's using them", openTuner]);
   }
@@ -143,7 +144,9 @@ async function pollTuners() {
   }
 }
 
-window.addEventListener('pagehide', () => { if (!castingNow) stop(session); }); // frees the tuner right away, unless a TV is casting it
+window.addEventListener('pagehide', () => { // keeps the channel ready briefly (it yields its tuner when needed), unless a TV is casting it
+  if (session && !castingNow) navigator.sendBeacon('/api/stop', JSON.stringify({ session, park: true }));
+});
 document.addEventListener('visibilitychange', pollTuners);
 
 setQuality(quality);

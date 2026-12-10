@@ -38,6 +38,7 @@ type playRequest struct {
 
 	Recording string  `json:"recording"` // play a recording instead of a channel
 	Offset    float64 `json:"offset"`    // seconds into the recording
+	Park      bool    `json:"park"`      // stop: keep the channel ready briefly (the page or TV app closed)
 }
 
 func readBody(w http.ResponseWriter, r *http.Request, v any) bool {
@@ -98,7 +99,7 @@ func registerAPI(mux *http.ServeMux, dev *device, m *manager, enc *encoder, d *d
 			return
 		}
 		if idRe.MatchString(req.Session) {
-			m.stop(req.Session) // switching channels: free this viewer's tuner first
+			m.park(req.Session) // switching channels: keep the old one ready briefly; it yields its tuner when needed
 		}
 		opts.HW = req.Quality != "antenna" && enc.on()
 		s, err := m.play(label, opts)
@@ -125,7 +126,11 @@ func registerAPI(mux *http.ServeMux, dev *device, m *manager, enc *encoder, d *d
 		if !readBody(w, r, &req) {
 			return
 		}
-		if idRe.MatchString(req.Session) {
+		switch {
+		case !idRe.MatchString(req.Session):
+		case req.Park:
+			m.park(req.Session)
+		default:
 			m.stop(req.Session)
 		}
 		w.WriteHeader(http.StatusNoContent)
