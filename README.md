@@ -70,13 +70,18 @@ first one found is used, and the others are offered in the **Tuner** panel.
   and **Best spots** ranks all saved checks: try a spot, check, move, and check again.
   It uses one tuner and does not play video. Tapping the signal pill opens the same screen.
 - **Channels:** tap the star to make a favorite. Right-click a channel (or press and hold on
-  a phone) to hide it; **Show hidden channels** in the Tuner panel brings them back. The
+  a phone) to hide it. To bring one back, tap **hidden · Show** at the bottom of the channel
+  list, then **Unhide** next to the channel. The
   search box matches channel numbers, names and the show on now.
   Favorites, hidden channels, captions, theme, saved antenna spots and the last channel
   are kept in each browser.
 - **Keys:** type a channel number (such as `5.1`; Enter jumps at once), Up/Down change
-  channel, Backspace goes back to the previous channel, F full screen, C captions, M mute.
+  channel, Backspace goes back to the previous channel, Space pauses, Left/Right jump back
+  10 seconds or ahead 30, F full screen, C captions, M mute, G Guide, R Recordings, ? Help.
   On a phone, swipe left or right on the video. The **↩** button also goes back.
+- **Help:** the **? Help** button at the top right (or the ? key) opens a short user guide
+  with a search box and the quick keys. A welcome tour opens on each browser's first visit;
+  Help can show it again.
 - **Sleep** stops playback and frees the tuner after 30, 60 or 90 minutes, or when the
   show ends (each tap moves to the next choice).
 - **PiP** (picture-in-picture) appears where the browser supports it.

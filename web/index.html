@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="/antenna.css">
   <link rel="stylesheet" href="/panels.css">
   <link rel="stylesheet" href="/dvr.css">
+  <link rel="stylesheet" href="/help.css">
 </head>
 <body>
   <header class="bar">
@@ -34,6 +35,7 @@
     <button type="button" class="icon-btn" id="rec-btn" hidden>Recordings</button>
     <button type="button" class="icon-btn" id="antenna-btn">Antenna</button>
     <button type="button" class="icon-btn" id="tuner-btn">Tuner</button>
+    <button type="button" class="icon-btn" id="help-btn" title="Help and quick keys (?)" aria-label="Help">?<span class="label"> Help</span></button>
   </header>
 
   <main class="layout">
@@ -97,7 +99,6 @@
         <button type="submit" class="main-btn">Use</button>
       </div>
     </form>
-    <label class="check"><input type="checkbox" id="show-hidden"> Show hidden channels</label>
     <label class="check">Theme
       <select id="theme"><option value="auto">Same as this device</option><option value="dark">Dark</option><option value="light">Light</option></select>
     </label>
@@ -174,6 +175,25 @@
 
   <div class="menu-pop" id="show-menu" role="menu" hidden></div>
 
+  <dialog id="tour" class="dialog tour" aria-labelledby="tour-title">
+    <h2 id="tour-title"></h2>
+    <div id="tour-body"></div>
+    <div class="foot">
+      <span class="dots" id="tour-dots" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="tour-skip">Skip</button>
+      <button type="button" class="icon-btn" id="tour-back">Back</button>
+      <button type="button" class="icon-btn main-btn" id="tour-next">Next</button>
+    </div>
+  </dialog>
+
+  <dialog id="help" class="dialog help-dialog" aria-labelledby="help-title">
+    <div class="ant-head"><h2 id="help-title">Help</h2><button type="button" class="icon-btn" id="help-done">Close</button></div>
+    <input type="search" class="help-search" id="help-search" placeholder="Search help (for example: hide, record, captions)" aria-label="Search help">
+    <div class="help-list" id="help-list"></div>
+    <p class="hint" id="help-none" hidden>Nothing matches. Try another word, or clear the search.</p>
+    <button type="button" class="icon-btn" id="help-tour">🧭 Show the welcome tour again</button>
+  </dialog>
+
   <dialog id="recordings" class="dialog rec-dialog" aria-labelledby="rec-title">
     <div class="ant-head"><h2 id="rec-title">Recordings</h2><button type="button" class="icon-btn" id="rec-done">Close</button></div>
     <div class="tabs" role="tablist">
@@ -218,5 +238,7 @@
   <script src="/recordings.js"></script>
   <script src="/search.js"></script>
   <script src="/multiview.js"></script>
+  <script src="/helptext.js"></script>
+  <script src="/help.js"></script>
 </body>
 </html>

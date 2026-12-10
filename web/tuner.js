@@ -163,7 +163,6 @@ $('#hw-on').addEventListener('change', async (e) => {
   }
   loadEncoder();
 });
-$('#show-hidden').addEventListener('change', (e) => { showHidden = e.target.checked; renderChannels(); });
 $('#refresh').addEventListener('click', () => loadChannels(true));
 $('#tuner-btn').addEventListener('click', openTuner);
 $('#tuner-search').addEventListener('click', () => refreshTuner(true));

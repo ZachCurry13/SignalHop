@@ -99,7 +99,7 @@ video { width: 100%; max-height: calc(100dvh - 60px); aspect-ratio: 16 / 9; back
 .group { color: var(--text-muted); font-size: .8rem; margin: 6px 4px 0; }
 .channel-item { display: flex; gap: 4px; align-items: stretch; }
 .channel-item .channel { flex: 1; min-width: 0; align-items: center; }
-.channel-item.is-hidden { opacity: .5; }
+.channel-item.is-hidden .channel { opacity: .55; } /* faded; its Unhide button stays clear */
 .channel .info { display: flex; flex-direction: column; min-width: 0; }
 .channel .now { color: var(--text-muted); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .star {

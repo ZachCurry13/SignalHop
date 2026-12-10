@@ -1,0 +1,27 @@
+/* Welcome tour, Help guide and the hidden-channels link. Colors and fonts come from themes/<name>.css. */
+.hidden-note { grid-column: 1 / -1; color: var(--text-muted); font-size: .85rem; margin: 8px 4px; }
+.link-btn { background: none; border: 0; padding: 0; color: var(--focus-ring); text-decoration: underline; cursor: pointer; font: inherit; }
+.channel-item .unhide { flex-shrink: 0; align-self: center; }
+.channel-item.is-hidden .channel { border-style: dashed; }
+
+#help-btn { border-color: var(--focus-ring); font-weight: 700; }
+@media (max-width: 700px) { #help-btn .label { display: none; } }
+
+.tour { width: min(460px, 94vw); }
+.tour h2 { margin: 0 0 8px; }
+.tour p { line-height: 1.45; margin: 6px 0; }
+.tour .foot { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+.dots { margin-right: auto; display: flex; gap: 6px; }
+.dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--border); display: block; }
+.dots i.on { background: var(--main-button); }
+.main-btn { background: var(--main-button); color: var(--main-button-text); border-color: transparent; }
+
+.help-dialog { width: min(640px, 96vw); max-height: 90dvh; }
+.help-search { width: 100%; padding: 9px 12px; margin: 10px 0; background: var(--card); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font: inherit; }
+.help-list { max-height: 62dvh; overflow-y: auto; }
+.help-list details { background: var(--card); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; padding: 10px 12px; }
+.help-list summary { cursor: pointer; font-weight: 600; }
+.help-list p, .help-list li { line-height: 1.45; margin: 6px 0; }
+.help-list table { border-collapse: collapse; width: 100%; margin-top: 6px; }
+.help-list td { padding: 6px 4px; border-top: 1px solid var(--border); vertical-align: top; }
+kbd { font-family: var(--font-numbers); background: var(--panel); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; white-space: nowrap; }
