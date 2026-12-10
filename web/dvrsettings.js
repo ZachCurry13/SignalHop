@@ -1,0 +1,77 @@
+'use strict';
+// Recordings → Rules and settings: recording and cleanup settings, library refresh, alerts.
+
+function fillSettings(s) {
+  if (recDlg.contains(document.activeElement) && document.activeElement.closest('#dvr-settings')) return; // don't fight typing
+  $('#ds-format').value = s.format;
+  $('#ds-cut').checked = s.cutAds;
+  $('#ds-keep').checked = s.keepOriginal;
+  $('#ds-before').value = s.padBefore;
+  $('#ds-after').value = s.padAfter;
+  $('#ds-low').value = s.lowSpaceGB;
+  $('#ds-clean-low').checked = s.cleanLow;
+  $('#ds-clean-watched').checked = s.cleanWatched;
+}
+
+$('#dvr-settings').addEventListener('change', async () => {
+  try {
+    dvr = await postJSON('/api/dvr/settings', {
+      format: $('#ds-format').value, cutAds: $('#ds-cut').checked, keepOriginal: $('#ds-keep').checked,
+      padBefore: Number($('#ds-before').value), padAfter: Number($('#ds-after').value),
+      lowSpaceGB: Number($('#ds-low').value), cleanLow: $('#ds-clean-low').checked, cleanWatched: $('#ds-clean-watched').checked,
+    });
+    msg('Saved.');
+  } catch (err) { msg(err.message); }
+});
+
+function fillOutside(o) {
+  $('#lib-kind').value = o.kind;
+  $('#lib-url').value = o.libUrl;
+  $('#lib-key').value = '';
+  $('#lib-key').placeholder = o.hasKey ? 'saved ✓ (leave blank to keep)' : '';
+  $('#alert-url').value = '';
+  $('#alert-url').placeholder = o.alertHost ? `saved ✓ (${o.alertHost}); leave blank to keep` : 'https://ntfy.sh/a-long-secret-topic';
+  $('#alert-clear').hidden = !o.alertHost;
+  $('#al-failed').checked = o.alerts.failed;
+  $('#al-missed').checked = o.alerts.missed;
+  $('#al-low').checked = o.alerts.lowSpace;
+  $('#al-saved').checked = o.alerts.saved;
+}
+
+async function loadOutside() {
+  try { fillOutside(await api('/api/outside')); } catch { /* shown as empty */ }
+}
+
+function state(id, text) { $(id).textContent = text; }
+
+$('#lib-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    fillOutside(await postJSON('/api/outside/library', { kind: $('#lib-kind').value, url: $('#lib-url').value, key: $('#lib-key').value }));
+    state('#lib-state', 'Saved.');
+  } catch (err) { state('#lib-state', err.message); }
+});
+$('#lib-test').addEventListener('click', async () => {
+  state('#lib-state', 'Testing…');
+  try {
+    const r = await postJSON('/api/outside/library/test', {});
+    state('#lib-state', `✓ Connected: ${r.libraries} ${r.libraries === 1 ? 'library' : 'libraries'} found`);
+  } catch (err) { state('#lib-state', 'Not connected: ' + err.message + '. Save first if you changed anything.'); }
+});
+
+function alertBody(clear) {
+  return { url: $('#alert-url').value, clear, failed: $('#al-failed').checked, missed: $('#al-missed').checked, lowSpace: $('#al-low').checked, saved: $('#al-saved').checked };
+}
+$('#alert-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try { fillOutside(await postJSON('/api/outside/alerts', alertBody(false))); state('#alert-state', 'Saved.'); } catch (err) { state('#alert-state', err.message); }
+});
+$('#alert-clear').addEventListener('click', async () => {
+  try { fillOutside(await postJSON('/api/outside/alerts', alertBody(true))); state('#alert-state', 'Address removed.'); } catch (err) { state('#alert-state', err.message); }
+});
+$('#alert-test').addEventListener('click', async () => {
+  state('#alert-state', 'Sending…');
+  try { await postJSON('/api/outside/alerts/test', {}); state('#alert-state', '✓ Sent. Check your phone.'); } catch (err) { state('#alert-state', 'Not sent: ' + err.message); }
+});
+
+for (const b of recDlg.querySelectorAll('[role=tab][data-tab=rules]')) b.addEventListener('click', loadOutside);

@@ -50,6 +50,7 @@ type job struct {
 	Ads      [][2]float64 `json:"ads,omitempty"`
 	Position float64      `json:"position,omitempty"` // where playback stopped
 	Conflict bool         `json:"conflict,omitempty"`
+	Watched  int64        `json:"watched,omitempty"` // when playback first reached the end
 }
 
 // rule records a series by its guide ID, or a channel at set times.
@@ -63,6 +64,9 @@ type rule struct {
 	Start    int64  `json:"start,omitempty"`   // time rules: the first start
 	Minutes  int    `json:"minutes,omitempty"` // time rules
 	Repeat   string `json:"repeat,omitempty"`  // once, daily, weekdays, weekly
+	Keep     int    `json:"keep,omitempty"`    // series: keep only the newest N recordings; 0 keeps all
+	Before   *int   `json:"before,omitempty"`  // minutes to start early; nil uses the setting
+	After    *int   `json:"after,omitempty"`   // minutes to end late; nil uses the setting
 }
 
 type dvrSettings struct {
@@ -71,6 +75,9 @@ type dvrSettings struct {
 	KeepOriginal bool   `json:"keepOriginal"` // keep the broadcast file after a verified conversion
 	PadBefore    int    `json:"padBefore"`    // minutes
 	PadAfter     int    `json:"padAfter"`
+	LowSpaceGB   int    `json:"lowSpaceGB"`   // free space below this is "low": an alert, and cleanup if on
+	CleanLow     bool   `json:"cleanLow"`     // delete the oldest recordings while space is low
+	CleanWatched bool   `json:"cleanWatched"` // delete a recording 30 days after it was watched to the end
 }
 
 type dvrDB struct {
@@ -79,7 +86,7 @@ type dvrDB struct {
 	Settings dvrSettings `json:"settings"`
 }
 
-var defaultDVRSettings = dvrSettings{Format: "av1", PadBefore: 1, PadAfter: 2}
+var defaultDVRSettings = dvrSettings{Format: "av1", PadBefore: 1, PadAfter: 2, LowSpaceGB: 50}
 
 // dvrStore keeps the DVR's list in the recordings folder, next to the files it describes.
 type dvrStore struct {
@@ -105,6 +112,9 @@ func openDVRStore(path string) *dvrStore {
 	}
 	if s.db.Settings.Format == "" {
 		s.db.Settings = defaultDVRSettings
+	}
+	if s.db.Settings.LowSpaceGB == 0 { // lists saved before v1.7
+		s.db.Settings.LowSpaceGB = defaultDVRSettings.LowSpaceGB
 	}
 	return s
 }
@@ -137,6 +147,22 @@ func (s *dvrStore) saveLocked() error {
 		return err
 	}
 	return os.Rename(tmp, filepath.Clean(s.path))
+}
+
+// pads gives a job's start-early and end-late minutes: its rule's, else the setting.
+func (d *dvrDB) pads(j *job) (before, after int) {
+	before, after = d.Settings.PadBefore, d.Settings.PadAfter
+	for _, r := range d.Rules {
+		if r.ID == j.Rule && j.Rule != "" {
+			if r.Before != nil {
+				before = *r.Before
+			}
+			if r.After != nil {
+				after = *r.After
+			}
+		}
+	}
+	return before, after
 }
 
 func (d *dvrDB) job(id string) *job {

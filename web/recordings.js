@@ -117,6 +117,8 @@ function renderRecordings() {
         }),
     ]));
     if (!rows.length) rows = [el('p', 'hint', 'Nothing recorded yet. Use Record while watching, or tap a show in the Guide.')];
+    const cleaned = jobs.filter((j) => j.status === 'cleaned').reverse();
+    if (cleaned.length) rows.push(el('p', 'group', 'Cleaned up'), ...cleaned.map((j) => { const r = item(j, []); r.querySelector('.sub').textContent = `${j.channel} · ${when(j.start)} · ${j.error}`; return r; }));
   } else if (recTab === 'upcoming') {
     rows = jobs.filter((j) => j.status === 'scheduled').map((j) => item(j, [btn('Cancel', async () => {
       dvr = await postJSON(`/api/dvr/jobs/${j.id}/cancel`, {});
@@ -124,25 +126,20 @@ function renderRecordings() {
     })]));
     if (!rows.length) rows = [el('p', 'hint', 'Nothing planned. Shows to record appear here up to about two days ahead.')];
   } else {
-    rows = dvr.rules.map((r) => item({ title: r.title, start: r.start || 0 }, [btn('Delete', async () => {
+    rows = dvr.rules.map((r) => item({ title: r.title, start: r.start || 0 }, [btn('Edit', (e) => editRule(r, e.target.closest('.item'))), btn('Delete', async () => {
       if (!confirm(`Delete the rule for ${r.title}? Recordings already made stay.`)) return;
       dvr = await api(`/api/dvr/rules/${r.id}`, { method: 'DELETE' });
       renderRecordings();
     })]));
     rows.forEach((row, i) => { row.querySelector('.sub').textContent = ruleLine(dvr.rules[i]); });
-    const s = dvr.settings;
-    $('#ds-format').value = s.format;
-    $('#ds-cut').checked = s.cutAds;
-    $('#ds-keep').checked = s.keepOriginal;
-    $('#ds-before').value = s.padBefore;
-    $('#ds-after').value = s.padAfter;
+    fillSettings(dvr.settings);
     $('#tf-channel').replaceChildren(...channels.map((c) => new Option(`${c.GuideNumber} ${c.GuideName}`, c.GuideNumber)));
   }
   list.replaceChildren(...rows);
 }
 
 function ruleLine(r) {
-  if (r.kind === 'series') return `Series · ${r.newOnly ? 'new episodes' : 'all episodes'} · ${r.channel || 'any channel'}`;
+  if (r.kind === 'series') return `Series · ${r.newOnly ? 'new episodes' : 'all episodes'} · ${r.channel || 'any channel'}${r.keep ? ' · keeps newest ' + r.keep : ''}`;
   const t = new Date(r.start * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   return `${r.channel} · ${{ once: when(r.start), daily: 'every day ' + t, weekdays: 'weekdays ' + t, weekly: 'weekly from ' + when(r.start) }[r.repeat]} · ${r.minutes} min`;
 }
@@ -167,15 +164,6 @@ $('#time-form').addEventListener('submit', async (e) => {
     });
     msg('Added.');
     renderRecordings();
-  } catch (err) { msg(err.message); }
-});
-$('#dvr-settings').addEventListener('change', async () => {
-  try {
-    dvr = await postJSON('/api/dvr/settings', {
-      format: $('#ds-format').value, cutAds: $('#ds-cut').checked, keepOriginal: $('#ds-keep').checked,
-      padBefore: Number($('#ds-before').value), padAfter: Number($('#ds-after').value),
-    });
-    msg('Saved.');
   } catch (err) { msg(err.message); }
 });
 

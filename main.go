@@ -51,8 +51,10 @@ func main() {
 	go streams.reapLoop(ctx, 3*time.Second)
 	go tuner.startup(ctx)
 	g := &guide{dev: dev, url: guideURL}
+	out := newOutside(st)
 	rec := openDVR(envOr("RECORDINGS_DIR", "/recordings"), dev, streams, g)
 	if rec != nil {
+		rec.out = out
 		go rec.loop(ctx)
 		go rec.worker(ctx)
 		go rec.detectAV1()
@@ -75,6 +77,7 @@ func main() {
 	go enc.detect()
 	registerAPI(mux, dev, streams, enc, rec)
 	registerDVR(mux, rec)
+	registerOutside(mux, out)
 	registerUsage(mux, streams)
 	registerFree(mux, streams, rec)
 	tuner.register(mux)

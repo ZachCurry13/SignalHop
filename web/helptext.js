@@ -25,8 +25,13 @@ const HELP = [
     <p>You can go back up to 3½ hours when a recordings folder is set up, otherwise 10 minutes. A paused channel keeps its tuner.</p>`],
   ['● Recording and series', `<p><b>● Record</b> (on the picture) saves the show that is on now, to the end. In the Guide, tap a show for <b>Record this show</b> or <b>Record series</b> (new episodes only, or every episode once).</p>
     <p><b>Recordings</b> lists what was recorded, what is planned and your rules. <b>Rules and settings</b> records a channel at a set time, once, daily, on weekdays or weekly.</p>
+    <p><b>Edit</b> on a rule changes it: the channel, time, how many episodes to keep, or how early to start and how late to end.</p>
     <p>Recordings are saved in the recordings folder in the layout Plex, Jellyfin and Emby read, and by default shrunk to AV1. <b>Skip ad</b> appears where an ad break was guessed; it is not always right.</p>
     <p>A recording takes a tuner when it needs one. A minute before, anyone watching the channel it will stop sees a warning.</p>`],
+  ['🧹 Cleanup, library refresh and alerts', `<p>All three are in <b>Recordings → Rules and settings</b> and are off until turned on.</p>
+    <p><b>Cleanup</b> deletes the oldest recordings when free space is low, and recordings watched to the end 30 days later. What it deleted is listed under <b>Recorded → Cleaned up</b>.</p>
+    <p><b>Library refresh</b> tells Plex, Jellyfin or Emby about each new recording, so it shows up there within a minute. <b>Test</b> checks the address and key.</p>
+    <p><b>Alerts</b> send a message to your phone (with the free ntfy app) when a recording fails or is missed, or the disk is nearly full.</p>`],
   ['🔲 Multiview', `<p><b>Multiview</b> shows channels side by side: two on a two-tuner model, up to four on a four-tuner model.</p>
     <p>Tap 🔊 on the picture you want to hear. <b>CC</b> turns captions on for that picture only, <b>⤢</b> goes back to one channel, and <b>✕</b> closes a picture. Channels tapped in the list go to the picture with sound.</p>`],
   ['📡 Antenna and signal', `<p><b>Antenna</b> is for aiming the antenna with a phone in your hand. Pick a station, turn the antenna slowly, and watch <b>Quality</b>: aim for above 80%. <b>Tone</b> beeps higher as it improves.</p>

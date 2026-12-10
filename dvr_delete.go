@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"os"
 	"path/filepath"
 	"strings"
 )
@@ -23,13 +22,7 @@ func (d *dvr) deleteRecording(id string) error {
 				busy = true
 				continue
 			}
-			if j.File != "" && inside(d.dir, j.File) {
-				os.Remove(filepath.Join(d.dir, j.File))
-				os.Remove(filepath.Join(d.dir, strings.TrimSuffix(j.File, ".mkv")+".en.srt"))
-			}
-			if j.Raw != "" && inside(d.work, j.Raw) {
-				os.Remove(filepath.Join(d.work, j.Raw))
-			}
+			d.removeFiles(j)
 		}
 		db.Jobs = kept
 	})

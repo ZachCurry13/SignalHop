@@ -213,13 +213,36 @@
         <label class="span">Name<input id="tf-name" maxlength="60" placeholder="Shown in the file name"></label>
         <button type="submit" class="main-btn span">Add</button>
       </form>
-      <form id="dvr-settings" class="time-form">
-        <b>Settings</b>
+      <form id="dvr-settings" class="time-form set-group">
+        <b>Recording</b>
         <label class="span">Save recordings as<select id="ds-format"><option value="av1">AV1 (about a third of the size, converted after recording)</option><option value="original">As broadcast (no conversion, larger)</option></select></label>
         <label class="check span"><input type="checkbox" id="ds-cut"> Remove detected ads from the saved file (AV1 only; detection can be wrong)</label>
         <label class="check span"><input type="checkbox" id="ds-keep"> Keep the broadcast file after converting</label>
         <label>Start early (minutes)<input type="number" id="ds-before" min="0" max="30"></label>
         <label>End late (minutes)<input type="number" id="ds-after" min="0" max="60"></label>
+        <b>Cleanup</b>
+        <label class="check span"><input type="checkbox" id="ds-clean-low"> Delete the oldest recordings while free space is low</label>
+        <label>Low means below (GB)<input type="number" id="ds-low" min="1" max="100000"></label>
+        <label class="check span"><input type="checkbox" id="ds-clean-watched"> Delete a recording 30 days after it was watched to the end</label>
+        <p class="hint span">Never deletes a recording that is recording or converting. A series can also keep only its newest episodes: Edit on its rule. Deleted recordings are listed under Recorded → Cleaned up.</p>
+      </form>
+      <form id="lib-form" class="time-form set-group">
+        <b>Library refresh</b>
+        <label>Server<select id="lib-kind"><option value="">Off</option><option value="plex">Plex</option><option value="jellyfin">Jellyfin</option><option value="emby">Emby</option></select></label>
+        <label>Address<input id="lib-url" placeholder="http://nas.local:32400" maxlength="300"></label>
+        <label class="span">Key (Plex token, or Jellyfin/Emby API key)<input type="password" id="lib-key" maxlength="200" autocomplete="off"></label>
+        <p class="hint span">After each recording is saved, the server is asked to look for new files.</p>
+        <div class="acts span"><span class="hint" id="lib-state" role="status"></span><button type="button" class="icon-btn" id="lib-test">Test</button><button type="submit" class="icon-btn main-btn">Save</button></div>
+      </form>
+      <form id="alert-form" class="time-form set-group">
+        <b>Alerts</b>
+        <label class="span">Send to<input id="alert-url" maxlength="300" autocomplete="off" placeholder="https://ntfy.sh/a-long-secret-topic"></label>
+        <p class="hint span">An ntfy topic (a free phone app), or any address that accepts a POST. Pick a long, hard-to-guess topic: anyone who knows it can read the alerts.</p>
+        <label class="check"><input type="checkbox" id="al-failed"> A recording failed</label>
+        <label class="check"><input type="checkbox" id="al-missed"> A recording was missed</label>
+        <label class="check"><input type="checkbox" id="al-low"> Free space is low</label>
+        <label class="check"><input type="checkbox" id="al-saved"> Each recording saved</label>
+        <div class="acts span"><span class="hint" id="alert-state" role="status"></span><button type="button" class="icon-btn" id="alert-clear" hidden>Remove address</button><button type="button" class="icon-btn" id="alert-test">Send a test alert</button><button type="submit" class="icon-btn main-btn">Save</button></div>
       </form>
     </section>
     <p class="message" id="rec-msg" role="status" hidden></p>
@@ -238,6 +261,8 @@
   <script src="/recordings.js"></script>
   <script src="/search.js"></script>
   <script src="/multiview.js"></script>
+  <script src="/rules.js"></script>
+  <script src="/dvrsettings.js"></script>
   <script src="/helptext.js"></script>
   <script src="/help.js"></script>
 </body>

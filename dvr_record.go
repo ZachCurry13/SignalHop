@@ -140,6 +140,8 @@ func (d *dvr) finish(id string, began int64, err error) {
 	}))
 	if err == nil {
 		d.queue <- id
+	} else {
+		d.alertJob(id, alertFailed, "recording failed")
 	}
 	log.Printf("recording %s: finished (%v)", id, err)
 }

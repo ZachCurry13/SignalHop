@@ -119,8 +119,10 @@ folder of a media library there puts finished recordings straight into that libr
   the Guide offers recording that show, or the series (new episodes only, or every episode
   once). **Recordings → Rules and settings** records a channel at a set time, once, daily,
   on weekdays or weekly. The guide reaches about two days ahead, so series recordings are
-  planned that far ahead and topped up as the guide moves on.
-- **Padding:** recordings start 1 minute early and end 2 minutes late (changeable).
+  planned that far ahead and topped up as the guide moves on. **Edit** on a rule changes
+  it in place and plans its upcoming recordings again; recordings already made stay.
+- **Padding:** recordings start 1 minute early and end 2 minutes late (changeable), and a
+  rule can set its own.
 - **Tuners:** a recording gets a tuner even when every tuner is in use: it takes the tuner
   that has been showing one channel the longest (everyone watching that channel, Plex
   included, stops), and about a minute before, viewers of that channel see a notice. When more recordings overlap
@@ -149,7 +151,21 @@ folder of a media library there puts finished recordings straight into that libr
   recording stops, the log says so, and deleting the file fixes it.
 - **Disk use:** a broadcast takes about 1 GB per hour for a standard-definition
   channel and up to about 8 GB per hour for HD while it is recorded and converted; keep a
-  few times that free. Recordings are not deleted automatically.
+  few times that free.
+- **Cleanup (off by default):** a series rule can keep only its newest N recordings;
+  **Delete the oldest recordings while free space is low** removes the oldest finished
+  recordings until free space is back above the low-space level (50 GB by default); and
+  recordings watched to the end can be deleted 30 days later. Nothing recording or
+  converting is touched. Deleted recordings are listed under **Recorded → Cleaned up**,
+  and an episode cleaned up is not recorded again by an "every episode" rule.
+- **Library refresh (optional):** with Plex, Jellyfin or Emby set in **Rules and
+  settings** (address and Plex token or API key), each saved recording asks that server
+  to look for new files. **Test** checks the address and key.
+- **Alerts (optional):** an [ntfy](https://ntfy.sh) topic or any address that accepts a
+  POST gets a short message when a recording fails or is missed, when free space is low
+  (at most once a day), or for each recording saved, as chosen. Anyone who knows an ntfy
+  topic can read it, so pick a long, hard-to-guess name. Outside calls wait at most 10
+  seconds; after a timeout they pause for 5 minutes.
 - Set `TZ` (for example `America/New_York`) so names and schedules use local dates.
 
 ## Plex, Jellyfin and Emby (optional network tuner)
@@ -210,7 +226,8 @@ All settings are optional.
 - `/recordings` (optional host folder, for example a media library's TV folder):
   recordings and their work files (see [Recording and rewind](#recording-and-rewind)).
 - `/config` (optional host folder): holds `settings.json` with the tuner picked in the
-  page, the hardware-encoding switch, and hashes of current sign-ins. Without it,
+  page, the hardware-encoding switch, hashes of current sign-ins, and the library-refresh
+  key and alert address (never sent back to the page). Without it,
   SignalHop finds the tuner again at every start, and these are forgotten on restart.
   A damaged `settings.json` is never overwritten; the log says so, and deleting the file
   fixes it.
@@ -276,10 +293,12 @@ panel on phones) and in the first lines of the log. Images built by hand show `d
 | `GET /hls/<session>/live.m3u8[?delay=<s>]`, `seg*.ts` | The stream, `delay` seconds behind live; each request resets the 15-second idle timer |
 | `GET /api/dvr` | Recordings, schedule, rules, settings and free space |
 | `POST /api/dvr/record` | `{channel, start}`: record the show at that time (`0`: the one on now) |
-| `POST /api/dvr/rules`, `DELETE /api/dvr/rules/<id>` | Add a rule (`{kind: "series", seriesId, newOnly, channel}` or `{kind: "time", channel, title, start, minutes, repeat}`) or remove one and its planned recordings |
+| `POST /api/dvr/rules`, `PUT`/`DELETE /api/dvr/rules/<id>` | Add a rule (`{kind: "series", seriesId, newOnly, channel, keep}` or `{kind: "time", channel, title, start, minutes, repeat}`; either may add `before`, `after`), change one, or remove one and its planned recordings |
 | `POST /api/dvr/jobs/<id>/cancel`, `/retry`, `/position` | Stop or skip a recording, convert a failed one again, remember where playback stopped |
 | `DELETE /api/dvr/jobs/<id>` | Delete a recording and its file |
-| `POST /api/dvr/settings` | `{format, cutAds, keepOriginal, padBefore, padAfter}` |
+| `POST /api/dvr/settings` | `{format, cutAds, keepOriginal, padBefore, padAfter, lowSpaceGB, cleanLow, cleanWatched}` |
+| `GET /api/outside`, `POST /api/outside/library`, `POST /api/outside/alerts` | Library refresh and alert settings (`{kind, url, key}`; `{url, clear, failed, missed, lowSpace, saved}`); a blank key or address keeps the saved one |
+| `POST /api/outside/library/test`, `POST /api/outside/alerts/test` | Check the media server, send a test alert |
 
 SignalHop uses one tuner per channel and shares it: viewers, recordings and Plex streams of
 the same channel all read one connection to the tuner. So with a Duo, any number of people
