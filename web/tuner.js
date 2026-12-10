@@ -52,11 +52,7 @@ async function refreshTuner(search) {
 async function chooseTuner(host) {
   tunerMessage('Connecting…');
   try {
-    renderTuner(await api('/api/tuner', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ host }),
-    }));
+    renderTuner(await postJSON('/api/tuner', { host }));
     tunerMessage('');
     dialog.close();
     // The server stopped streams on the old tuner; start fresh on the new one.
@@ -73,13 +69,36 @@ async function chooseTuner(host) {
 // openTuner shows the panel; with no tuner yet it searches right away.
 async function openTuner() {
   if (!dialog.open) dialog.showModal();
+  loadEncoder();
   const s = await refreshTuner(false);
   if (s && !s.current && !s.fixed) {
     const found = await refreshTuner(true);
-    if (found && found.current) loadChannels(false); // only on success, or a failed load would reopen this
+    if (found && found.current) { // only on success, or a failed load would reopen this
+      dialog.close();
+      loadChannels(false);
+    }
   }
 }
 
+async function loadEncoder() {
+  try {
+    const e = await api('/api/encoder');
+    $('#hw-row').hidden = !e.available;
+    $('#hw-on').checked = e.on;
+    $('#hw-note').textContent = 'Hardware encoding: ' + e.note + (e.available ? ' Applies to the next channel started.' : '');
+  } catch { /* older server */ }
+}
+
+$('#hw-on').addEventListener('change', async (e) => {
+  try {
+    await postJSON('/api/encoder', { on: e.target.checked });
+  } catch (err) {
+    tunerMessage(err.message);
+  }
+  loadEncoder();
+});
+$('#show-hidden').addEventListener('change', (e) => { showHidden = e.target.checked; renderChannels(); });
+$('#refresh').addEventListener('click', () => loadChannels(true));
 $('#tuner-btn').addEventListener('click', openTuner);
 $('#tuner-search').addEventListener('click', () => refreshTuner(true));
 $('#tuner-manual').addEventListener('submit', (e) => {

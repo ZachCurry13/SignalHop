@@ -17,7 +17,6 @@ type tunerControl struct {
 	cloudURL string
 
 	mu     sync.Mutex
-	cfg    settings
 	found  []tunerInfo
 	search sync.Mutex // one discovery at a time
 }
@@ -32,8 +31,9 @@ func (c *tunerControl) startup(ctx context.Context) {
 		c.dev.use(t)
 		return
 	}
-	if h := c.cfg.TunerHost; h != "" {
-		if t, err := probe(h); err == nil && t.DeviceID == c.cfg.DeviceID {
+	cfg := c.store.get()
+	if h := cfg.TunerHost; h != "" {
+		if t, err := probe(h); err == nil && t.DeviceID == cfg.DeviceID {
 			c.dev.use(t)
 			log.Printf("Using saved tuner %s at %s", t.DeviceID, t.Host)
 			return
@@ -57,7 +57,7 @@ func (c *tunerControl) discover() *tunerInfo {
 	found := discover(c.cloudURL)
 	c.mu.Lock()
 	c.found = found
-	saved := c.cfg.DeviceID
+	saved := c.store.get().DeviceID
 	c.mu.Unlock()
 	if cur := c.dev.current(); cur != nil || len(found) == 0 {
 		return cur
@@ -81,11 +81,7 @@ func (c *tunerControl) choose(host string) (*tunerInfo, error) {
 	}
 	c.streams.stopAll() // viewers' streams belong to the old tuner
 	c.dev.use(t)
-	c.mu.Lock()
-	c.cfg = settings{TunerHost: t.Host, DeviceID: t.DeviceID}
-	cfg := c.cfg
-	c.mu.Unlock()
-	if err := c.store.save(cfg); err != nil {
+	if err := c.store.update(func(s *settings) { s.TunerHost, s.DeviceID = t.Host, t.DeviceID }); err != nil {
 		log.Printf("Tuner choice %v", err)
 	}
 	log.Printf("Switched to tuner %s at %s", t.DeviceID, t.Host)

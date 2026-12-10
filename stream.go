@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"os/exec"
@@ -15,29 +16,20 @@ import (
 	"time"
 )
 
-// presets are the ffmpeg encode settings per quality choice.
-var presets = map[string][]string{
-	"high": {"-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-vf", "yadif",
-		"-c:a", "aac", "-b:a", "192k", "-ac", "2"},
-	"mobile": {"-c:v", "libx264", "-preset", "veryfast", "-b:v", "2800k", "-maxrate", "3000k", "-bufsize", "6000k",
-		"-vf", "yadif,scale=-2:720", "-c:a", "aac", "-b:a", "128k", "-ac", "2"},
-}
-
-func ffmpegCommand(ctx context.Context, src, quality, dir string) *exec.Cmd {
-	args := []string{"-hide_banner", "-loglevel", "error",
-		"-rw_timeout", "10000000", // give up after 10 s without data from the tuner
-		"-i", src, "-map", "0:v:0", "-map", "0:a:0?"}
-	args = append(args, presets[quality]...)
-	args = append(args, "-f", "hls", "-hls_time", "2", "-hls_list_size", "5", "-hls_flags", "delete_segments",
-		"-hls_segment_filename", filepath.Join(dir, "seg%05d.ts"), filepath.Join(dir, "index.m3u8"))
-	return exec.CommandContext(ctx, "ffmpeg", args...)
-}
-
 type session struct {
 	id, dir string
 	cancel  context.CancelFunc
 	done    chan struct{} // closed once ffmpeg exited and the folder is gone
 	lastHit atomic.Int64  // unix nanos of the last playlist or segment request
+
+	mu     sync.Mutex
+	tracks []audioTrack // the broadcast's audio tracks, once ffmpeg has read them
+}
+
+func (s *session) audioTracks() []audioTrack {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.tracks
 }
 
 func (s *session) touch() { s.lastHit.Store(time.Now().UnixNano()) }
@@ -46,7 +38,7 @@ type manager struct {
 	root    string
 	dev     *device
 	idle    time.Duration
-	command func(ctx context.Context, src, quality, dir string) *exec.Cmd
+	command func(ctx context.Context, src string, o encodeOpts, dir string) *exec.Cmd
 
 	mu       sync.Mutex
 	sessions map[string]*session
@@ -62,15 +54,16 @@ func newID() string {
 	return hex.EncodeToString(b)
 }
 
-func (m *manager) start(channel, quality string) (*session, error) {
+func (m *manager) start(channel string, o encodeOpts) (*session, error) {
 	id := newID()
 	dir := filepath.Join(m.root, id)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, fmt.Errorf("cannot write stream files: %w", err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	cmd := m.command(ctx, m.dev.streamURL(channel), quality, dir)
-	cmd.Stdout, cmd.Stderr = os.Stderr, os.Stderr // ffmpeg errors land in the container log
+	cmd := m.command(ctx, m.dev.streamURL(channel), o, dir)
+	logR, logW := io.Pipe()
+	cmd.Stdout, cmd.Stderr = logW, logW
 	cmd.WaitDelay = 3 * time.Second
 	if err := cmd.Start(); err != nil {
 		cancel()
@@ -78,14 +71,20 @@ func (m *manager) start(channel, quality string) (*session, error) {
 		return nil, fmt.Errorf("cannot start ffmpeg: %w", err)
 	}
 	s := &session{id: id, dir: dir, cancel: cancel, done: make(chan struct{})}
+	go scanFFmpeg(logR, "stream "+id[:8]+":", func(t []audioTrack) {
+		s.mu.Lock()
+		s.tracks = t
+		s.mu.Unlock()
+	})
 	s.touch()
 	m.mu.Lock()
 	m.sessions[id] = s
 	m.mu.Unlock()
-	log.Printf("stream %s: channel %s, %s quality", id[:8], channel, quality)
+	log.Printf("stream %s: channel %s, %s quality, audio %d, hardware %v", id[:8], channel, o.Quality, o.Audio, o.HW)
 
 	go func() {
 		cmd.Wait()
+		logW.Close()
 		cancel()
 		m.mu.Lock()
 		delete(m.sessions, id)
@@ -95,6 +94,24 @@ func (m *manager) start(channel, quality string) (*session, error) {
 		log.Printf("stream %s: stopped", id[:8])
 	}()
 	return s, nil
+}
+
+// play starts a stream and waits until it is usable: the first video chunk, or for
+// a tune-only antenna stream, a moment to show the tuner accepted the channel.
+func (m *manager) play(channel string, o encodeOpts) (*session, error) {
+	s, err := m.start(channel, o)
+	if err != nil {
+		return nil, err
+	}
+	if o.Quality != "antenna" {
+		return s, m.waitReady(s, readyTimeout)
+	}
+	select {
+	case <-s.done:
+		return nil, errors.New("the tuner did not take this channel; both tuners may be busy")
+	case <-time.After(1500 * time.Millisecond):
+		return s, nil
+	}
 }
 
 // waitReady blocks until ffmpeg wrote its first playlist, or fails.

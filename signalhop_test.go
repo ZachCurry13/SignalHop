@@ -12,6 +12,21 @@ import (
 	"time"
 )
 
+// ramDir gives a test its own folder in memory (/dev/shm), so tests never write to a real disk.
+// shortcut: falls back to the OS temp folder where /dev/shm is missing (non-Linux); fine for development.
+func ramDir(t *testing.T) string {
+	t.Helper()
+	if fi, err := os.Stat("/dev/shm"); err != nil || !fi.IsDir() {
+		return t.TempDir()
+	}
+	d, err := os.MkdirTemp("/dev/shm", "signalhop-test-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(d) })
+	return d
+}
+
 // newDevice makes a device already pointed at host.
 func newDevice(host string) *device {
 	d := &device{client: &http.Client{Timeout: 5 * time.Second}}
@@ -25,11 +40,11 @@ func fakeTunerServer(t *testing.T, lineup string) string {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/discover.json":
-			w.Write([]byte(`{"FriendlyName":"HDHomeRun DUO","ModelNumber":"HDHR5-2US","DeviceID":"1234ABCD","TunerCount":2}`))
+			w.Write([]byte(`{"FriendlyName":"HDHomeRun DUO","ModelNumber":"HDHR5-2US","DeviceID":"1234ABCD","DeviceAuth":"secret-auth","TunerCount":2}`))
 		case "/lineup.json":
 			w.Write([]byte(lineup))
 		case "/status.json":
-			w.Write([]byte(`[{"Resource":"tuner0","VctNumber":"5.1","TargetIP":"192.0.2.2"},{"Resource":"tuner1"},{"Resource":"network"}]`))
+			w.Write([]byte(`[{"Resource":"tuner0","VctNumber":"5.1","TargetIP":"192.0.2.2","SignalStrengthPercent":100,"SignalQualityPercent":66,"SymbolQualityPercent":100},{"Resource":"tuner1"},{"Resource":"network"}]`))
 		default:
 			http.NotFound(w, r)
 		}
@@ -49,9 +64,9 @@ func TestLineupAndStatus(t *testing.T) {
 	if !d.hasChannel("5.1") || d.hasChannel("9.9") {
 		t.Error("hasChannel wrong")
 	}
-	inUse, total, err := d.tuners()
-	if err != nil || inUse != 1 || total != 2 {
-		t.Errorf("tuners = %d/%d, %v", inUse, total, err)
+	rep, err := d.status()
+	if err != nil || rep.InUse != 1 || rep.Total != 2 || rep.Tuners[0].Channel != "5.1" || rep.Tuners[0].Quality != 66 {
+		t.Errorf("status = %+v, %v", rep, err)
 	}
 	if got := d.streamURL("5.1"); !strings.HasPrefix(got, "http://127.0.0.1:5004/auto/v5.1") {
 		t.Errorf("streamURL = %s", got)
@@ -81,14 +96,14 @@ func TestValidHost(t *testing.T) {
 }
 
 // fakeFFmpeg writes a playlist and then idles like a live encode.
-func fakeFFmpeg(ctx context.Context, _, _, dir string) *exec.Cmd {
+func fakeFFmpeg(ctx context.Context, _ string, _ encodeOpts, dir string) *exec.Cmd {
 	return exec.CommandContext(ctx, "sh", "-c", `echo '#EXTM3U' > "$1/index.m3u8"; exec sleep 30`, "sh", dir)
 }
 
 func TestSessionLifecycle(t *testing.T) {
-	m := newManager(t.TempDir(), newDevice("127.0.0.1"), 300*time.Millisecond)
+	m := newManager(ramDir(t), newDevice("127.0.0.1"), 300*time.Millisecond)
 	m.command = fakeFFmpeg
-	s, err := m.start("5.1", "high")
+	s, err := m.start("5.1", encodeOpts{Quality: "high"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,9 +129,11 @@ func TestSessionLifecycle(t *testing.T) {
 }
 
 func TestFailedTuneReportsError(t *testing.T) {
-	m := newManager(t.TempDir(), newDevice("127.0.0.1"), time.Minute)
-	m.command = func(ctx context.Context, _, _, _ string) *exec.Cmd { return exec.CommandContext(ctx, "false") }
-	s, err := m.start("5.1", "mobile")
+	m := newManager(ramDir(t), newDevice("127.0.0.1"), time.Minute)
+	m.command = func(ctx context.Context, _ string, _ encodeOpts, _ string) *exec.Cmd {
+		return exec.CommandContext(ctx, "false")
+	}
+	s, err := m.start("5.1", encodeOpts{Quality: "mobile"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,9 +143,9 @@ func TestFailedTuneReportsError(t *testing.T) {
 }
 
 func TestHLSPathsAreChecked(t *testing.T) {
-	m := newManager(t.TempDir(), newDevice("127.0.0.1"), time.Minute)
+	m := newManager(ramDir(t), newDevice("127.0.0.1"), time.Minute)
 	mux := http.NewServeMux()
-	registerAPI(mux, m.dev, m)
+	registerAPI(mux, m.dev, m, &encoder{store: openStore(ramDir(t))})
 	for _, p := range []string{"/hls/0123456789abcdef0123456789abcdef/index.m3u8", "/hls/xyz/index.m3u8", "/hls/0123456789abcdef0123456789abcdef/..%2f..%2fetc"} {
 		rec := httptest.NewRecorder()
 		mux.ServeHTTP(rec, httptest.NewRequest("GET", p, nil))
@@ -140,7 +157,7 @@ func TestHLSPathsAreChecked(t *testing.T) {
 
 func TestAuthGate(t *testing.T) {
 	ok := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("in")) })
-	a := newAuth("viewer", "secret", os.DirFS("web"))
+	a := newAuth("viewer", "secret", os.DirFS("web"), openStore(ramDir(t)))
 	h := a.wrap(ok)
 	get := func(path string, c *http.Cookie) *httptest.ResponseRecorder {
 		r := httptest.NewRequest("GET", path, nil)
@@ -173,7 +190,7 @@ func TestAuthGate(t *testing.T) {
 	if got := get("/api/status", cookies[0]); got.Code != 200 {
 		t.Errorf("signed-in request got %d", got.Code)
 	}
-	if newAuth("", "", nil).enabled() {
+	if newAuth("", "", nil, nil).enabled() {
 		t.Error("auth must be off without env vars")
 	}
 }

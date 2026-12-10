@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 	"path/filepath"
 	"regexp"
@@ -30,6 +31,7 @@ func jsonError(w http.ResponseWriter, status int, msg string) {
 type playRequest struct {
 	Session string `json:"session"`
 	Channel string `json:"channel"`
+	Audio   int    `json:"audio"`
 	Quality string `json:"quality"`
 }
 
@@ -42,7 +44,7 @@ func readBody(w http.ResponseWriter, r *http.Request, v any) bool {
 	return true
 }
 
-func registerAPI(mux *http.ServeMux, dev *device, m *manager) {
+func registerAPI(mux *http.ServeMux, dev *device, m *manager, enc *encoder) {
 	mux.HandleFunc("GET /api/channels", func(w http.ResponseWriter, r *http.Request) {
 		list, err := dev.channels(r.URL.Query().Get("refresh") == "1")
 		if err != nil && list == nil {
@@ -57,12 +59,15 @@ func registerAPI(mux *http.ServeMux, dev *device, m *manager) {
 	})
 
 	mux.HandleFunc("GET /api/status", func(w http.ResponseWriter, r *http.Request) {
-		inUse, total, err := dev.tuners()
+		if id := r.URL.Query().Get("keep"); idRe.MatchString(id) {
+			m.touch(id) // the Antenna screen keeps its tune-only stream alive by polling
+		}
+		rep, err := dev.status()
 		if err != nil {
 			jsonError(w, http.StatusBadGateway, err.Error())
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]int{"inUse": inUse, "total": total})
+		writeJSON(w, http.StatusOK, rep)
 	})
 
 	mux.HandleFunc("POST /api/play", func(w http.ResponseWriter, r *http.Request) {
@@ -70,8 +75,8 @@ func registerAPI(mux *http.ServeMux, dev *device, m *manager) {
 		if !readBody(w, r, &req) {
 			return
 		}
-		if _, ok := presets[req.Quality]; !ok {
-			jsonError(w, http.StatusBadRequest, "quality must be high or mobile")
+		if !qualities[req.Quality] || req.Audio < 0 || req.Audio > 15 {
+			jsonError(w, http.StatusBadRequest, "quality must be high, mobile or antenna")
 			return
 		}
 		if !channelRe.MatchString(req.Channel) || !dev.hasChannel(req.Channel) {
@@ -81,15 +86,22 @@ func registerAPI(mux *http.ServeMux, dev *device, m *manager) {
 		if idRe.MatchString(req.Session) {
 			m.stop(req.Session) // switching channels: free this viewer's tuner first
 		}
-		s, err := m.start(req.Channel, req.Quality)
-		if err == nil {
-			err = m.waitReady(s, readyTimeout)
+		opts := encodeOpts{Quality: req.Quality, Audio: req.Audio, HW: req.Quality != "antenna" && enc.on()}
+		s, err := m.play(req.Channel, opts)
+		if err != nil && opts.HW {
+			log.Printf("hardware encoding failed (%v); trying again without it", err)
+			opts.HW = false
+			s, err = m.play(req.Channel, opts)
 		}
 		if err != nil {
 			jsonError(w, http.StatusBadGateway, err.Error())
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]string{"session": s.id, "playlist": "/hls/" + s.id + "/index.m3u8"})
+		resp := map[string]any{"session": s.id, "tracks": s.audioTracks()}
+		if opts.Quality != "antenna" {
+			resp["playlist"] = "/hls/" + s.id + "/index.m3u8"
+		}
+		writeJSON(w, http.StatusOK, resp)
 	})
 
 	// Also called by navigator.sendBeacon when the page closes.

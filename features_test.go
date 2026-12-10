@@ -1,0 +1,106 @@
+package main
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestFFmpegArgs(t *testing.T) {
+	join := func(o encodeOpts) string { return strings.Join(ffmpegArgs("SRC", o, "/d"), " ") }
+	if a := join(encodeOpts{Quality: "antenna"}); !strings.Contains(a, "-c copy -f mpegts") || strings.Contains(a, "libx264") {
+		t.Errorf("antenna mode must not encode: %s", a)
+	}
+	a := join(encodeOpts{Quality: "mobile", Audio: 2})
+	for _, want := range []string{"-map 0:a:2?", "scale=-2:720", "libx264", "-hls_time 1", "force_key_frames"} {
+		if !strings.Contains(a, want) {
+			t.Errorf("mobile args lack %q: %s", want, a)
+		}
+	}
+	if a := join(encodeOpts{Quality: "high", HW: true}); !strings.Contains(a, "h264_vaapi") || strings.Contains(a, "libx264") {
+		t.Errorf("hardware args wrong: %s", a)
+	}
+}
+
+func TestScanFFmpegAudioTracks(t *testing.T) {
+	log := `[info] Input #0, mpegts, from 'http://x':
+[info]   Stream #0:0[0x31]: Video: mpeg2video (Main)
+[info]   Stream #0:1[0x34](eng): Audio: ac3, 48000 Hz, 5.1(side), fltp, 384 kb/s
+[info]   Stream #0:2[0x35](spa): Audio: ac3, 48000 Hz, stereo, fltp, 192 kb/s
+[info]   Stream #0:3[0x36](eng): Audio: ac3, 48000 Hz, mono, fltp, 96 kb/s (visual impaired)
+[info] Output #0, hls, to '/d/index.m3u8':
+[info]   Stream #0:1: Audio: aac
+`
+	var got []audioTrack
+	scanFFmpeg(strings.NewReader(log), "test", func(tr []audioTrack) { got = tr })
+	want := []string{"English", "Spanish", "English (described video)"}
+	if len(got) != 3 {
+		t.Fatalf("tracks = %+v", got)
+	}
+	for i, w := range want {
+		if got[i].Label != w || got[i].Index != i {
+			t.Errorf("track %d = %+v, want %s", i, got[i], w)
+		}
+	}
+}
+
+func TestGuideNowAndNext(t *testing.T) {
+	now := time.Now().Unix()
+	var gotAuth string
+	svc := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuth = r.URL.Query().Get("DeviceAuth")
+		w.Write([]byte(`[{"GuideNumber":"5.1","Guide":[
+			{"StartTime":` + itoa(now-7200) + `,"EndTime":` + itoa(now-3600) + `,"Title":"Over"},
+			{"StartTime":` + itoa(now-600) + `,"EndTime":` + itoa(now+600) + `,"Title":"Now"},
+			{"StartTime":` + itoa(now+600) + `,"EndTime":` + itoa(now+1800) + `,"Title":"Next"},
+			{"StartTime":` + itoa(now+1800) + `,"EndTime":` + itoa(now+3600) + `,"Title":"Later"}]}]`))
+	}))
+	defer svc.Close()
+	host := fakeTunerServer(t, `[]`)
+	g := &guide{dev: newDevice(host), url: svc.URL}
+	got := g.get()["5.1"]
+	if len(got) != 2 || got[0].Title != "Now" || got[1].Title != "Next" {
+		t.Errorf("guide = %+v", got)
+	}
+	if gotAuth != "secret-auth" {
+		t.Errorf("DeviceAuth sent = %q", gotAuth)
+	}
+}
+
+func itoa(n int64) string { return strconv.FormatInt(n, 10) }
+
+func TestLoginLockoutAndPersistence(t *testing.T) {
+	dir := ramDir(t)
+	a := newAuth("viewer", "secret", os.DirFS("web"), openStore(dir))
+	h := a.wrap(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("in")) }))
+	post := func(pass string) *httptest.ResponseRecorder {
+		form := url.Values{"username": {"viewer"}, "password": {pass}}
+		r := httptest.NewRequest("POST", "/login", strings.NewReader(form.Encode()))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, r)
+		return rec
+	}
+	if rec := post("secret"); len(rec.Result().Cookies()) != 1 {
+		t.Fatal("no cookie")
+	} else {
+		// A fresh process reading the same /config must accept the cookie.
+		b := newAuth("viewer", "secret", os.DirFS("web"), openStore(dir))
+		r := httptest.NewRequest("GET", "/api/x", nil)
+		r.AddCookie(rec.Result().Cookies()[0])
+		if !b.valid(r) {
+			t.Error("sign-in lost after restart")
+		}
+	}
+	for i := 0; i < maxFailures; i++ {
+		a.fail("192.0.2.1") // same address httptest uses
+	}
+	if loc := post("secret").Header().Get("Location"); loc != "/login?locked=1" {
+		t.Errorf("locked address got %q", loc)
+	}
+}
