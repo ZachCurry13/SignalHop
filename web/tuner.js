@@ -151,7 +151,8 @@ async function loadEncoder() {
     const e = await api('/api/encoder');
     $('#hw-row').hidden = !e.available;
     $('#hw-on').checked = e.on;
-    $('#hw-note').textContent = 'Hardware encoding: ' + e.note + (e.available ? ' Applies to the next channel started.' : '');
+    $('#hw-note').textContent = 'Hardware encoding: ' + e.note + (e.available ? ' Applies to the next channel started.' : '') +
+      (e.saves === false ? ' ⚠ Settings in this panel are forgotten when SignalHop restarts: it has no writable /config folder.' : '');
   } catch { /* older server */ }
 }
 

@@ -61,7 +61,7 @@ func (e *encoder) on() bool {
 func (e *encoder) state() map[string]any {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	return map[string]any{"available": e.available, "note": e.note, "on": e.available && e.store.get().HWEncode}
+	return map[string]any{"available": e.available, "note": e.note, "on": e.available && e.store.get().HWEncode, "saves": e.store.saves()}
 }
 
 func (e *encoder) register(mux *http.ServeMux) {
