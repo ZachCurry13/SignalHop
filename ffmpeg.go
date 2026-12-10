@@ -15,9 +15,13 @@ import (
 
 // encodeOpts are one viewer's choices for a stream.
 type encodeOpts struct {
-	Quality string // high, mobile, or antenna (tune only, no video)
-	Audio   int    // which audio track of the broadcast, from 0
-	HW      bool   // VAAPI hardware encoding
+	Quality string  // high, mobile, or antenna (tune only, no video)
+	Audio   int     // which audio track of the broadcast, from 0
+	HW      bool    // VAAPI hardware encoding
+	File    string  // play this recording instead of the tuner
+	Start   float64 // seconds into File
+	Follow  bool    // File is still being recorded
+	Keep    int     // seconds of video kept for rewinding (see timeshift.go)
 }
 
 var qualities = map[string]bool{"high": true, "mobile": true, "antenna": true}
@@ -35,6 +39,15 @@ func ffmpegArgs(src string, o encodeOpts, dir string) []string {
 	}
 	if o.HW {
 		args = append(args, "-vaapi_device", vaapiDevice)
+	}
+	if o.File != "" {
+		if o.Follow {
+			args = append(args, "-follow", "1") // keep reading as the recording grows
+		}
+		if o.Start > 0 {
+			args = append(args, "-ss", fmt.Sprintf("%.1f", o.Start))
+		}
+		args = append(args, "-re") // real time, so the newest chunk is "now", as with live TV
 	}
 	args = append(args, "-i", src, "-map", "0:v:0", "-map", fmt.Sprintf("0:a:%d?", o.Audio))
 
@@ -64,8 +77,16 @@ func ffmpegArgs(src string, o encodeOpts, dir string) []string {
 	return append(args,
 		"-force_key_frames", "expr:gte(t,n_forced*1)", // a keyframe each second lets 1 s segments close on time
 		"-c:a", "aac", "-b:a", audioRate, "-ac", "2",
-		"-f", "hls", "-hls_time", "1", "-hls_list_size", "6", "-hls_flags", "delete_segments",
+		"-f", "hls", "-hls_time", "1", "-hls_list_size", "6", "-hls_flags", hlsFlags(o),
 		"-hls_segment_filename", filepath.Join(dir, "seg%05d.ts"), filepath.Join(dir, "index.m3u8"))
+}
+
+// hlsFlags keeps old chunks when the viewer may rewind; timeshift.go deletes them later.
+func hlsFlags(o encodeOpts) string {
+	if o.Keep > 0 {
+		return "temp_file"
+	}
+	return "delete_segments+temp_file"
 }
 
 func ffmpegCommand(ctx context.Context, src string, o encodeOpts, dir string) *exec.Cmd {

@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/antenna.css">
   <link rel="stylesheet" href="/panels.css">
+  <link rel="stylesheet" href="/dvr.css">
 </head>
 <body>
   <header class="bar">
@@ -29,6 +30,7 @@
       <button type="button" data-quality="mobile" aria-pressed="false">Mobile</button>
     </div>
     <button type="button" class="icon-btn" id="guide-btn">Guide</button>
+    <button type="button" class="icon-btn" id="rec-btn" hidden>Recordings</button>
     <button type="button" class="icon-btn" id="antenna-btn">Antenna</button>
     <button type="button" class="icon-btn" id="tuner-btn">Tuner</button>
   </header>
@@ -43,6 +45,9 @@
       </div>
       <div class="jump" id="jump" aria-live="polite" hidden></div>
       <div class="controls" id="controls">
+        <span class="chip playing-title" id="playing-title" hidden></span>
+        <button type="button" class="chip rec" id="record-btn" aria-pressed="false" hidden><span class="rec-dot"></span><span>Record</span></button>
+        <button type="button" class="chip" id="skip-ad" hidden>Skip ad ▸▸</button>
         <button type="button" class="chip" id="prev-btn" title="Previous channel (Backspace)" hidden></button>
         <button type="button" class="chip" id="cc-btn" aria-pressed="false" hidden>CC</button>
         <button type="button" class="chip" id="audio-btn" aria-haspopup="true" aria-expanded="false" hidden>Audio</button>
@@ -52,6 +57,16 @@
         <div class="menu" id="audio-menu" role="menu" hidden></div>
       </div>
       <div class="toasts" id="toasts" aria-live="polite"></div>
+      <div class="rewind" id="rewind" hidden>
+        <button type="button" class="chip" id="rw-pause" aria-label="Pause">⏸</button>
+        <button type="button" class="chip" id="rw-back" title="Back 10 seconds">−10s</button>
+        <div class="track" id="rw-track" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+          <div class="buf" id="rw-buf"></div><div class="pos" id="rw-pos"></div>
+        </div>
+        <span class="t" id="rw-time">Live</span>
+        <button type="button" class="chip" id="rw-fwd" title="Forward 30 seconds">+30s</button>
+        <button type="button" class="chip" id="rw-live">Live</button>
+      </div>
     </section>
     <div class="side">
       <input type="search" class="search" id="search" placeholder="Search channels or shows" aria-label="Search channels or shows">
@@ -149,6 +164,39 @@
     <p class="hint" id="guide-note"></p>
   </dialog>
 
+  <div class="menu-pop" id="show-menu" role="menu" hidden></div>
+
+  <dialog id="recordings" class="dialog rec-dialog" aria-labelledby="rec-title">
+    <div class="ant-head"><h2 id="rec-title">Recordings</h2><button type="button" class="icon-btn" id="rec-done">Close</button></div>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="recorded" aria-selected="true">Recorded</button>
+      <button type="button" role="tab" data-tab="upcoming" aria-selected="false">Upcoming</button>
+      <button type="button" role="tab" data-tab="rules" aria-selected="false">Rules and settings</button>
+    </div>
+    <p class="hint" id="rec-disk"></p>
+    <div class="rec-list" id="rec-list"></div>
+    <section id="rec-rules" hidden>
+      <form id="time-form" class="time-form">
+        <b>Record by time</b>
+        <label>Channel<select id="tf-channel"></select></label>
+        <label>Start<input type="datetime-local" id="tf-start" required></label>
+        <label>Length (minutes)<input type="number" id="tf-minutes" min="1" max="720" value="60" required></label>
+        <label>Repeat<select id="tf-repeat"><option value="once">Once</option><option value="daily">Every day</option><option value="weekdays">Weekdays</option><option value="weekly">Every week</option></select></label>
+        <label class="span">Name<input id="tf-name" maxlength="60" placeholder="Shown in the file name"></label>
+        <button type="submit" class="main-btn span">Add</button>
+      </form>
+      <form id="dvr-settings" class="time-form">
+        <b>Settings</b>
+        <label class="span">Save recordings as<select id="ds-format"><option value="av1">AV1 (about a third of the size, converted after recording)</option><option value="original">As broadcast (no conversion, larger)</option></select></label>
+        <label class="check span"><input type="checkbox" id="ds-cut"> Remove detected ads from the saved file (AV1 only; detection can be wrong)</label>
+        <label class="check span"><input type="checkbox" id="ds-keep"> Keep the broadcast file after converting</label>
+        <label>Start early (minutes)<input type="number" id="ds-before" min="0" max="30"></label>
+        <label>End late (minutes)<input type="number" id="ds-after" min="0" max="60"></label>
+      </form>
+    </section>
+    <p class="message" id="rec-msg" role="status" hidden></p>
+  </dialog>
+
   <script src="/vendor/hls.min.js"></script>
   <script src="/app.js"></script>
   <script src="/channels.js"></script>
@@ -158,5 +206,7 @@
   <script src="/tuner.js"></script>
   <script src="/extras.js"></script>
   <script src="/guide.js"></script>
+  <script src="/rewind.js"></script>
+  <script src="/recordings.js"></script>
 </body>
 </html>

@@ -94,7 +94,7 @@ type tunerStatus struct {
 	Strength  int    `json:"strength"`
 	Quality   int    `json:"quality"`
 	Symbol    int    `json:"symbol"`
-	User      string `json:"user,omitempty"`   // "me", "signalhop" (another viewer) or "other" (another app)
+	User      string `json:"user,omitempty"`   // "recording", "me", "signalhop" (another viewer) or "other" (another app)
 	Stream    string `json:"stream,omitempty"` // tag for POST /api/tuner/stop
 	Since     int64  `json:"since,omitempty"`  // unix seconds the SignalHop stream started
 	busy      bool
@@ -104,6 +104,7 @@ type tunerReport struct {
 	InUse  int           `json:"inUse"`
 	Total  int           `json:"total"`
 	Tuners []tunerStatus `json:"tuners"`
+	Soon   *soonNotice   `json:"soon,omitempty"` // a recording about to take a tuner
 }
 
 // status reads which tuners are busy and how good their signal is.
@@ -135,8 +136,13 @@ func (d *device) status() (tunerReport, error) {
 }
 
 // streamURL is the tuner's raw MPEG-TS stream; it is always on port 5004.
+// It is "" while no tuner is known (just after start, before discovery finishes).
 func (d *device) streamURL(num string) string {
-	h := d.current().Host // callers only stream channels from a loaded lineup
+	t := d.current()
+	if t == nil {
+		return ""
+	}
+	h := t.Host
 	if host, _, err := net.SplitHostPort(h); err == nil {
 		h = host
 	}

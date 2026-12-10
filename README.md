@@ -20,7 +20,10 @@ home network or over a VPN.
 - Dark and light themes.
 - Converts the tuner's MPEG-2/AC3 broadcast to browser-friendly H.264/AAC HLS with `ffmpeg`,
   optionally on the GPU. **High** (original resolution, deinterlaced) or **Mobile** (720p, about 3 Mbps).
-- Video chunks are written to RAM (`tmpfs`), never to disk.
+- Pause and rewind live TV: up to 3½ hours with a recordings folder, 10 minutes without.
+- Records shows, whole series (new or all episodes) or a channel at a set time, and
+  saves them in the folder layout Plex, Jellyfin and Emby expect, optionally shrunk to AV1.
+- Without a recordings folder, live video chunks are written to RAM (`tmpfs`) only.
 - Frees a tuner as soon as a viewer switches channel, closes the page, or stops fetching
   video for 15 seconds.
 - Images for x86-64 and 64-bit ARM.
@@ -91,6 +94,47 @@ first one found is used, and the others are offered in the **Tuner** panel.
 - **Home screen:** use the browser's "Add to Home Screen". On iPhone it then opens full
   screen. Over plain `http`, Android adds a shortcut rather than a full app install.
 
+## Recording and rewind
+
+Recording turns on when a writable folder is mounted at `/recordings`. Mounting the TV
+folder of a media library there puts finished recordings straight into that library.
+
+- **Record:** the Record button records the show on now until it ends. Tapping a show in
+  the Guide offers recording that show, or the series (new episodes only, or every episode
+  once). **Recordings → Rules and settings** records a channel at a set time, once, daily,
+  on weekdays or weekly. The guide reaches about two days ahead, so series recordings are
+  planned that far ahead and topped up as the guide moves on.
+- **Padding:** recordings start 1 minute early and end 2 minutes late (changeable).
+- **Tuners:** a recording gets a tuner even when every tuner is in use: about a minute
+  before, the viewer whose stream will stop sees a notice. When more recordings overlap
+  than there are tuners, the later ones are marked and wait. Watching a channel that is
+  being recorded plays from the recording and needs no second tuner.
+- **Names:** `Show/Season 01/Show - S01E04 - Episode.mkv`; shows the guide numbers by
+  date get `Show/Season 2026/Show - 2026-12-10 - Episode.mkv`; movies get
+  `Movies/Title (Year)/Title (Year).mkv`. Captions are saved beside the video as
+  `.en.srt`. Names come from the guide; media servers then match them to their own data.
+- **Format:** **AV1** (default) converts each finished recording at low priority with
+  SVT-AV1 on the processor (or the GPU, when it passes a test encode), usually to a
+  fraction of the broadcast's size. **Original** keeps the broadcast as is, only moved into
+  an `.mkv` file. A finished file is checked against the recorded length; if conversion
+  fails, the broadcast file is kept and **Try again** is offered.
+- **Ad breaks (experimental):** short black, silent moments are used to guess ad breaks,
+  shown as a **Skip ad** button when watching. **Cut ads** removes them from the saved
+  file instead (AV1 only, off by default); a wrong guess cuts part of the show.
+- **Intros and credits:** not detected. Plex, Jellyfin and Emby find intros and credits
+  in library files themselves.
+- **Rewind:** pause, back 10 s, forward 30 s, or tap the bar. With `/recordings` the
+  last 3½ hours of the channel being watched are kept there (a few GB per hour of HD,
+  depending on the picture) and deleted as playback moves on or stops; without it, 10 minutes are kept in RAM.
+- **Work files** live in `/recordings/.signalhop` (with `.plexignore` and `.ignore` so
+  media servers skip it): `dvr.json` holds schedules, rules and settings, `raw/` the
+  broadcasts being recorded or converted. A damaged `dvr.json` is never overwritten:
+  recording stops, the log says so, and deleting the file fixes it.
+- **Disk use:** a broadcast takes about 1 GB per hour for a standard-definition
+  channel and up to about 8 GB per hour for HD while it is recorded and converted; keep a
+  few times that free. Recordings are not deleted automatically.
+- Set `TZ` (for example `America/New_York`) so names and schedules use local dates.
+
 ## Hardware encoding (optional)
 
 Software encoding is heavy: in testing, one High stream kept about one and a half desktop
@@ -121,11 +165,17 @@ All settings are optional.
 | `PORT` | `8080` | Port the web page is served on |
 | `HLS_DIR` | `/tmp/hls` | Where video chunks are written; mount it as `tmpfs` |
 | `CONFIG_DIR` | `/config` | Where page choices and sign-ins are remembered |
+| `RECORDINGS_DIR` | `/recordings` | Recordings and the long rewind buffer; recording is off if it is not writable |
+| `TZ` | UTC | Time zone for recording names and schedules |
 | `SIGNALHOP_USERNAME` / `SIGNALHOP_PASSWORD` | unset | Turn on sign-in when both are set |
 
 ### Storage
 
-- `/tmp/hls` (RAM, `tmpfs`): live video chunks. Nothing in it is worth keeping.
+- `/tmp/hls` (RAM, `tmpfs`): live video chunks when there is no recordings folder. Nothing
+  in it is worth keeping. 10 minutes of rewind take up to about 400 MB per viewer; the
+  example compose file allows 1 GB, and only what is used counts.
+- `/recordings` (optional host folder, for example a media library's TV folder):
+  recordings and their work files (see [Recording and rewind](#recording-and-rewind)).
 - `/config` (optional host folder): holds `settings.json` with the tuner picked in the
   page, the hardware-encoding switch, and hashes of current sign-ins. Without it,
   SignalHop finds the tuner again at every start, and these are forgotten on restart.
@@ -177,7 +227,7 @@ version (such as `1.2.3`) rather than `latest`; TrueNAS may not re-pull a `lates
 |------|--------------|
 | `GET /api/channels[?refresh=1]` | Channel list from the tuner (cached) |
 | `GET /api/status[?keep=<session>][&me=<session>]` | Tuner counts and each tuner's channel, signal and user (`me`, `signalhop` or `other`); `keep` keeps an antenna session alive, `me` marks this viewer's tuner |
-| `POST /api/play` | `{session, channel, quality, audio}`: stops this viewer's old stream and starts a new one. `quality` is `high`, `mobile` or `antenna` (holds the channel for signal readings, no video). Returns the audio tracks found |
+| `POST /api/play` | `{session, channel, quality, audio}` or `{session, recording, offset}`: stops this viewer's old stream and starts a new one. `quality` is `high`, `mobile` or `antenna` (holds the channel for signal readings, no video). Returns the playlist, the audio tracks found and the seconds that can be rewound |
 | `POST /api/stop` | `{session}`: stops a stream (sent when the page closes) |
 | `GET /api/tuner` | Tuner in use and tuners found |
 | `POST /api/tuner/search` | Search the network again |
@@ -185,7 +235,13 @@ version (such as `1.2.3`) rather than `latest`; TrueNAS may not re-pull a `lates
 | `GET /api/guide` | Shows of the next three hours per channel (at least now and next) |
 | `POST /api/tuner/stop` | `{stream}`: stop another SignalHop viewer's stream, by the tag `/api/status` gives |
 | `GET`/`POST /api/encoder` | Hardware encoding: found, tested, on or off |
-| `GET /hls/<session>/index.m3u8`, `seg*.ts` | The live stream; each request resets the 15-second idle timer |
+| `GET /hls/<session>/live.m3u8[?delay=<s>]`, `seg*.ts` | The stream, `delay` seconds behind live; each request resets the 15-second idle timer |
+| `GET /api/dvr` | Recordings, schedule, rules, settings and free space |
+| `POST /api/dvr/record` | `{channel, start}`: record the show at that time (`0`: the one on now) |
+| `POST /api/dvr/rules`, `DELETE /api/dvr/rules/<id>` | Add a rule (`{kind: "series", seriesId, newOnly, channel}` or `{kind: "time", channel, title, start, minutes, repeat}`) or remove one and its planned recordings |
+| `POST /api/dvr/jobs/<id>/cancel`, `/retry`, `/position` | Stop or skip a recording, convert a failed one again, remember where playback stopped |
+| `DELETE /api/dvr/jobs/<id>` | Delete a recording and its file |
+| `POST /api/dvr/settings` | `{format, cutAds, keepOriginal, padBefore, padAfter}` |
 
 Each viewer uses one tuner, so with a Duo two people (or tabs) can watch at once. A third
 gets "both tuners may be busy". Recording software using the tuner counts too.

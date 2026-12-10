@@ -73,7 +73,9 @@ async function play(num, audioIndex = 0) {
     if (token !== playToken) { stop(res.session); return; } // user already clicked another channel
     session = res.session;
     tracks = res.tracks || [];
+    $('#playing-title').hidden = true;
     renderControls();
+    startRewind(res);
     attach(res.playlist);
   } catch (e) {
     if (token !== playToken) return;
@@ -123,12 +125,14 @@ function showSignal(status) {
 async function pollTuners() {
   if (document.hidden) return;
   try {
-    const status = await api('/api/status' + (session ? '?me=' + session : ''));
+    const keep = session && video.paused && tv.playlist ? '&keep=' + session : ''; // paused viewers keep their place
+    const status = await api('/api/status' + (session ? '?me=' + session + keep : ''));
     const { inUse, total } = status;
     badge.textContent = `${inUse}/${total} Tuners In Use`;
     badge.className = 'badge' + (inUse === 0 ? '' : inUse >= total ? ' full' : ' busy');
     showSignal(status);
     renderUsage(status);
+    warnRecording(status);
   } catch {
     badge.textContent = 'Tuner offline';
     badge.className = 'badge unknown';

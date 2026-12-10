@@ -25,6 +25,11 @@ type session struct {
 
 	mu     sync.Mutex
 	tracks []audioTrack // the broadcast's audio tracks, once ffmpeg has read them
+
+	file  bool        // plays a recording, so it holds no tuner
+	keep  int         // seconds of chunks kept for rewinding
+	ended atomic.Bool // ffmpeg finished (end of a recording)
+	ts    timeshift
 }
 
 func (s *session) audioTracks() []audioTrack {
@@ -37,6 +42,7 @@ func (s *session) touch() { s.lastHit.Store(time.Now().UnixNano()) }
 
 type manager struct {
 	root    string
+	disk    string // rewind buffers go here when the recordings folder is usable; "" = RAM only
 	dev     *device
 	idle    time.Duration
 	command func(ctx context.Context, src string, o encodeOpts, dir string) *exec.Cmd
@@ -57,12 +63,25 @@ func newID() string {
 
 func (m *manager) start(channel string, o encodeOpts) (*session, error) {
 	id := newID()
-	dir := filepath.Join(m.root, id)
+	root := m.root
+	if o.Keep > ramKeep && m.disk != "" {
+		root = m.disk
+	}
+	dir := filepath.Join(root, id)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, fmt.Errorf("cannot write stream files: %w", err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	cmd := m.command(ctx, m.dev.streamURL(channel), o, dir)
+	src := o.File
+	if src == "" {
+		src = m.dev.streamURL(channel)
+	}
+	if src == "" {
+		cancel()
+		os.RemoveAll(dir)
+		return nil, errors.New("no tuner found yet")
+	}
+	cmd := m.command(ctx, src, o, dir)
 	logR, logW := io.Pipe()
 	cmd.Stdout, cmd.Stderr = logW, logW
 	cmd.WaitDelay = 3 * time.Second
@@ -71,7 +90,8 @@ func (m *manager) start(channel string, o encodeOpts) (*session, error) {
 		os.RemoveAll(dir)
 		return nil, fmt.Errorf("cannot start ffmpeg: %w", err)
 	}
-	s := &session{id: id, dir: dir, channel: channel, started: time.Now(), cancel: cancel, done: make(chan struct{})}
+	s := &session{id: id, dir: dir, channel: channel, started: time.Now(), cancel: cancel, done: make(chan struct{}),
+		file: o.File != "", keep: o.Keep}
 	go scanFFmpeg(logR, "stream "+id[:8]+":", func(t []audioTrack) {
 		s.mu.Lock()
 		s.tracks = t
@@ -86,6 +106,10 @@ func (m *manager) start(channel string, o encodeOpts) (*session, error) {
 	go func() {
 		cmd.Wait()
 		logW.Close()
+		s.ended.Store(true)
+		if s.file {
+			m.lingerAfterEnd(ctx, s) // the viewer still has the last minutes to watch
+		}
 		cancel()
 		m.mu.Lock()
 		delete(m.sessions, id)
@@ -174,28 +198,8 @@ func (m *manager) stopAll() {
 	}
 }
 
-// reapIdle stops sessions nobody has fetched from within m.idle.
-func (m *manager) reapIdle() {
-	cutoff := time.Now().Add(-m.idle).UnixNano()
+func (m *manager) get(id string) *session {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	for id, s := range m.sessions {
-		if s.lastHit.Load() < cutoff {
-			log.Printf("stream %s: idle, stopping", id[:8])
-			s.cancel()
-		}
-	}
-}
-
-func (m *manager) reapLoop(ctx context.Context, every time.Duration) {
-	t := time.NewTicker(every)
-	defer t.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-t.C:
-			m.reapIdle()
-		}
-	}
+	return m.sessions[id]
 }

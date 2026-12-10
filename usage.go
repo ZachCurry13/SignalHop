@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"net/http"
+	"slices"
 	"sort"
 )
 
@@ -14,14 +15,16 @@ func streamTag(id string) string {
 	return hex.EncodeToString(sum[:8])
 }
 
-// label marks each busy tuner as this viewer's ("me"), another SignalHop
-// viewer's, or another app's (HDHomeRun app, a DVR). Matched by channel:
+// label marks each busy tuner as a SignalHop recording, this viewer's ("me"),
+// another SignalHop viewer's, or another app's (HDHomeRun app, a DVR). Matched by channel:
 // shortcut: two SignalHop streams of one channel may be swapped between tuners; harmless.
-func (m *manager) label(rep *tunerReport, me string) {
+func (m *manager) label(rep *tunerReport, me string, recording []string) {
 	m.mu.Lock()
 	var mine []*session
 	for _, s := range m.sessions {
-		mine = append(mine, s)
+		if !s.file { // a viewer of a recording holds no tuner
+			mine = append(mine, s)
+		}
 	}
 	m.mu.Unlock()
 	sort.Slice(mine, func(i, j int) bool { return mine[i].started.Before(mine[j].started) })
@@ -31,6 +34,11 @@ func (m *manager) label(rep *tunerReport, me string) {
 			continue
 		}
 		t.User = "other"
+		if i := slices.Index(recording, t.Channel); i >= 0 {
+			t.User = "recording"
+			recording = slices.Delete(recording, i, i+1)
+			continue
+		}
 		for k, s := range mine {
 			if s != nil && s.channel == t.Channel {
 				t.User, t.Stream, t.Since = "signalhop", streamTag(s.id), s.started.Unix()

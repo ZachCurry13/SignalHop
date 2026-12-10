@@ -117,7 +117,7 @@ func TestTunerUsageLabels(t *testing.T) {
 		{Resource: "tuner2", Channel: "9.1", busy: true},
 		{Resource: "tuner3"},
 	}}
-	m.label(&rep, mine.id)
+	m.label(&rep, mine.id, nil)
 	want := []string{"me", "signalhop", "other", ""}
 	for i, w := range want {
 		if rep.Tuners[i].User != w {
@@ -129,6 +129,11 @@ func TestTunerUsageLabels(t *testing.T) {
 	}
 	if strings.Contains(rep.Tuners[1].Stream, theirs.id[:8]) {
 		t.Error("tag leaks the session id")
+	}
+	rep.Tuners[2].User = ""
+	m.label(&rep, mine.id, []string{"9.1"})
+	if rep.Tuners[2].User != "recording" {
+		t.Errorf("tuner used by a recording = %q", rep.Tuners[2].User)
 	}
 	if m.stopTag("nope") {
 		t.Error("unknown tag stopped something")
