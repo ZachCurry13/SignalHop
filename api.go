@@ -67,6 +67,7 @@ func registerAPI(mux *http.ServeMux, dev *device, m *manager, enc *encoder) {
 			jsonError(w, http.StatusBadGateway, err.Error())
 			return
 		}
+		m.label(&rep, r.URL.Query().Get("me"))
 		writeJSON(w, http.StatusOK, rep)
 	})
 

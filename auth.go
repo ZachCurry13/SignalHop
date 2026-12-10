@@ -44,7 +44,7 @@ func newAuth(user, pass string, web fs.FS, st *store) *auth {
 	case user != "" || pass != "":
 		log.Printf("WARNING: set both SIGNALHOP_USERNAME and SIGNALHOP_PASSWORD to turn on sign-in. Running WITHOUT sign-in.")
 	default:
-		log.Printf("WARNING: no SIGNALHOP_USERNAME/SIGNALHOP_PASSWORD set. Running without sign-in; anyone who can reach this port can watch TV. Keep it on your home network or VPN.")
+		log.Printf("WARNING: no SIGNALHOP_USERNAME/SIGNALHOP_PASSWORD set. Running without sign-in; anyone who can reach this port can watch TV. Keep it on a trusted home network or VPN.")
 	}
 	return a
 }

@@ -88,13 +88,17 @@ func (g *guide) fetch(host string) (map[string][]program, error) {
 	return out, nil
 }
 
-// trimGuide keeps the program on now and the next one.
+// guideWindow is how far ahead the guide view shows.
+const guideWindow = 3 * time.Hour
+
+// trimGuide keeps the programs of the next three hours, and at least now and next.
 func trimGuide(all map[string][]program) map[string][]program {
 	now := time.Now().Unix()
+	until := time.Now().Add(guideWindow).Unix()
 	out := map[string][]program{}
 	for num, list := range all {
 		for _, p := range list {
-			if p.End > now && len(out[num]) < 2 {
+			if p.End > now && (p.Start < until || len(out[num]) < 2) {
 				out[num] = append(out[num], p)
 			}
 		}

@@ -5,6 +5,7 @@ const list = $('#channels');
 let channels = [];
 let guideData = {};
 let showHidden = false;
+let search = '';      // text typed in the search box
 const favs = new Set(JSON.parse(localStorage.getItem('signalhop.favs') || '[]'));
 const hidden = new Set(JSON.parse(localStorage.getItem('signalhop.hidden') || '[]'));
 
@@ -16,8 +17,15 @@ function clock(unix) {
 
 // orderedChannels is the list as shown: favorites, then the rest.
 function orderedChannels() {
-  const vis = channels.filter((c) => showHidden || !hidden.has(c.GuideNumber));
+  const vis = channels.filter((c) => (showHidden || !hidden.has(c.GuideNumber)) && matches(c));
   return [...vis.filter((c) => favs.has(c.GuideNumber)), ...vis.filter((c) => !favs.has(c.GuideNumber))];
+}
+
+// matches checks the search box against number, name and the show on now.
+function matches(c) {
+  if (!search) return true;
+  const now = (guideData[c.GuideNumber] || [])[0];
+  return [c.GuideNumber, c.GuideName, now && now.title].some((s) => s && s.toLowerCase().includes(search));
 }
 
 function groupLabel(text) {
@@ -98,7 +106,8 @@ function renderChannels() {
   const nHidden = showHidden ? 0 : channels.filter((c) => hidden.has(c.GuideNumber)).length;
   const nodes = [];
   if (fav.length) nodes.push(groupLabel('Favorites'), ...fav.map(channelItem));
-  nodes.push(groupLabel((fav.length ? 'All channels' : 'Channels') + (nHidden ? ` · ${nHidden} hidden` : '')), ...rest.map(channelItem));
+  const label = (fav.length ? 'All channels' : 'Channels') + (search ? ` · ${shown.length} match` : nHidden ? ` · ${nHidden} hidden` : '');
+  nodes.push(groupLabel(label), ...rest.map(channelItem));
   list.replaceChildren(...nodes);
   markCurrent();
 }
@@ -145,5 +154,6 @@ async function loadGuide() {
   } catch { /* the guide is optional */ }
 }
 
+$('#search').addEventListener('input', (e) => { search = e.target.value.trim().toLowerCase(); renderChannels(); });
 loadChannels(false);
 setInterval(loadGuide, 5 * 60 * 1000);

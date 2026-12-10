@@ -1,0 +1,40 @@
+/* Light theme. Same names as dark.css; see README.md in this folder for what each name colors.
+   Loaded after dark.css, so these values win whenever this theme is active. */
+:root {
+  color-scheme: light;
+
+  --page: #f6f8fa;
+  --panel: #ffffff;
+  --card: #ffffff;
+  --card-hover: #eef2f6;
+  --card-selected: #dbeafe;
+  --border: #d0d7de;
+
+  --text: #1f2328;
+  --text-muted: #59636e;
+
+  --main-button: #2563eb;
+  --main-button-text: #ffffff;
+  --toggle-off-text: #59636e;
+
+  --badge-ok: #1a7f37;
+  --badge-busy: #9a6700;
+  --badge-full: #cf222e;
+  --badge-text: #ffffff;
+
+  --signal-good: #1a7f37;
+  --signal-fair: #9a6700;
+  --signal-poor: #cf222e;
+  --meter-track: #d0d7de;
+  --star: #bf8700;
+
+  --warning: #9a6700;
+  --error: #cf222e;
+
+  --video-backdrop: #000000;
+  --spinner: #2563eb;
+  --focus-ring: #0969da;
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-numbers: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}

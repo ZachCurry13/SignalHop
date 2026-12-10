@@ -51,6 +51,7 @@ func main() {
 	enc := &encoder{store: st}
 	go enc.detect()
 	registerAPI(mux, dev, streams, enc)
+	registerUsage(mux, streams)
 	tuner.register(mux)
 	enc.register(mux)
 	(&guide{dev: dev, url: guideURL}).register(mux)
