@@ -13,8 +13,11 @@ const scheduleAhead = 48 * time.Hour // as far as the free guide reaches
 func (d *dvr) loop(ctx context.Context) {
 	t := time.NewTicker(15 * time.Second)
 	defer t.Stop()
-	for {
+	for n := 0; ; n++ {
 		d.tick(time.Now())
+		if n%40 == 0 { // every 10 minutes
+			d.cleanup(time.Now())
+		}
 		select {
 		case <-ctx.Done():
 			return
@@ -32,10 +35,10 @@ func (d *dvr) tick(now time.Time) {
 		tuners = t.Tuners
 	}
 	var due []job
-	var pad dvrSettings
+	var dueAfter []int
+	var missed []job
 	var soonest *job
 	saveIgnoringDamage(d.store.update(func(db *dvrDB) {
-		pad = db.Settings
 		expandRules(db, guide, now)
 		markConflicts(db, tuners)
 		db.Jobs = dropOld(db.Jobs, now)
@@ -43,12 +46,15 @@ func (d *dvr) tick(now time.Time) {
 			if j.Status != "scheduled" {
 				continue
 			}
-			from, to := j.Start-int64(pad.PadBefore)*60, j.End+int64(pad.PadAfter)*60
+			before, after := db.pads(j)
+			from, to := j.Start-int64(before)*60, j.End+int64(after)*60
 			switch {
 			case now.Unix() >= to:
 				j.Status, j.Error = "missed", "SignalHop was not running at the time."
+				missed = append(missed, *j)
 			case now.Unix() >= from:
 				due = append(due, *j)
+				dueAfter = append(dueAfter, after)
 			case from-now.Unix() <= 75 && (soonest == nil || j.Start < soonest.Start):
 				c := *j
 				soonest = &c
@@ -58,8 +64,11 @@ func (d *dvr) tick(now time.Time) {
 	if d.dev.current() == nil {
 		return // no tuner yet (start-up): due shows start on the next pass, once one is found
 	}
-	for _, j := range due {
-		d.startRecording(j, pad.PadAfter)
+	for i, j := range due {
+		d.startRecording(j, dueAfter[i])
+	}
+	for _, j := range missed {
+		d.alert(alertMissed, "recording missed", j.Title+" ("+j.Channel+"). "+j.Error)
 	}
 	d.warnSoon(soonest)
 }
@@ -185,7 +194,7 @@ func dropOld(jobs []*job, now time.Time) []*job {
 	out := jobs[:0]
 	for _, j := range jobs {
 		gone := j.Status == "cancelled" || j.Status == "missed" || (j.Status == "failed" && j.Raw == "")
-		if gone && now.Unix()-j.End > 7*24*3600 {
+		if (gone && now.Unix()-j.End > 7*24*3600) || (j.Status == "cleaned" && now.Unix()-j.End > 90*24*3600) {
 			log.Printf("DVR: forgetting %s (%s)", j.Title, j.Status)
 			continue
 		}

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // worker handles finished recordings one at a time, so conversion never
@@ -26,6 +27,7 @@ func (d *dvr) worker(ctx context.Context) {
 						j.Status, j.Error = "failed", err.Error()+" The original broadcast file is kept."
 					}
 				}))
+				d.alertJob(id, alertFailed, "recording failed")
 			}
 		}
 	}
@@ -113,6 +115,9 @@ func (d *dvr) process(ctx context.Context, id string) error {
 		}
 	}))
 	log.Printf("recording %s: saved as %s", id, rel)
+	d.alertJob(id, alertSaved, "recording saved")
+	d.refreshLibrary()
+	d.cleanup(time.Now())
 	return nil
 }
 

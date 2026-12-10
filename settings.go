@@ -17,6 +17,9 @@ type settings struct {
 	HWEncode  bool   `json:"hwEncode,omitempty"`
 	// SHA-256 of each sign-in token -> expiry (unix seconds); the tokens themselves are never stored.
 	Logins map[string]int64 `json:"logins,omitempty"`
+	// Library refresh and alerts (outside.go). Keys stay here, in the config folder, and are never sent to the page.
+	Library libraryConf `json:"library,omitempty"`
+	Alerts  alertConf   `json:"alerts,omitempty"`
 }
 
 // store keeps settings in memory and, when the folder is mounted and writable, in <dir>/settings.json.

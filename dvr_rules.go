@@ -48,7 +48,61 @@ func (d *dvr) recordShow(channel string, start int64) error {
 
 // addRule checks a series or time rule from the page and saves it.
 func (d *dvr) addRule(r rule) error {
+	if err := d.checkRule(&r); err != nil {
+		return err
+	}
 	r.ID = newJobID()
+	err := d.store.update(func(db *dvrDB) { db.Rules = append(db.Rules, &r) })
+	go d.tick(time.Now())
+	return err
+}
+
+// editRule replaces a rule's choices and replans its upcoming shows; recordings made stay.
+func (d *dvr) editRule(id string, r rule) error {
+	var old *rule
+	d.store.read(func(db *dvrDB) {
+		for _, x := range db.Rules {
+			if x.ID == id {
+				c := *x
+				old = &c
+			}
+		}
+	})
+	if old == nil {
+		return errors.New("that rule no longer exists")
+	}
+	r.Kind, r.SeriesID = old.Kind, old.SeriesID // a rule keeps what it records
+	if err := d.checkRule(&r); err != nil {
+		return err
+	}
+	r.ID = id
+	err := d.store.update(func(db *dvrDB) {
+		for i, x := range db.Rules {
+			if x.ID == id {
+				db.Rules[i] = &r
+			}
+		}
+		kept := db.Jobs[:0]
+		for _, j := range db.Jobs {
+			if !(j.Rule == id && j.Status == "scheduled") {
+				kept = append(kept, j)
+			}
+		}
+		db.Jobs = kept
+	})
+	go d.tick(time.Now())
+	return err
+}
+
+// checkRule cleans and checks a rule from the page.
+func (d *dvr) checkRule(r *rule) error {
+	r.Keep = clamp(r.Keep, 0, 100)
+	for _, p := range []**int{&r.Before, &r.After} {
+		if *p != nil {
+			v := clamp(**p, 0, 60)
+			*p = &v
+		}
+	}
 	if r.Channel != "" && (!channelRe.MatchString(r.Channel) || !d.dev.hasChannel(r.Channel)) {
 		return errors.New("unknown channel")
 	}
@@ -88,7 +142,5 @@ func (d *dvr) addRule(r rule) error {
 	default:
 		return errors.New("kind must be series or time")
 	}
-	err := d.store.update(func(db *dvrDB) { db.Rules = append(db.Rules, &r) })
-	go d.tick(time.Now())
-	return err
+	return nil
 }

@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"sort"
 	"strings"
+	"time"
 	"unicode"
 )
 
@@ -86,6 +87,13 @@ func registerDVR(mux *http.ServeMux, d *dvr) {
 		}
 		reply(w, d.addRule(req))
 	})
+	mux.HandleFunc("PUT /api/dvr/rules/{id}", func(w http.ResponseWriter, r *http.Request) {
+		var req rule
+		if !readBody(w, r, &req) {
+			return
+		}
+		reply(w, d.editRule(r.PathValue("id"), req))
+	})
 	mux.HandleFunc("DELETE /api/dvr/rules/{id}", func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		reply(w, d.store.update(func(db *dvrDB) {
@@ -150,6 +158,9 @@ func registerDVR(mux *http.ServeMux, d *dvr) {
 		saveIgnoringDamage(d.store.update(func(db *dvrDB) {
 			if j := db.job(id); j != nil && req.Position >= 0 {
 				j.Position = req.Position
+				if j.Watched == 0 && j.Length > 0 && req.Position >= j.Length-120 { // the last two minutes count as the end
+					j.Watched = time.Now().Unix()
+				}
 			}
 		}))
 		w.WriteHeader(http.StatusNoContent)
@@ -164,6 +175,7 @@ func registerDVR(mux *http.ServeMux, d *dvr) {
 			return
 		}
 		req.PadBefore, req.PadAfter = clamp(req.PadBefore, 0, 30), clamp(req.PadAfter, 0, 60)
+		req.LowSpaceGB = clamp(req.LowSpaceGB, 1, 100000)
 		reply(w, d.store.update(func(db *dvrDB) { db.Settings = req }))
 	})
 }

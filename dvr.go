@@ -29,7 +29,9 @@ type dvr struct {
 	mu     sync.Mutex
 	active map[string]*recording // job ID -> running recording
 	soon   *soonNotice
-	av1HW  bool // the GPU can encode AV1
+	av1HW  bool     // the GPU can encode AV1
+	out    *outside // library refresh and alerts; nil in tests
+	lowAt  int64    // when the last low-space alert went out
 }
 
 // soonNotice warns the viewer whose stream a recording is about to take over.
@@ -80,7 +82,7 @@ func (d *dvr) recover() {
 		now := time.Now().Unix()
 		for _, j := range db.Jobs {
 			switch {
-			case j.Status == "recording" && now < j.End+int64(db.Settings.PadAfter)*60:
+			case j.Status == "recording" && now < j.End+int64(after(db, j))*60:
 				j.Status, j.Error = "scheduled", "SignalHop restarted during this recording, so a few seconds may be missing."
 			case j.Status == "recording":
 				j.Status, j.Error = "processing", "SignalHop restarted during this recording, so it may be incomplete."
@@ -94,6 +96,8 @@ func (d *dvr) recover() {
 		d.queue <- id
 	}
 }
+
+func after(db *dvrDB, j *job) int { _, a := db.pads(j); return a }
 
 // freeSpace reports the bytes free in the recordings folder.
 func (d *dvr) freeSpace() int64 {
