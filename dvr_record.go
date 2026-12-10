@@ -4,10 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"log"
-	"net"
-	"net/http"
 	"os"
 	"path/filepath"
 	"sync/atomic"
@@ -21,14 +18,6 @@ type recording struct {
 	cancel        context.CancelFunc
 	done          chan struct{}
 }
-
-var errTunersBusy = errors.New("both tuners are busy")
-
-// streamClient waits at most 10 s for the tuner to answer; the stream itself runs for hours.
-var streamClient = &http.Client{Transport: &http.Transport{
-	DialContext:           (&net.Dialer{Timeout: 5 * time.Second}).DialContext,
-	ResponseHeaderTimeout: 10 * time.Second,
-}}
 
 // startRecording begins saving a job now; it ends at the job's padded end.
 func (d *dvr) startRecording(j job, padAfter int) {
@@ -95,33 +84,21 @@ func (d *dvr) run(ctx context.Context, id string, r *recording) {
 	d.finish(id, r.began.Load(), nil)
 }
 
-// pull copies the tuner's stream into f until it ends, stalls for 15 s, or ctx ends.
+// pull copies the channel's shared tuner stream into f until it ends or ctx ends.
 func (d *dvr) pull(ctx context.Context, r *recording, f *os.File) error {
-	pctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	u := d.dev.streamURL(r.channel)
-	if u == "" {
-		return errors.New("no tuner found yet")
-	}
-	req, _ := http.NewRequestWithContext(pctx, http.MethodGet, u, nil)
-	resp, err := streamClient.Do(req)
+	octx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	t, err := d.m.hub.open(octx, r.channel, "recording")
+	cancel()
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
-	if resp.StatusCode == http.StatusServiceUnavailable {
-		return errTunersBusy
-	}
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("tuner answered %s", resp.Status)
-	}
-	stall := time.AfterFunc(15*time.Second, cancel)
-	defer stall.Stop()
+	defer t.Close()
+	stop := context.AfterFunc(ctx, func() { t.Close() })
+	defer stop()
 	buf := make([]byte, 256<<10)
 	for {
-		n, err := resp.Body.Read(buf)
+		n, err := t.Read(buf)
 		if n > 0 {
-			stall.Reset(15 * time.Second)
 			if r.began.Load() == 0 {
 				r.began.Store(time.Now().Unix())
 			}
@@ -130,24 +107,19 @@ func (d *dvr) pull(ctx context.Context, r *recording, f *os.File) error {
 				return fmt.Errorf("writing failed: %w", werr)
 			}
 		}
-		if err == io.EOF {
-			return errors.New("the tuner ended the stream")
-		}
 		if err != nil {
-			return err
+			return errors.New("the tuner stream ended")
 		}
 	}
 }
 
-// freeTuner stops the longest-running live viewer so a recording can start.
+// freeTuner ends the oldest live viewing (everyone on that tuner) so a recording can start.
 func (d *dvr) freeTuner() bool {
-	s := d.m.oldestOnTuner()
-	if s == nil {
-		return false
+	ch, ok := d.m.hub.takeOver()
+	if ok {
+		log.Printf("recording needs a tuner: stopped live viewing of %s", ch)
 	}
-	log.Printf("recording needs a tuner: stopping live stream %s", s.id[:8])
-	d.m.stop(s.id)
-	return true
+	return ok
 }
 
 // finish marks a recording as saved (and queues it for export) or failed.
@@ -181,17 +153,4 @@ func (d *dvr) stopRecording(id string) {
 		r.cancel()
 		<-r.done
 	}
-}
-
-// oldestOnTuner is the longest-running stream that holds a tuner (not one playing a file).
-func (m *manager) oldestOnTuner() *session {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	var old *session
-	for _, s := range m.sessions {
-		if !s.file && (old == nil || s.started.Before(old.started)) {
-			old = s
-		}
-	}
-	return old
 }

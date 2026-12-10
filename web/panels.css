@@ -39,3 +39,20 @@
 }
 .g-prog:hover { background: var(--card-hover); }
 .g-prog.now { background: var(--card-selected); }
+
+/* Multiview: pictures side by side (2), or 2 x 2 (3 or 4); one column on phones. */
+.multiview { background: var(--video-backdrop); padding: 8px; overflow-y: auto; }
+.multiview[hidden], .stage[hidden] { display: none; }
+.mv-grid { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; align-content: center; min-height: 100%; }
+.mv-grid[data-n="1"] { grid-template-columns: 1fr; }
+@media (max-width: 700px) { .mv-grid { grid-template-columns: 1fr; } }
+.mv-tile { position: relative; aspect-ratio: 16 / 9; background: var(--card); border: 2px solid transparent; border-radius: 8px; overflow: hidden; }
+.mv-tile.sound { border-color: var(--main-button); }
+.mv-tile video { width: 100%; height: 100%; display: block; background: var(--video-backdrop); }
+.mv-bar { position: absolute; top: 6px; left: 6px; right: 6px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.mv-pick { margin-right: auto; max-width: 60%; }
+.mv-note { position: absolute; left: 0; right: 0; bottom: 8px; margin: 0; text-align: center; color: var(--text-muted); padding: 0 8px; }
+.mv-note[hidden] { display: none; }
+.mv-add { border: 2px dashed var(--border); color: var(--text-muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; font: inherit; }
+.mv-add b { font-size: 1.8rem; color: var(--text); }
+#mv-btn[aria-pressed="true"] { background: var(--main-button); color: var(--main-button-text); border-color: transparent; }

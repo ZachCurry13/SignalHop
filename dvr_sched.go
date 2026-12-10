@@ -69,8 +69,8 @@ func (d *dvr) warnSoon(j *job) {
 	var n *soonNotice
 	if j != nil {
 		if rep, err := d.dev.status(); err == nil && rep.InUse >= rep.Total {
-			if s := d.m.oldestOnTuner(); s != nil {
-				n = &soonNotice{Title: j.Title, At: j.Start, Stream: streamTag(s.id)}
+			if ch := d.m.hub.nextTakeOver(); ch != "" {
+				n = &soonNotice{Title: j.Title, At: j.Start, Channel: ch}
 			}
 		}
 	}

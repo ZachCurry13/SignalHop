@@ -12,6 +12,7 @@ let tracks = [];      // audio tracks of the current channel
 let quality = localStorage.getItem('signalhop.quality') === 'mobile' ? 'mobile' : 'high';
 let hls = null;
 let playToken = 0;    // ignores answers to clicks the user has since replaced
+let tunerTotal = 2;   // tuners on the device, from the last status
 
 async function api(path, opts) {
   const r = await fetch(path, opts);
@@ -60,6 +61,7 @@ function attach(url) {
 }
 
 async function play(num, audioIndex = 0) {
+  if (typeof mvActive === 'function' && mvActive()) return mvPick(num); // Multiview: the channel list feeds the tile with sound
   const token = ++playToken;
   if (current && current !== num) previous = current;
   current = num;
@@ -128,6 +130,7 @@ async function pollTuners() {
   try {
     const status = await api('/api/status' + (session ? '?me=' + session + keep : ''));
     const { inUse, total } = status;
+    tunerTotal = total || tunerTotal;
     badge.textContent = `${inUse}/${total} Tuners In Use`;
     badge.className = 'badge' + (inUse === 0 ? '' : inUse >= total ? ' full' : ' busy');
     showSignal(status);

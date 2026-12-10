@@ -9,7 +9,9 @@ home network or over a VPN.
   2-minute graph and an optional tone, and a check of every station that gives each
   antenna spot an overall score and ranks the best spots.
 - Signal pill for the channel being watched, a notice when the signal turns weak, and
-  what each tuner is doing (another viewer's stream can be stopped to free a tuner).
+  what each tuner is doing; any tuner can be freed, even one another device holds.
+- Shares tuners: everyone watching (or recording) the same channel uses one tuner.
+- **Multiview:** several channels side by side, one with sound, captions per picture.
 - Favorites, hidden channels, search, what's on now and next, a 3-hour guide, and the
   last channel reopens.
 - Captions (CC) and a choice of audio track (for example Spanish or described video).
@@ -24,7 +26,7 @@ home network or over a VPN.
 - Records shows, whole series (new or all episodes) or a channel at a set time, and
   saves them in the folder layout Plex, Jellyfin and Emby expect, optionally shrunk to AV1.
 - Without a recordings folder, live video chunks are written to RAM (`tmpfs`) only.
-- Frees a tuner as soon as a viewer switches channel, closes the page, or stops fetching
+- Frees a tuner as soon as its last viewer switches channel, closes the page, or stops fetching
   video for 15 seconds.
 - Images for x86-64 and 64-bit ARM.
 
@@ -78,10 +80,19 @@ first one found is used, and the others are offered in the **Tuner** panel.
 - **Sleep** stops playback and frees the tuner after 30, 60 or 90 minutes, or when the
   show ends (each tap moves to the next choice).
 - **PiP** (picture-in-picture) appears where the browser supports it.
-- **Guide** shows the next three hours on every channel; tapping a show plays its channel.
-- **Tuner panel** shows what each tuner is doing: this browser, another SignalHop viewer
-  (with a **Stop** button to free that tuner), or another app such as the HDHomeRun app or
-  a DVR (which SignalHop cannot stop). It also has the **Theme** choice: follow the device,
+- **Guide** shows the next three hours on every channel; tapping a show offers watching or
+  recording it. Its search box finds shows in the next two days (all the free guide data
+  covers), grouped by show, with every airing and buttons to record one or the series.
+- **Multiview** shows several channels side by side: two on a two-tuner model, up to four
+  on a four-tuner model, in one column on phones. Tap 🔊 on a picture to hear it (the others
+  go silent), **CC** for its captions, **⤢** to go back to one channel, **✕** to close it.
+  Channels picked from the list go to the picture with sound. Pictures use Mobile quality,
+  since each one is converted by the server at the same time.
+- **Tuner panel** shows what each tuner is doing: this browser, another SignalHop viewer,
+  a recording, Plex (through SignalHop), or another device such as a TV, the HDHomeRun app
+  or another recorder. **Stop** ends SignalHop's use of a tuner (everyone sharing it).
+  **Free tuner** makes the tuner drop whatever another device is watching, after asking:
+  that device's picture stops. It also has the **Theme** choice: follow the device,
   or always dark or light.
 - **CC and Audio** buttons appear when the channel sends captions or has more than one
   audio track. Changing the audio track restarts the stream for a couple of seconds.
@@ -105,8 +116,9 @@ folder of a media library there puts finished recordings straight into that libr
   on weekdays or weekly. The guide reaches about two days ahead, so series recordings are
   planned that far ahead and topped up as the guide moves on.
 - **Padding:** recordings start 1 minute early and end 2 minutes late (changeable).
-- **Tuners:** a recording gets a tuner even when every tuner is in use: about a minute
-  before, the viewer whose stream will stop sees a notice. When more recordings overlap
+- **Tuners:** a recording gets a tuner even when every tuner is in use: it takes the tuner
+  that has been showing one channel the longest (everyone watching that channel, Plex
+  included, stops), and about a minute before, viewers of that channel see a notice. When more recordings overlap
   than there are tuners, the later ones are marked and wait. Watching a channel that is
   being recorded plays from the recording and needs no second tuner.
 - **Names:** `Show/Season 01/Show - S01E04 - Episode.mkv`; shows the guide numbers by
@@ -134,6 +146,21 @@ folder of a media library there puts finished recordings straight into that libr
   channel and up to about 8 GB per hour for HD while it is recorded and converted; keep a
   few times that free. Recordings are not deleted automatically.
 - Set `TZ` (for example `America/New_York`) so names and schedules use local dates.
+
+## Plex, Jellyfin and Emby (optional network tuner)
+
+Set `TUNER_PORT` (for example `5004`) and publish that port, and SignalHop also answers
+like an HDHomeRun tuner on it. In Plex, Jellyfin or Emby, add a tuner by address:
+`<docker-host>:<TUNER_PORT>`. Their live TV then goes through SignalHop and shares its
+tuners: Plex watching a channel that is already open in SignalHop needs no extra tuner, and
+the Tuner panel shows Plex's use. When every tuner is busy, the media server gets the same
+"no tuner available" answer a real tuner gives. Plex keeps using its own guide data.
+
+- Streams are the broadcast as is (MPEG-2 or H.264 with AC-3 audio), as from the tuner.
+- This port has **no sign-in**, because media servers cannot sign in. Only publish it on
+  the home network. Leave `TUNER_PORT` unset to turn it off (the default).
+- SignalHop's recordings come first: a recording may stop a Plex stream to get a tuner,
+  as it does for SignalHop viewers.
 
 ## Hardware encoding (optional)
 
@@ -165,6 +192,7 @@ All settings are optional.
 | `PORT` | `8080` | Port the web page is served on |
 | `HLS_DIR` | `/tmp/hls` | Where video chunks are written; mount it as `tmpfs` |
 | `CONFIG_DIR` | `/config` | Where page choices and sign-ins are remembered |
+| `TUNER_PORT` | unset | Also answer as a network tuner for Plex, Jellyfin and Emby on this port (no sign-in; see above) |
 | `RECORDINGS_DIR` | `/recordings` | Recordings and the long rewind buffer; recording is off if it is not writable |
 | `TZ` | UTC | Time zone for recording names and schedules |
 | `SIGNALHOP_USERNAME` / `SIGNALHOP_PASSWORD` | unset | Turn on sign-in when both are set |
@@ -226,14 +254,16 @@ version (such as `1.2.3`) rather than `latest`; TrueNAS may not re-pull a `lates
 | Path | What it does |
 |------|--------------|
 | `GET /api/channels[?refresh=1]` | Channel list from the tuner (cached) |
-| `GET /api/status[?keep=<session>][&me=<session>][&paused=<session>]` | Tuner counts and each tuner's channel, signal and user (`me`, `signalhop`, `recording` or `other`); `keep` keeps an antenna session alive, `me` marks this viewer's tuner, `paused` holds a paused viewer's stream for 3 minutes |
+| `GET /api/status[?keep=<session>][&me=<session>][&paused=<session>]` | Tuner counts and each tuner's channel, signal and user (`me`, `signalhop`, `recording`, `plex` or `other`) and how many streams share it; `keep` keeps an antenna session alive, `me` marks this viewer's tuner, `paused` holds a paused viewer's stream for 3 minutes |
 | `POST /api/play` | `{session, channel, quality, audio}` or `{session, recording, offset}`: stops this viewer's old stream and starts a new one. `quality` is `high`, `mobile` or `antenna` (holds the channel for signal readings, no video). Returns the playlist, the audio tracks found and the seconds that can be rewound |
 | `POST /api/stop` | `{session}`: stops a stream (sent when the page closes) |
 | `GET /api/tuner` | Tuner in use and tuners found |
 | `POST /api/tuner/search` | Search the network again |
 | `POST /api/tuner` | `{host}`: switch to the tuner at that address (refused when `HDHR_IP` is set) |
 | `GET /api/guide` | Shows of the next three hours per channel (at least now and next) |
-| `POST /api/tuner/stop` | `{stream}`: stop another SignalHop viewer's stream, by the tag `/api/status` gives |
+| `POST /api/tuner/stop` | `{stream}`: stop SignalHop's use of a tuner (everyone sharing it), by the tag `/api/status` gives |
+| `POST /api/tuner/free` | `{tuner}` (such as `tuner1`): make the tuner drop what another device is watching, through the tuner's control port (TCP 65001) |
+| `GET /api/guide/search?q=` | Shows in the next two days whose title or episode title contains `q` (2–60 letters), grouped by show |
 | `GET`/`POST /api/encoder` | Hardware encoding: found, tested, on or off |
 | `GET /hls/<session>/live.m3u8[?delay=<s>]`, `seg*.ts` | The stream, `delay` seconds behind live; each request resets the 15-second idle timer |
 | `GET /api/dvr` | Recordings, schedule, rules, settings and free space |
@@ -243,8 +273,11 @@ version (such as `1.2.3`) rather than `latest`; TrueNAS may not re-pull a `lates
 | `DELETE /api/dvr/jobs/<id>` | Delete a recording and its file |
 | `POST /api/dvr/settings` | `{format, cutAds, keepOriginal, padBefore, padAfter}` |
 
-Each viewer uses one tuner, so with a Duo two people (or tabs) can watch at once. A third
-gets "both tuners may be busy". Recording software using the tuner counts too.
+SignalHop uses one tuner per channel and shares it: viewers, recordings and Plex streams of
+the same channel all read one connection to the tuner. So with a Duo, any number of people
+can watch two different channels at once; a third channel gets "all tuners are busy".
+Other devices using the tuner directly (a TV, the HDHomeRun app, another DVR) each take a
+tuner of their own and cannot share SignalHop's.
 
 ## Releasing
 

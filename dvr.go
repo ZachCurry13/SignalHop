@@ -34,9 +34,9 @@ type dvr struct {
 
 // soonNotice warns the viewer whose stream a recording is about to take over.
 type soonNotice struct {
-	Title  string `json:"title"`
-	At     int64  `json:"at"`
-	Stream string `json:"stream"` // tag of the stream that will be stopped
+	Title   string `json:"title"`
+	At      int64  `json:"at"`
+	Channel string `json:"channel"` // live viewing of this channel will be stopped
 }
 
 var jobIDRe = regexp.MustCompile(`^[0-9a-f]{16}$`)

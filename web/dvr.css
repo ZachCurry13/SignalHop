@@ -45,3 +45,13 @@
 .time-form input:not([type=checkbox]), .time-form select {
   padding: 7px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font: inherit;
 }
+
+.guide-search { width: 100%; padding: 9px 12px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font: inherit; }
+.found-list { display: flex; flex-direction: column; gap: 8px; max-height: 60dvh; overflow-y: auto; }
+.found-list[hidden], .guide-grid[hidden] { display: none; }
+.found { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.found-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.found .acts { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+.air { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); font-size: .9rem; }
+.air .when { color: var(--text-muted); font-family: var(--font-numbers); }
+.air .new { color: var(--signal-good); font-size: .8rem; }

@@ -44,19 +44,36 @@ function renderUsage(status) {
     const who = document.createElement('div');
     who.className = 'who';
     const mins = t.since ? ` · ${Math.max(1, Math.round((Date.now() / 1000 - t.since) / 60))} min` : '';
-    who.textContent = { me: 'SignalHop, this browser', signalhop: 'SignalHop, another viewer' + mins, other: 'Another app (not SignalHop)' }[t.user] || '';
+    const shared = t.shared > 1 ? ` · shared by ${t.shared}` : '';
+    who.textContent = {
+      me: 'SignalHop, this browser' + shared,
+      signalhop: 'SignalHop, another viewer' + mins + shared,
+      plex: 'Plex (through SignalHop)' + mins + shared,
+      recording: 'Recording' + shared,
+      other: 'Another device (a TV, the HDHomeRun app, another recorder)',
+    }[t.user] || '';
     text.append(what, who);
     row.append(text);
-    if (t.user === 'signalhop' && t.stream) {
+    const act = (label, ask, fn) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'icon-btn';
-      b.textContent = 'Stop';
+      b.textContent = label;
       b.addEventListener('click', async () => {
-        try { await postJSON('/api/tuner/stop', { stream: t.stream }); } catch (e) { tunerMessage(e.message); }
+        if (ask && !confirm(ask)) return;
+        try { await fn(); } catch (e) { tunerMessage(e.message); }
         pollTuners();
       });
       row.append(b);
+    };
+    const n = i + 1;
+    if (['signalhop', 'plex'].includes(t.user) && t.stream) {
+      act('Stop', t.shared > 1 ? `Stop tuner ${n}? All ${t.shared} streams of ${t.channel} on it stop.` : '', () => postJSON('/api/tuner/stop', { stream: t.stream }));
+    } else if (t.user === 'other') {
+      act('Free tuner', `Free tuner ${n}? Whatever is watching ${t.channel || 'it'} on another device (a TV, app or recorder) stops.`,
+        () => postJSON('/api/tuner/free', { tuner: t.resource }));
+    } else if (t.user === 'recording' && typeof openRecordings === 'function') {
+      act('Recordings', '', async () => { dialog.close(); openRecordings(); });
     }
     return row;
   }));

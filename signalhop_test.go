@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -103,6 +104,7 @@ func fakeFFmpeg(ctx context.Context, _ string, _ encodeOpts, dir string) *exec.C
 func TestSessionLifecycle(t *testing.T) {
 	m := newManager(ramDir(t), newDevice("127.0.0.1"), 300*time.Millisecond)
 	m.command = fakeFFmpeg
+	m.hub.connect = fakeStream(new(atomic.Int32))
 	s, err := m.start("5.1", encodeOpts{Quality: "high"})
 	if err != nil {
 		t.Fatal(err)
@@ -133,6 +135,7 @@ func TestFailedTuneReportsError(t *testing.T) {
 	m.command = func(ctx context.Context, _ string, _ encodeOpts, _ string) *exec.Cmd {
 		return exec.CommandContext(ctx, "false")
 	}
+	m.hub.connect = fakeStream(new(atomic.Int32))
 	s, err := m.start("5.1", encodeOpts{Quality: "mobile"})
 	if err != nil {
 		t.Fatal(err)

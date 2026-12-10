@@ -94,7 +94,8 @@ type tunerStatus struct {
 	Strength  int    `json:"strength"`
 	Quality   int    `json:"quality"`
 	Symbol    int    `json:"symbol"`
-	User      string `json:"user,omitempty"`   // "recording", "me", "signalhop" (another viewer) or "other" (another app)
+	User      string `json:"user,omitempty"`   // "recording", "me", "signalhop" (another viewer), "plex" (through SignalHop) or "other" (another app)
+	Shared    int    `json:"shared,omitempty"` // SignalHop viewers and Plex streams sharing this tuner
 	Stream    string `json:"stream,omitempty"` // tag for POST /api/tuner/stop
 	Since     int64  `json:"since,omitempty"`  // unix seconds the SignalHop stream started
 	busy      bool
@@ -125,7 +126,8 @@ func (d *device) status() (tunerReport, error) {
 		}
 		st := tunerStatus{Resource: t.Resource, Channel: t.VctNumber, Name: t.VctName, Frequency: t.Frequency,
 			Strength: t.SignalStrengthPercent, Quality: t.SignalQualityPercent, Symbol: t.SymbolQualityPercent,
-			busy: t.VctNumber != "" || t.TargetIP != ""}
+			// After Free tuner the old client's address stays listed with no channel: that tuner is free.
+			busy: t.VctNumber != "" || (t.TargetIP != "" && t.Frequency != 0)}
 		rep.Total++
 		if st.busy {
 			rep.InUse++

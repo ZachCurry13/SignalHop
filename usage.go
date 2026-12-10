@@ -3,9 +3,9 @@ package main
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"log"
 	"net/http"
 	"slices"
-	"sort"
 )
 
 // streamTag is a public name for a session: it can stop the stream but not
@@ -16,57 +16,42 @@ func streamTag(id string) string {
 }
 
 // label marks each busy tuner as a SignalHop recording, this viewer's ("me"),
-// another SignalHop viewer's, or another app's (HDHomeRun app, a DVR). Matched by channel:
-// shortcut: two SignalHop streams of one channel may be swapped between tuners; harmless.
+// other SignalHop viewers', Plex's (through SignalHop), or another app's
+// (HDHomeRun app, a TV, a DVR). SignalHop shares one tuner per channel, so a
+// channel's viewers, recordings and Plex streams all sit on one tuner.
 func (m *manager) label(rep *tunerReport, me string, recording []string) {
+	feeds := m.hub.snapshot()
 	m.mu.Lock()
-	var mine []*session
+	watching := map[string]string{} // channel -> "me" or "signalhop"
 	for _, s := range m.sessions {
-		if !s.file { // a viewer of a recording holds no tuner
-			mine = append(mine, s)
+		if !s.file && watching[s.channel] != "me" {
+			watching[s.channel] = map[bool]string{true: "me", false: "signalhop"}[s.id == me]
 		}
 	}
 	m.mu.Unlock()
-	sort.Slice(mine, func(i, j int) bool { return mine[i].started.Before(mine[j].started) })
 	for i := range rep.Tuners {
 		t := &rep.Tuners[i]
 		if !t.busy {
 			continue
 		}
 		t.User = "other"
-		if i := slices.Index(recording, t.Channel); i >= 0 {
-			t.User = "recording"
-			recording = slices.Delete(recording, i, i+1)
+		f, ok := feeds[t.Channel]
+		if !ok {
 			continue
 		}
-		for k, s := range mine {
-			if s != nil && s.channel == t.Channel {
-				t.User, t.Stream, t.Since = "signalhop", streamTag(s.id), s.started.Unix()
-				if s.id == me {
-					t.User = "me"
-				}
-				mine[k] = nil
-				break
-			}
+		delete(feeds, t.Channel) // one tuner per shared channel
+		t.Stream, t.Since, t.Shared = f.tag, f.started.Unix(), f.kinds["viewer"]+f.kinds["plex"]
+		switch {
+		case slices.Contains(recording, t.Channel) || f.kinds["recording"] > 0:
+			t.User = "recording"
+		case watching[t.Channel] != "":
+			t.User = watching[t.Channel]
+		case f.kinds["plex"] > 0:
+			t.User = "plex"
+		default:
+			t.User = "signalhop"
 		}
 	}
-}
-
-// stopTag stops the SignalHop stream with this tag; false if none.
-func (m *manager) stopTag(tag string) bool {
-	m.mu.Lock()
-	var id string
-	for _, s := range m.sessions {
-		if streamTag(s.id) == tag {
-			id = s.id
-		}
-	}
-	m.mu.Unlock()
-	if id == "" {
-		return false
-	}
-	m.stop(id)
-	return true
 }
 
 func registerUsage(mux *http.ServeMux, m *manager) {
@@ -75,10 +60,42 @@ func registerUsage(mux *http.ServeMux, m *manager) {
 		if !readBody(w, r, &req) {
 			return
 		}
-		if !m.stopTag(req.Stream) {
+		if !m.hub.stopTag(req.Stream) {
 			jsonError(w, http.StatusNotFound, "that stream has already stopped")
 			return
 		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+}
+
+// registerFree lets the page free a tuner that another device (a TV, another app) holds.
+// Tuners SignalHop uses are stopped with /api/tuner/stop instead, recordings from Recordings.
+func registerFree(mux *http.ServeMux, m *manager, d *dvr) {
+	mux.HandleFunc("POST /api/tuner/free", func(w http.ResponseWriter, r *http.Request) {
+		var req struct{ Tuner string }
+		if !readBody(w, r, &req) {
+			return
+		}
+		rep, err := m.dev.status()
+		if err != nil {
+			jsonError(w, http.StatusBadGateway, err.Error())
+			return
+		}
+		var recording []string
+		if d != nil {
+			recording = d.channelsRecording()
+		}
+		m.label(&rep, "", recording)
+		i := slices.IndexFunc(rep.Tuners, func(t tunerStatus) bool { return t.Resource == req.Tuner })
+		if i < 0 || rep.Tuners[i].User != "other" {
+			jsonError(w, http.StatusConflict, "that tuner is not in use by another device any more")
+			return
+		}
+		if err := m.dev.freeTuner(req.Tuner); err != nil {
+			jsonError(w, http.StatusBadGateway, "the tuner refused: "+err.Error())
+			return
+		}
+		log.Printf("freed %s (was showing %s on another device)", req.Tuner, rep.Tuners[i].Channel)
 		w.WriteHeader(http.StatusNoContent)
 	})
 }

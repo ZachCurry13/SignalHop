@@ -30,6 +30,7 @@
       <button type="button" data-quality="mobile" aria-pressed="false">Mobile</button>
     </div>
     <button type="button" class="icon-btn" id="guide-btn">Guide</button>
+    <button type="button" class="icon-btn" id="mv-btn" aria-pressed="false" title="Watch several channels side by side">Multiview</button>
     <button type="button" class="icon-btn" id="rec-btn" hidden>Recordings</button>
     <button type="button" class="icon-btn" id="antenna-btn">Antenna</button>
     <button type="button" class="icon-btn" id="tuner-btn">Tuner</button>
@@ -67,6 +68,9 @@
         <button type="button" class="chip" id="rw-fwd" title="Forward 30 seconds">+30s</button>
         <button type="button" class="chip" id="rw-live">Live</button>
       </div>
+    </section>
+    <section class="multiview" id="multiview" aria-label="Multiview" hidden>
+      <div class="mv-grid" id="mv-grid"></div>
     </section>
     <div class="side">
       <input type="search" class="search" id="search" placeholder="Search channels or shows" aria-label="Search channels or shows">
@@ -160,6 +164,9 @@
 
   <dialog id="guide" class="dialog guide-dialog" aria-labelledby="guide-title">
     <div class="ant-head"><h2 id="guide-title">Guide</h2><button type="button" class="icon-btn" id="guide-done">Close</button></div>
+    <input type="search" class="guide-search" id="guide-search" placeholder="Find a show in the next two days" aria-label="Find a show in the next two days" autocomplete="off">
+    <p class="hint" id="search-note" hidden></p>
+    <div class="found-list" id="search-results" hidden></div>
     <div class="guide-grid" id="guide-grid"></div>
     <p class="hint" id="guide-note"></p>
   </dialog>
@@ -208,5 +215,7 @@
   <script src="/guide.js"></script>
   <script src="/rewind.js"></script>
   <script src="/recordings.js"></script>
+  <script src="/search.js"></script>
+  <script src="/multiview.js"></script>
 </body>
 </html>
