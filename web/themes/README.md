@@ -22,6 +22,11 @@ copy `dark.css`, change the values, and point the `<link>` in `index.html` and
 | `--badge-busy` | Tuner badge when some tuners are in use |
 | `--badge-full` | Tuner badge when every tuner is in use |
 | `--badge-text` | Text on the tuner badge |
+| `--signal-good` | Signal readings that are good (quality 80% and up) |
+| `--signal-fair` | Signal readings that are usable but weak (60–79%) |
+| `--signal-poor` | Signal readings that are poor, and "No lock" |
+| `--meter-track` | Empty part of signal meters and bars |
+| `--star` | A favorite channel's star |
 | `--warning` | Non-fatal notices (e.g. refresh failed, old list shown) |
 | `--error` | Errors (e.g. channel could not be tuned, wrong password) |
 | `--video-backdrop` | Area behind the video |
@@ -29,3 +34,7 @@ copy `dark.css`, change the values, and point the `<link>` in `index.html` and
 | `--focus-ring` | Keyboard focus outline |
 | `--font` | All text |
 | `--font-numbers` | Channel numbers and the tuner count |
+
+The app icon (`icons/icon.svg` and the PNGs made from it) is a picture with its own fixed
+colors; it does not follow the theme. Regenerate the PNGs after changing it, for example
+with `rsvg-convert -w 192 -h 192 icons/icon.svg -o icons/icon-192.png` (also 180 and 512).

@@ -1,5 +1,7 @@
 # syntax=docker/dockerfile:1
-FROM golang:1.27-alpine AS build
+# The Go build runs on the build machine's own CPU and cross-compiles for each target.
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build
+ARG TARGETOS TARGETARCH
 WORKDIR /src
 COPY go.mod ./
 COPY *.go ./
@@ -8,10 +10,12 @@ COPY web ./web
 ARG HLSJS_VERSION=1.7.5
 ADD --checksum=sha256:99a4302fc2142d36c221ab34a88a0804efe1f4670b4420da8e2a712f4f77d85a \
     https://cdn.jsdelivr.net/npm/hls.js@${HLSJS_VERSION}/dist/hls.min.js web/vendor/hls.min.js
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /signalhop .
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /signalhop .
 
 FROM alpine:3.25
-RUN apk add --no-cache ffmpeg
+# GPU drivers for optional hardware encoding: AMD (mesa) everywhere, Intel on x86-64 only.
+RUN apk add --no-cache ffmpeg mesa-va-gallium && \
+    if [ "$(apk --print-arch)" = "x86_64" ]; then apk add --no-cache intel-media-driver libva-intel-driver; fi
 COPY --from=build /signalhop /usr/local/bin/signalhop
 # Any UID/GID works; override with `user:` in compose.
 USER 1000:1000

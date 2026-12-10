@@ -4,28 +4,44 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>SignalHop</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SignalHop">
   <link rel="stylesheet" href="/themes/dark.css">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <header class="bar">
     <span class="brand">SignalHop</span>
+    <button type="button" class="sig" id="sig" hidden title="Signal for this channel. Opens the Antenna screen.">
+      <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="sig-text"></span>
+    </button>
     <span class="badge unknown" id="tuners" role="status" aria-live="polite">Tuners: …</span>
     <div class="toggle" role="group" aria-label="Quality">
       <button type="button" data-quality="high" aria-pressed="true">High</button>
       <button type="button" data-quality="mobile" aria-pressed="false">Mobile</button>
     </div>
-    <button type="button" class="icon-btn" id="refresh" title="Reload the channel list from the tuner">Refresh channels</button>
+    <button type="button" class="icon-btn" id="antenna-btn">Antenna</button>
     <button type="button" class="icon-btn" id="tuner-btn">Tuner</button>
   </header>
 
   <main class="layout">
-    <section class="stage">
+    <section class="stage" id="stage">
       <video id="video" controls playsinline></video>
       <div class="overlay" id="overlay">
         <div class="spinner" id="spinner" hidden></div>
         <p class="hint" id="hint">Pick a channel to start watching.</p>
         <p class="message" id="message" role="alert" hidden></p>
+      </div>
+      <div class="controls" id="controls">
+        <button type="button" class="chip" id="cc-btn" aria-pressed="false" hidden>CC</button>
+        <button type="button" class="chip" id="audio-btn" aria-haspopup="true" aria-expanded="false" hidden>Audio</button>
+        <button type="button" class="chip" id="full-btn">Full screen</button>
+        <div class="menu" id="audio-menu" role="menu" hidden></div>
       </div>
     </section>
     <nav class="channels" id="channels" aria-label="Channels">
@@ -38,7 +54,10 @@
     <p id="tuner-current"></p>
     <p class="hint" id="tuner-note"></p>
     <div class="found" id="tuner-found"></div>
-    <button type="button" class="icon-btn" id="tuner-search">Search again</button>
+    <div class="btnrow">
+      <button type="button" class="icon-btn" id="tuner-search">Search again</button>
+      <button type="button" class="icon-btn" id="refresh">Refresh channels</button>
+    </div>
     <form id="tuner-manual" class="manual">
       <label for="tuner-host">Or enter its address</label>
       <div class="row">
@@ -46,12 +65,53 @@
         <button type="submit" class="main-btn">Use</button>
       </div>
     </form>
+    <label class="check"><input type="checkbox" id="show-hidden"> Show hidden channels</label>
+    <label class="check" id="hw-row" hidden><input type="checkbox" id="hw-on"> Hardware encoding (uses the GPU)</label>
+    <p class="hint" id="hw-note"></p>
     <p class="message" id="tuner-msg" role="status" hidden></p>
     <form method="dialog"><button class="icon-btn close">Close</button></form>
   </dialog>
 
+  <dialog id="antenna" class="dialog antenna" aria-labelledby="ant-title">
+    <div class="ant-head"><h2 id="ant-title">Antenna</h2><button type="button" class="icon-btn" id="ant-done">Done</button></div>
+    <section id="ant-live" class="ant-body">
+      <div class="station">
+        <select id="ant-channel" aria-label="Station to measure"></select>
+        <span class="hint" id="ant-where"></span>
+      </div>
+      <div class="big" id="m-strength"><div class="label"><span>Signal strength</span><span class="peak-text"></span></div>
+        <div class="val">–</div><div class="meter"><div class="fill"></div><div class="peak"></div></div></div>
+      <div class="big" id="m-quality"><div class="label"><span>Signal quality</span><span class="peak-text"></span></div>
+        <div class="val">–</div><div class="meter"><div class="fill"></div><div class="peak"></div></div></div>
+      <div class="big" id="m-symbol"><div class="label"><span>Errors (symbol quality)</span><span class="peak-text"></span></div>
+        <div class="val">–</div><div class="meter"><div class="fill"></div><div class="peak"></div></div></div>
+      <p class="hint">Quality matters more than strength; a very strong signal can still be poor. Aim for quality above 80% and errors at 100% (no errors). Turn the antenna slowly and wait a second at each spot. The white mark is the best reading so far.</p>
+      <div class="btnrow">
+        <button type="button" class="icon-btn" id="ant-tone" aria-pressed="false">Tone: off</button>
+        <button type="button" class="icon-btn" id="ant-reset">Reset peak</button>
+      </div>
+      <button type="button" class="main-btn wide" id="ant-scan">Check all stations</button>
+    </section>
+    <section id="ant-scan-view" class="ant-body" hidden>
+      <p class="hint" id="scan-summary" role="status"></p>
+      <table class="scan">
+        <thead><tr><th>Station</th><th>Quality</th><th>Strength</th><th>Change</th></tr></thead>
+        <tbody id="scan-rows"></tbody>
+      </table>
+      <p class="hint">Results are saved in this browser, so you can move the antenna, check again and compare. "Change" is quality compared with the last check.</p>
+      <div class="btnrow">
+        <button type="button" class="icon-btn" id="scan-back">Back</button>
+        <button type="button" class="main-btn" id="scan-again">Check again</button>
+      </div>
+    </section>
+  </dialog>
+
   <script src="/vendor/hls.min.js"></script>
   <script src="/app.js"></script>
+  <script src="/channels.js"></script>
+  <script src="/controls.js"></script>
+  <script src="/antenna.js"></script>
+  <script src="/scan.js"></script>
   <script src="/tuner.js"></script>
 </body>
 </html>

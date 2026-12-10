@@ -35,11 +35,11 @@ func main() {
 		log.Printf("WARNING: %s is not writable by uid %d gid %d (%v). Channel list and tuner status still work; playback will fail until this is fixed.",
 			hlsDir, os.Getuid(), os.Getgid(), err)
 	}
-	st, cfg := openStore(envOr("CONFIG_DIR", "/config"))
+	st := openStore(envOr("CONFIG_DIR", "/config"))
 
 	dev := &device{client: &http.Client{Timeout: 5 * time.Second}}
 	streams := newManager(hlsDir, dev, idleTimeout)
-	tuner := &tunerControl{dev: dev, streams: streams, store: st, cfg: cfg, fixed: fixed, cloudURL: cloudDiscoverURL}
+	tuner := &tunerControl{dev: dev, streams: streams, store: st, fixed: fixed, cloudURL: cloudDiscoverURL}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	go streams.reapLoop(ctx, 3*time.Second)
@@ -48,11 +48,15 @@ func main() {
 	web, _ := fs.Sub(webFS, "web")
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "ok") })
-	registerAPI(mux, dev, streams)
+	enc := &encoder{store: st}
+	go enc.detect()
+	registerAPI(mux, dev, streams, enc)
 	tuner.register(mux)
+	enc.register(mux)
+	(&guide{dev: dev, url: guideURL}).register(mux)
 	mux.Handle("GET /", http.FileServerFS(web))
 
-	gate := newAuth(os.Getenv("SIGNALHOP_USERNAME"), os.Getenv("SIGNALHOP_PASSWORD"), web)
+	gate := newAuth(os.Getenv("SIGNALHOP_USERNAME"), os.Getenv("SIGNALHOP_PASSWORD"), web, st)
 	srv := &http.Server{Addr: ":" + port, Handler: gate.wrap(mux), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		<-ctx.Done()

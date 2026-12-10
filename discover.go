@@ -22,6 +22,7 @@ type tunerInfo struct {
 	Name     string `json:"name"`
 	Model    string `json:"model"`
 	Tuners   int    `json:"tuners"`
+	auth     string // DeviceAuth: lets SiliconDust's guide serve this tuner; never sent to the page
 }
 
 var probeClient = &http.Client{Timeout: 3 * time.Second}
@@ -40,8 +41,8 @@ func probe(host string) (*tunerInfo, error) {
 		return nil, fmt.Errorf("%s answered %s", host, resp.Status)
 	}
 	var d struct {
-		FriendlyName, ModelNumber, DeviceID string
-		TunerCount                          int
+		FriendlyName, ModelNumber, DeviceID, DeviceAuth string
+		TunerCount                                      int
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 64<<10)).Decode(&d); err != nil {
 		return nil, fmt.Errorf("%s is not an HDHomeRun: %w", host, err)
@@ -49,7 +50,7 @@ func probe(host string) (*tunerInfo, error) {
 	if d.DeviceID == "" || d.TunerCount == 0 {
 		return nil, fmt.Errorf("%s is not an HDHomeRun tuner", host)
 	}
-	return &tunerInfo{Host: host, DeviceID: d.DeviceID, Name: d.FriendlyName, Model: d.ModelNumber, Tuners: d.TunerCount}, nil
+	return &tunerInfo{Host: host, DeviceID: d.DeviceID, Name: d.FriendlyName, Model: d.ModelNumber, Tuners: d.TunerCount, auth: d.DeviceAuth}, nil
 }
 
 // discover finds tuners from the cloud list, then by LAN broadcast if that found none.

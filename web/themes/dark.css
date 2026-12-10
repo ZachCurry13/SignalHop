@@ -22,6 +22,12 @@
   --badge-full: #8b2c2c;
   --badge-text: #ffffff;
 
+  --signal-good: #2ea043;
+  --signal-fair: #d29922;
+  --signal-poor: #da3633;
+  --meter-track: #2b3440;
+  --star: #e3b341;
+
   --warning: #f0b45a;
   --error: #f47067;
 

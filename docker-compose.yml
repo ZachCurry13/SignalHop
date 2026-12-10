@@ -13,6 +13,10 @@ services:
     #   - SIGNALHOP_USERNAME=viewer     # sign-in needs both of these
     #   - SIGNALHOP_PASSWORD=change-me
     # volumes:
-    #   - /path/to/signalhop-config:/config   # remembers a tuner picked in the page
+    #   - /path/to/signalhop-config:/config   # remembers page choices and sign-ins
+    # devices:                         # optional GPU for hardware encoding (see README)
+    #   - /dev/dri:/dev/dri
+    # group_add:
+    #   - "<render-group-id>"
     tmpfs:
       - /tmp/hls:size=256M   # video chunks live in RAM only

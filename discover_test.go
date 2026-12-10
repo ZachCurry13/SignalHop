@@ -58,7 +58,7 @@ func TestNoTunerYet(t *testing.T) {
 
 func TestChooseSavesSetting(t *testing.T) {
 	dir := t.TempDir()
-	st, _ := openStore(dir)
+	st := openStore(dir)
 	dev := &device{client: &http.Client{Timeout: time.Second}}
 	c := &tunerControl{dev: dev, streams: newManager(t.TempDir(), dev, time.Minute), store: st}
 	host := fakeTunerServer(t, `[]`)
@@ -68,7 +68,7 @@ func TestChooseSavesSetting(t *testing.T) {
 	if dev.current().DeviceID != "1234ABCD" {
 		t.Error("tuner not switched")
 	}
-	_, cfg := openStore(dir)
+	cfg := openStore(dir).get()
 	if cfg.TunerHost != host || cfg.DeviceID != "1234ABCD" {
 		t.Errorf("saved settings = %+v", cfg)
 	}
@@ -78,14 +78,14 @@ func TestDamagedSettingsNotOverwritten(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "settings.json")
 	os.WriteFile(path, []byte("{broken"), 0o600)
-	st, cfg := openStore(dir)
-	if cfg != (settings{}) || st.save(settings{TunerHost: "192.0.2.1"}) == nil {
+	st := openStore(dir)
+	if st.get().TunerHost != "" || st.update(func(s *settings) { s.TunerHost = "192.0.2.1" }) == nil {
 		t.Fatal("damaged settings file was accepted or overwritten")
 	}
 	if data, _ := os.ReadFile(path); string(data) != "{broken" {
 		t.Error("damaged file changed")
 	}
-	if st, _ := openStore(filepath.Join(dir, "missing")); st.usable {
+	if st := openStore(filepath.Join(dir, "missing")); st.usable {
 		t.Error("store usable without a config folder")
 	}
 }

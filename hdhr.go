@@ -85,24 +85,50 @@ func (d *device) hasChannel(num string) bool {
 	return false
 }
 
-// tuners counts busy and total tuners from status.json.
-func (d *device) tuners() (inUse, total int, err error) {
-	var st []map[string]any
-	if err = d.getJSON("/status.json", &st); err != nil {
-		return 0, 0, err
+// tunerStatus is one tuner's state from status.json; signal values are percentages.
+type tunerStatus struct {
+	Resource  string `json:"resource"`
+	Channel   string `json:"channel,omitempty"`
+	Name      string `json:"name,omitempty"`
+	Frequency int64  `json:"frequency,omitempty"`
+	Strength  int    `json:"strength"`
+	Quality   int    `json:"quality"`
+	Symbol    int    `json:"symbol"`
+	busy      bool
+}
+
+type tunerReport struct {
+	InUse  int           `json:"inUse"`
+	Total  int           `json:"total"`
+	Tuners []tunerStatus `json:"tuners"`
+}
+
+// status reads which tuners are busy and how good their signal is.
+func (d *device) status() (tunerReport, error) {
+	var raw []struct {
+		Resource, VctNumber, VctName, TargetIP                            string
+		Frequency                                                         int64
+		SignalStrengthPercent, SignalQualityPercent, SymbolQualityPercent int
 	}
-	for _, t := range st {
-		if r, _ := t["Resource"].(string); !strings.HasPrefix(r, "tuner") {
+	var rep tunerReport
+	if err := d.getJSON("/status.json", &raw); err != nil {
+		return rep, err
+	}
+	rep.Tuners = []tunerStatus{}
+	for _, t := range raw {
+		if !strings.HasPrefix(t.Resource, "tuner") {
 			continue
 		}
-		total++
-		_, tuned := t["VctNumber"]
-		_, target := t["TargetIP"]
-		if tuned || target {
-			inUse++
+		st := tunerStatus{Resource: t.Resource, Channel: t.VctNumber, Name: t.VctName, Frequency: t.Frequency,
+			Strength: t.SignalStrengthPercent, Quality: t.SignalQualityPercent, Symbol: t.SymbolQualityPercent,
+			busy: t.VctNumber != "" || t.TargetIP != ""}
+		rep.Total++
+		if st.busy {
+			rep.InUse++
 		}
+		rep.Tuners = append(rep.Tuners, st)
 	}
-	return inUse, total, nil
+	return rep, nil
 }
 
 // streamURL is the tuner's raw MPEG-TS stream; it is always on port 5004.

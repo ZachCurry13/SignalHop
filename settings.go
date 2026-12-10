@@ -7,50 +7,67 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"sync"
 )
 
-// settings are the choices made in the web page.
+// settings are choices made in the web page, plus sign-ins that should survive a restart.
 type settings struct {
 	TunerHost string `json:"tunerHost,omitempty"`
 	DeviceID  string `json:"deviceId,omitempty"`
+	HWEncode  bool   `json:"hwEncode,omitempty"`
+	// SHA-256 of each sign-in token -> expiry (unix seconds); the tokens themselves are never stored.
+	Logins map[string]int64 `json:"logins,omitempty"`
 }
 
-// store keeps settings in <dir>/settings.json when that folder is mounted and writable.
+// store keeps settings in memory and, when the folder is mounted and writable, in <dir>/settings.json.
 type store struct {
 	path   string
 	usable bool
+
+	mu  sync.Mutex
+	cfg settings
 }
 
-func openStore(dir string) (*store, settings) {
+func openStore(dir string) *store {
 	s := &store{path: filepath.Join(dir, "settings.json")}
 	if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
 		log.Printf("No %s folder mounted: the tuner is found again at every start, and choices made in the page last until restart.", dir)
-		return s, settings{}
+		return s
 	}
-	var cfg settings
 	data, err := os.ReadFile(s.path)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 	case err != nil:
 		log.Printf("WARNING: cannot read %s (%v); settings will not be saved.", s.path, err)
-		return s, settings{}
-	case json.Unmarshal(data, &cfg) != nil:
+		return s
+	case json.Unmarshal(data, &s.cfg) != nil:
 		log.Printf("WARNING: %s is damaged and will not be overwritten. Fix or delete it to save settings again.", s.path)
-		return s, settings{}
+		s.cfg = settings{}
+		return s
 	}
 	if err := writable(dir); err != nil {
 		log.Printf("WARNING: %s is not writable by uid %d gid %d (%v); settings will not be saved.", dir, os.Getuid(), os.Getgid(), err)
-		return s, cfg
+		return s
 	}
 	s.usable = true
-	return s, cfg
+	return s
 }
 
-func (s *store) save(cfg settings) error {
+func (s *store) get() settings {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.cfg
+}
+
+// update changes the settings in memory and saves them if it can.
+func (s *store) update(change func(*settings)) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	change(&s.cfg)
 	if !s.usable {
 		return errors.New("not saved: no writable /config folder")
 	}
-	data, _ := json.MarshalIndent(cfg, "", "  ")
+	data, _ := json.MarshalIndent(s.cfg, "", "  ")
 	tmp := s.path + ".tmp"
 	if err := os.WriteFile(tmp, data, 0o600); err != nil {
 		return err
