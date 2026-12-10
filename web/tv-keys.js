@@ -4,7 +4,7 @@
 var KEY = { 37: 'left', 38: 'up', 39: 'right', 40: 'down', 13: 'ok', 461: 'back', 8: 'back', 27: 'back',
   33: 'chup', 427: 'chup', 34: 'chdown', 428: 'chdown',
   415: 'play', 19: 'pause', 179: 'toggle', 10252: 'toggle', 32: 'toggle', 413: 'stop', 412: 'rew', 417: 'ff', 416: 'rec',
-  457: 'info', 458: 'guide', 65: 'ask', 460: 'cc', 403: 'red', 404: 'green', 405: 'yellow', 406: 'blue',
+  457: 'info', 458: 'guide', 1011: 'fav', 65: 'ask', // LG: FAV is 1011; GUIDE and LIST never reach apps 460: 'cc', 403: 'red', 404: 'green', 405: 'yellow', 406: 'blue',
   71: 'guide', 73: 'info', 76: 'list', 70: 'fav', 82: 'rec', 67: 'cc', 72: 'blue', 83: 'stop' };
 var digits = '', digitTimer = null;
 
