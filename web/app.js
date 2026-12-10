@@ -123,9 +123,9 @@ function showSignal(status) {
 }
 
 async function pollTuners() {
-  if (document.hidden) return;
+  const keep = session && video.paused && tv.playlist ? '&paused=' + session : ''; // paused viewers keep their place
+  if (document.hidden && !keep) return; // a paused viewer in a background tab still needs its keep-alive
   try {
-    const keep = session && video.paused && tv.playlist ? '&keep=' + session : ''; // paused viewers keep their place
     const status = await api('/api/status' + (session ? '?me=' + session + keep : ''));
     const { inUse, total } = status;
     badge.textContent = `${inUse}/${total} Tuners In Use`;

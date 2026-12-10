@@ -139,3 +139,17 @@ func TestTunerUsageLabels(t *testing.T) {
 		t.Error("unknown tag stopped something")
 	}
 }
+
+// A paused viewer's keep-alive holds the stream for minutes, and a later playlist
+// fetch must not shorten that hold.
+func TestPausedHold(t *testing.T) {
+	m := newManager(ramDir(t), &device{}, 15*time.Second)
+	s := &session{id: "abc"}
+	m.sessions["abc"] = s
+	m.hold("abc")
+	s.touch()
+	left := time.Until(time.Unix(0, s.lastHit.Load()))
+	if left < pausedHold-time.Second {
+		t.Errorf("hold shortened to %v", left)
+	}
+}

@@ -67,6 +67,9 @@ func registerAPI(mux *http.ServeMux, dev *device, m *manager, enc *encoder, d *d
 		if id := r.URL.Query().Get("keep"); idRe.MatchString(id) {
 			m.touch(id) // the Antenna screen keeps its tune-only stream alive by polling
 		}
+		if id := r.URL.Query().Get("paused"); idRe.MatchString(id) {
+			m.hold(id)
+		}
 		rep, err := dev.status()
 		if err != nil {
 			jsonError(w, http.StatusBadGateway, err.Error())
