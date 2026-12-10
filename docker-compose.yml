@@ -7,9 +7,11 @@ services:
     # user: "568:568"   # e.g. TrueNAS "apps" user; default is 1000:1000
     ports:
       - "8080:8080"
+    #  - "5004:5004"                     # only with TUNER_PORT=5004 (network tuner for Plex; no sign-in)
     environment:
       - TZ=America/New_York             # example: set the local time zone (dates in recording names)
     #   - HDHR_IP=192.0.2.10            # optional: skip discovery and always use this tuner
+    #   - TUNER_PORT=5004               # optional: let Plex/Jellyfin/Emby use SignalHop as a tuner
     #   - SIGNALHOP_USERNAME=viewer     # sign-in needs both of these
     #   - SIGNALHOP_PASSWORD=change-me
     volumes:

@@ -1,12 +1,14 @@
 package main
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -108,9 +110,17 @@ func TestLoginLockoutAndPersistence(t *testing.T) {
 
 func TestTunerUsageLabels(t *testing.T) {
 	m := newManager(ramDir(t), newDevice("127.0.0.1"), time.Minute)
+	m.hub.connect = fakeStream(new(atomic.Int32))
 	mine := &session{id: strings.Repeat("a", 32), channel: "5.1", started: time.Now(), done: make(chan struct{})}
 	theirs := &session{id: strings.Repeat("b", 32), channel: "11.1", started: time.Now(), done: make(chan struct{})}
 	m.sessions[mine.id], m.sessions[theirs.id] = mine, theirs
+	for _, ch := range []string{"5.1", "11.1"} {
+		tp, err := m.hub.open(context.Background(), ch, "viewer")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer tp.Close()
+	}
 	rep := tunerReport{Tuners: []tunerStatus{
 		{Resource: "tuner0", Channel: "5.1", busy: true},
 		{Resource: "tuner1", Channel: "11.1", busy: true},
@@ -124,7 +134,7 @@ func TestTunerUsageLabels(t *testing.T) {
 			t.Errorf("tuner %d user = %q, want %q", i, rep.Tuners[i].User, w)
 		}
 	}
-	if rep.Tuners[1].Stream != streamTag(theirs.id) || rep.Tuners[2].Stream != "" {
+	if rep.Tuners[1].Stream == "" || rep.Tuners[2].Stream != "" {
 		t.Errorf("stream tags = %q, %q", rep.Tuners[1].Stream, rep.Tuners[2].Stream)
 	}
 	if strings.Contains(rep.Tuners[1].Stream, theirs.id[:8]) {
@@ -132,10 +142,27 @@ func TestTunerUsageLabels(t *testing.T) {
 	}
 	rep.Tuners[2].User = ""
 	m.label(&rep, mine.id, []string{"9.1"})
-	if rep.Tuners[2].User != "recording" {
-		t.Errorf("tuner used by a recording = %q", rep.Tuners[2].User)
+	if rep.Tuners[2].User != "other" {
+		t.Errorf("a tuner SignalHop doesn't hold = %q", rep.Tuners[2].User)
 	}
-	if m.stopTag("nope") {
+	if m.hub.stopTag("nope") {
 		t.Error("unknown tag stopped something")
+	}
+	if !m.hub.stopTag(rep.Tuners[1].Stream) || len(m.hub.snapshot()) != 1 {
+		t.Error("stopping a tuner by its tag")
+	}
+}
+
+// A paused viewer's keep-alive holds the stream for minutes, and a later playlist
+// fetch must not shorten that hold.
+func TestPausedHold(t *testing.T) {
+	m := newManager(ramDir(t), &device{}, 15*time.Second)
+	s := &session{id: "abc"}
+	m.sessions["abc"] = s
+	m.hold("abc")
+	s.touch()
+	left := time.Until(time.Unix(0, s.lastHit.Load()))
+	if left < pausedHold-time.Second {
+		t.Errorf("hold shortened to %v", left)
 	}
 }

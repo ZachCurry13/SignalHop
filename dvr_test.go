@@ -171,3 +171,24 @@ func TestRecordingWaitsForTuner(t *testing.T) {
 		t.Error("no tuner, yet a stream address")
 	}
 }
+
+func TestGuideSearch(t *testing.T) {
+	now := time.Unix(1_000_000, 0)
+	p := func(title, ep, series string, start int64) program {
+		return program{show: show{Title: title, EpisodeTitle: ep, SeriesID: series}, Start: start, End: start + 1800}
+	}
+	all := map[string][]program{
+		"4.2":  {p("Murder, She Wrote", "Snow White", "S1", 1_003_600), p("Murder, She Wrote", "Jailbird", "S1", 1_000_000), p("Old", "", "", 990_000)},
+		"11.1": {p("Murder on the Orient Express", "", "", 1_007_200), p("News", "Murder trial", "N1", 1_010_000)},
+	}
+	got := searchGuide(all, " MURDER ", now)
+	if len(got) != 3 || got[0].Title != "Murder, She Wrote" || len(got[0].Airings) != 2 || got[0].Airings[0].Start != 1_000_000 {
+		t.Fatalf("results = %+v", got)
+	}
+	if got[0].Airings[0].Channel != "4.2" || got[2].Title != "News" {
+		t.Errorf("results = %+v", got)
+	}
+	if len(searchGuide(all, "old", now)) != 0 {
+		t.Error("a show that has ended was found")
+	}
+}

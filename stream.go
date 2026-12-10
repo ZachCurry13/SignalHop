@@ -38,12 +38,19 @@ func (s *session) audioTracks() []audioTrack {
 	return s.tracks
 }
 
-func (s *session) touch() { s.lastHit.Store(time.Now().UnixNano()) }
+// touch marks the session as watched now, without shortening a paused viewer's hold.
+func (s *session) touch() {
+	now := time.Now().UnixNano()
+	if s.lastHit.Load() < now {
+		s.lastHit.Store(now)
+	}
+}
 
 type manager struct {
 	root    string
 	disk    string // rewind buffers go here when the recordings folder is usable; "" = RAM only
 	dev     *device
+	hub     *hub // shared tuner connections
 	idle    time.Duration
 	command func(ctx context.Context, src string, o encodeOpts, dir string) *exec.Cmd
 
@@ -52,7 +59,7 @@ type manager struct {
 }
 
 func newManager(root string, dev *device, idle time.Duration) *manager {
-	return &manager{root: root, dev: dev, idle: idle, command: ffmpegCommand, sessions: map[string]*session{}}
+	return &manager{root: root, dev: dev, hub: newHub(dev), idle: idle, command: ffmpegCommand, sessions: map[string]*session{}}
 }
 
 func newID() string {
@@ -73,20 +80,34 @@ func (m *manager) start(channel string, o encodeOpts) (*session, error) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	src := o.File
-	if src == "" {
-		src = m.dev.streamURL(channel)
-	}
-	if src == "" {
-		cancel()
-		os.RemoveAll(dir)
-		return nil, errors.New("no tuner found yet")
+	var in *tap
+	if src == "" { // live: join (or open) the channel's shared tuner connection
+		octx, ocancel := context.WithTimeout(ctx, 15*time.Second)
+		t, err := m.hub.open(octx, channel, "viewer")
+		ocancel()
+		if err != nil {
+			cancel()
+			os.RemoveAll(dir)
+			if errors.Is(err, errTunersBusy) {
+				err = errors.New("all tuners are busy")
+			}
+			return nil, err
+		}
+		in, src = t, "pipe:0"
+		context.AfterFunc(ctx, func() { t.Close() }) // stopping the stream leaves the feed
 	}
 	cmd := m.command(ctx, src, o, dir)
+	if in != nil {
+		cmd.Stdin = in
+	}
 	logR, logW := io.Pipe()
 	cmd.Stdout, cmd.Stderr = logW, logW
 	cmd.WaitDelay = 3 * time.Second
 	if err := cmd.Start(); err != nil {
 		cancel()
+		if in != nil {
+			in.Close()
+		}
 		os.RemoveAll(dir)
 		return nil, fmt.Errorf("cannot start ffmpeg: %w", err)
 	}
@@ -111,6 +132,9 @@ func (m *manager) start(channel string, o encodeOpts) (*session, error) {
 			m.lingerAfterEnd(ctx, s) // the viewer still has the last minutes to watch
 		}
 		cancel()
+		if in != nil {
+			in.Close() // waits until the tuner is free when this was its last reader
+		}
 		m.mu.Lock()
 		delete(m.sessions, id)
 		m.mu.Unlock()
@@ -158,48 +182,4 @@ func (m *manager) waitReady(s *session, timeout time.Duration) error {
 		case <-tick.C:
 		}
 	}
-}
-
-// touch marks a session as watched; false if it no longer exists.
-func (m *manager) touch(id string) bool {
-	m.mu.Lock()
-	s := m.sessions[id]
-	m.mu.Unlock()
-	if s != nil {
-		s.touch()
-	}
-	return s != nil
-}
-
-// stop kills a session and waits briefly so its tuner is free before the next start.
-func (m *manager) stop(id string) {
-	m.mu.Lock()
-	s := m.sessions[id]
-	m.mu.Unlock()
-	if s == nil {
-		return
-	}
-	s.cancel()
-	select {
-	case <-s.done:
-	case <-time.After(5 * time.Second):
-	}
-}
-
-func (m *manager) stopAll() {
-	m.mu.Lock()
-	ids := make([]string, 0, len(m.sessions))
-	for id := range m.sessions {
-		ids = append(ids, id)
-	}
-	m.mu.Unlock()
-	for _, id := range ids {
-		m.stop(id)
-	}
-}
-
-func (m *manager) get(id string) *session {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return m.sessions[id]
 }

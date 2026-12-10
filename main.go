@@ -2,6 +2,7 @@
 package main
 
 import (
+	"strconv"
 	_ "time/tzdata" // TZ works without the OS's time zone files: dates in recording names
 
 	"context"
@@ -54,6 +55,13 @@ func main() {
 		go rec.detectAV1()
 	}
 
+	if tp := os.Getenv("TUNER_PORT"); tp != "" { // opt-in: SignalHop as a network tuner for Plex and others
+		if n, err := strconv.Atoi(tp); err != nil || n < 1 || n > 65535 || tp == port {
+			log.Fatalf("TUNER_PORT must be a free port number other than PORT, not %q", tp)
+		}
+		go servePlexTuner(ctx, tp, dev, streams.hub)
+	}
+
 	web, _ := fs.Sub(webFS, "web")
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "ok") })
@@ -62,9 +70,11 @@ func main() {
 	registerAPI(mux, dev, streams, enc, rec)
 	registerDVR(mux, rec)
 	registerUsage(mux, streams)
+	registerFree(mux, streams, rec)
 	tuner.register(mux)
 	enc.register(mux)
 	g.register(mux)
+	g.registerSearch(mux)
 	mux.Handle("GET /", http.FileServerFS(web))
 
 	gate := newAuth(os.Getenv("SIGNALHOP_USERNAME"), os.Getenv("SIGNALHOP_PASSWORD"), web, st)

@@ -1,0 +1,68 @@
+package main
+
+import (
+	"net/http"
+	"sort"
+	"strings"
+	"time"
+)
+
+// airing is one showing of a show found by a search.
+type airing struct {
+	program
+	Channel string `json:"channel"`
+}
+
+// found groups a search's airings by show (series, or title for one-offs).
+type found struct {
+	Title    string   `json:"title"`
+	SeriesID string   `json:"seriesId,omitempty"`
+	Movie    bool     `json:"movie,omitempty"`
+	Airings  []airing `json:"airings"`
+}
+
+// searchGuide finds shows in the next two days whose title or episode title contains q.
+func searchGuide(all map[string][]program, q string, now time.Time) []found {
+	q = strings.ToLower(strings.TrimSpace(q))
+	byKey := map[string]*found{}
+	var order []*found
+	for ch, progs := range all {
+		for _, p := range progs {
+			if p.End <= now.Unix() || !(strings.Contains(strings.ToLower(p.Title), q) || strings.Contains(strings.ToLower(p.EpisodeTitle), q)) {
+				continue
+			}
+			key := p.SeriesID
+			if key == "" {
+				key = "t:" + strings.ToLower(p.Title)
+			}
+			f := byKey[key]
+			if f == nil {
+				f = &found{Title: p.Title, SeriesID: p.SeriesID, Movie: p.movie()}
+				byKey[key] = f
+				order = append(order, f)
+			}
+			f.Airings = append(f.Airings, airing{program: p, Channel: ch})
+		}
+	}
+	for _, f := range order {
+		sort.Slice(f.Airings, func(i, j int) bool { return f.Airings[i].Start < f.Airings[j].Start })
+		f.Airings = f.Airings[:min(len(f.Airings), 30)]
+	}
+	sort.Slice(order, func(i, j int) bool { return order[i].Airings[0].Start < order[j].Airings[0].Start })
+	out := make([]found, 0, min(len(order), 40))
+	for _, f := range order[:min(len(order), 40)] {
+		out = append(out, *f)
+	}
+	return out
+}
+
+func (g *guide) registerSearch(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/guide/search", func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query().Get("q")
+		if n := len([]rune(strings.TrimSpace(q))); n < 2 || n > 60 {
+			jsonError(w, http.StatusBadRequest, "type 2 to 60 letters")
+			return
+		}
+		writeJSON(w, http.StatusOK, searchGuide(g.upcoming(), q, time.Now()))
+	})
+}

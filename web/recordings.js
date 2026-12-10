@@ -43,8 +43,7 @@ $('#record-btn').addEventListener('click', async () => {
 
 // warnRecording shows the notice the server sends a minute before a recording takes this viewer's tuner.
 function warnRecording(status) {
-  const mine = (status.tuners || []).find((t) => t.user === 'me');
-  if (status.soon && mine && status.soon.stream === mine.stream) {
+  if (status.soon && current && !tv.rec && status.soon.channel === current) {
     toast('soon', `"${status.soon.title}" starts recording in a minute and needs this tuner. This stream will stop.`, 'warning', ['Recordings', openRecordings]);
   }
 }
