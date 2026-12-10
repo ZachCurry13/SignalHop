@@ -17,11 +17,13 @@
     <input id="username" name="username" autocomplete="username" required autofocus>
     <label for="password">Password</label>
     <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <input type="hidden" name="next" id="next">
     <button type="submit">Sign in</button>
   </form>
   <script>
     const q = new URLSearchParams(location.search);
     for (const id of ['failed', 'locked']) if (q.has(id)) document.getElementById(id).hidden = false;
+    document.getElementById('next').value = q.get('next') || ''; // only "/tv" is honored
   </script>
 </body>
 </html>

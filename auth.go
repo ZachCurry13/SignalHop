@@ -54,7 +54,8 @@ func (a *auth) enabled() bool { return a.user != "" && a.pass != "" }
 // public paths work without signing in: health check, login page, its styles and the home-screen icon.
 func public(p string) bool {
 	return p == "/healthz" || p == "/login" || p == "/style.css" || p == "/manifest.webmanifest" ||
-		strings.HasPrefix(p, "/themes/") || strings.HasPrefix(p, "/icons/")
+		strings.HasPrefix(p, "/themes/") || strings.HasPrefix(p, "/icons/") ||
+		strings.HasPrefix(p, "/iptv/") || strings.HasPrefix(p, "/cast/") // other apps and cast TVs cannot sign in: these routes check their own secret
 }
 
 func (a *auth) wrap(next http.Handler) http.Handler {
@@ -74,8 +75,16 @@ func (a *auth) wrap(next http.Handler) http.Handler {
 			jsonError(w, http.StatusUnauthorized, "sign-in required")
 			return
 		}
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		http.Redirect(w, r, "/login"+nextTV(r.URL.Path), http.StatusSeeOther)
 	})
+}
+
+// nextTV keeps a TV on its own page through signing in; any other page goes to "/".
+func nextTV(p string) string {
+	if p == "/tv" {
+		return "?next=/tv"
+	}
+	return ""
 }
 
 func hashToken(tok string) string {
@@ -123,17 +132,17 @@ func (a *auth) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ip, _, _ := net.SplitHostPort(r.RemoteAddr) // proxy headers are not trusted
+	r.Body = http.MaxBytesReader(w, r.Body, 4096)
 	if a.locked(ip) {
-		http.Redirect(w, r, "/login?locked=1", http.StatusSeeOther)
+		http.Redirect(w, r, "/login?locked=1"+strings.Replace(nextTV(r.PostFormValue("next")), "?", "&", 1), http.StatusSeeOther)
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, 4096)
 	userOK := same(r.PostFormValue("username"), a.user)
 	passOK := same(r.PostFormValue("password"), a.pass)
 	if !userOK || !passOK {
 		a.fail(ip)
 		time.Sleep(time.Second) // slows password guessing
-		http.Redirect(w, r, "/login?failed=1", http.StatusSeeOther)
+		http.Redirect(w, r, "/login?failed=1"+strings.Replace(nextTV(r.PostFormValue("next")), "?", "&", 1), http.StatusSeeOther)
 		return
 	}
 	a.mu.Lock()
@@ -159,5 +168,5 @@ func (a *auth) login(w http.ResponseWriter, r *http.Request) {
 		Name: cookieName, Value: tok, Path: "/", MaxAge: int(loginTTL.Seconds()),
 		HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil,
 	})
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(w, r, "/"+strings.TrimPrefix(nextTV(r.PostFormValue("next")), "?next=/"), http.StatusSeeOther)
 }

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SignalHop TV</title>
+  <link rel="stylesheet" href="/themes/dark.css">
+  <link rel="stylesheet" href="/tv.css">
+</head>
+<body>
+  <!-- TV remote mode: a page for TV browsers, written for old ones (webOS 4 has Chrome 53). -->
+  <header class="tvbar" id="bar">
+    <span class="brand">SignalHop</span>
+    <button type="button" class="tvbtn" id="b-recordings">Recordings</button>
+    <button type="button" class="tvbtn" id="b-help">? Help</button>
+    <button type="button" class="tvbtn" id="b-exit">Exit TV mode</button>
+  </header>
+  <main class="tvmain">
+    <div class="pic">
+      <video id="video" autoplay playsinline></video>
+      <p class="osd" id="osd"></p>
+    </div>
+    <div class="side" id="side">
+      <div class="list" id="list"><p class="hint">Loading channels…</p></div>
+    </div>
+  </main>
+  <footer class="keys" id="keys">▲▼ move · OK watch · CH+ CH− channel · ▶❚❚ pause · Back full screen</footer>
+  <div class="sheet" id="help" hidden>
+    <h2>TV remote</h2>
+    <p><b>▲ ▼ ◀ ▶</b> move · <b>OK</b> watch or press</p>
+    <p><b>CH+ / CH−</b> next or previous channel · <b>0–9</b> type a channel number</p>
+    <p><b>▶ / ❚❚</b> pause and play · <b>Back</b> full screen, or back to the list</p>
+    <p>Guide search, Multiview, the antenna screen and settings are on the full page, on a phone or computer.</p>
+    <p class="hint">Press Back to close.</p>
+  </div>
+  <script src="/tv.js"></script>
+</body>
+</html>

@@ -11,6 +11,11 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="SignalHop">
+  <script>
+    // TV browsers (LG webOS) open TV remote mode, unless "Exit TV mode" was chosen here. Old-browser JavaScript only.
+    var tvPick = localStorage.getItem('signalhop.tv');
+    if (tvPick === '1' || (tvPick === null && /Web0S|webOS|SMART-TV|SmartTV|\bAFT[A-Z]|BRAVIA/.test(navigator.userAgent))) location.replace('/tv');
+  </script>
   <link rel="stylesheet" href="/themes/dark.css">
   <link rel="stylesheet" href="/themes/light.css" id="light-theme" media="(prefers-color-scheme: light)">
   <link rel="stylesheet" href="/style.css">
@@ -56,8 +61,10 @@
         <button type="button" class="chip" id="audio-btn" aria-haspopup="true" aria-expanded="false" hidden>Audio</button>
         <button type="button" class="chip" id="sleep-btn" title="Stop playback after a while">Sleep: off</button>
         <button type="button" class="chip" id="pip-btn" hidden>PiP</button>
+        <button type="button" class="chip" id="cast-btn" aria-haspopup="true" aria-expanded="false" hidden>Cast</button>
         <button type="button" class="chip" id="full-btn">Full screen</button>
         <div class="menu" id="audio-menu" role="menu" hidden></div>
+        <div class="menu cast-menu" id="cast-menu" role="menu" hidden></div>
       </div>
       <div class="toasts" id="toasts" aria-live="polite"></div>
       <div class="rewind" id="rewind" hidden>
@@ -104,6 +111,16 @@
     </label>
     <label class="check" id="hw-row" hidden><input type="checkbox" id="hw-on"> Hardware encoding (uses the GPU)</label>
     <p class="hint" id="hw-note"></p>
+    <div class="set-group" id="iptv">
+      <label class="check"><input type="checkbox" id="iptv-on"> Watch in other apps (VLC, Kodi, TiviMate…)</label>
+      <div id="iptv-links" hidden>
+        <p class="hint">Paste these into the app's “playlist” or “M3U” and “EPG” or “XMLTV” boxes.</p>
+        <div class="copy-row"><input readonly id="iptv-m3u" aria-label="Channel list link"><button type="button" class="icon-btn" data-copy="iptv-m3u">Copy</button></div>
+        <div class="copy-row"><input readonly id="iptv-xml" aria-label="Guide link"><button type="button" class="icon-btn" data-copy="iptv-xml">Copy</button></div>
+        <p class="hint">Anyone with these links can watch without signing in, so share them only inside your home. Other apps share tuners like the page does; the guide reaches about 2 days ahead.</p>
+        <button type="button" class="icon-btn" id="iptv-renew">Make new links</button>
+      </div>
+    </div>
     <p class="hint" id="about"></p>
     <p class="message" id="tuner-msg" role="status" hidden></p>
     <form method="dialog"><button class="icon-btn close">Close</button></form>
@@ -192,6 +209,7 @@
     <div class="help-list" id="help-list"></div>
     <p class="hint" id="help-none" hidden>Nothing matches. Try another word, or clear the search.</p>
     <button type="button" class="icon-btn" id="help-tour">🧭 Show the welcome tour again</button>
+    <button type="button" class="icon-btn" id="help-tv">📺 Use TV remote mode on this device</button>
   </dialog>
 
   <dialog id="recordings" class="dialog rec-dialog" aria-labelledby="rec-title">
@@ -261,6 +279,8 @@
   <script src="/recordings.js"></script>
   <script src="/search.js"></script>
   <script src="/multiview.js"></script>
+  <script src="/iptv.js"></script>
+  <script src="/cast.js"></script>
   <script src="/rules.js"></script>
   <script src="/dvrsettings.js"></script>
   <script src="/helptext.js"></script>

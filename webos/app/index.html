@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>SignalHop</title>
+  <style>
+    /* A copy of themes/dark.css's names: this page runs on the TV, before the server's themes can load. Keep in step with it. */
+    :root { --page: #0e1116; --card: #1d242d; --border: #2b3440; --text: #e6edf3; --text-muted: #8b97a5;
+      --main-button: #3b82f6; --main-button-text: #ffffff; --error: #f47067; --focus-ring: #79b8ff;
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--page); color: var(--text); font-family: var(--font); font-size: 28px; }
+    main { width: 60%; margin: 12% auto 0; }
+    h1 { font-size: 48px; margin: 0 0 20px; }
+    p { color: var(--text-muted); line-height: 1.5; }
+    input { width: 100%; box-sizing: border-box; font: inherit; padding: 14px 18px; margin: 14px 0; background: var(--card); color: var(--text); border: 3px solid var(--border); border-radius: 12px; }
+    input:focus, button:focus { outline: 4px solid var(--focus-ring); }
+    button { font: inherit; padding: 14px 32px; background: var(--main-button); color: var(--main-button-text); border: 0; border-radius: 12px; }
+    #msg { color: var(--error); }
+  </style>
+</head>
+<body>
+  <!-- LG launcher: remembers SignalHop's address and opens its TV page. Old-browser JavaScript only (webOS 4). -->
+  <main id="wait" hidden>
+    <h1>SignalHop</h1>
+    <p id="waitText"></p>
+  </main>
+  <main id="setup" hidden>
+    <h1>SignalHop</h1>
+    <p>Enter the address SignalHop has on your home network, as you type it in a browser.</p>
+    <input id="addr" placeholder="http://192.168.1.20:8080" autocomplete="off" spellcheck="false">
+    <button id="go">Open</button>
+    <p id="msg"></p>
+  </main>
+  <script>
+    var addr = document.getElementById('addr'), msg = document.getElementById('msg');
+    function clean(s) {
+      s = s.replace(/\s+/g, '').replace(/\/+$/, '');
+      if (s && !/^https?:\/\//i.test(s)) s = 'http://' + s;
+      return /^https?:\/\/[A-Za-z0-9.\-\[\]:]+$/.test(s) ? s : '';
+    }
+    var waiting = null;
+    function setup(text) {
+      clearTimeout(waiting);
+      waiting = null;
+      document.getElementById('wait').hidden = true;
+      document.getElementById('setup').hidden = false;
+      addr.value = localStorage.getItem('signalhop.addr') || '';
+      msg.textContent = text || '';
+      addr.focus();
+    }
+    // open checks the address answers before leaving, so a wrong one brings the form back instead of an error page.
+    function open(base) {
+      var x = new XMLHttpRequest(), done = false;
+      x.timeout = 6000;
+      x.onload = function () {
+        done = true;
+        if (x.status === 200 && x.responseText === 'ok') { localStorage.setItem('signalhop.addr', base); location.replace(base + '/tv'); }
+        else setup('Something answered at ' + base + ', but not SignalHop.');
+      };
+      x.onerror = x.ontimeout = function () { if (!done) setup('No answer from ' + base + '. Check the address and that SignalHop is running.'); };
+      x.open('GET', base + '/healthz');
+      x.send();
+    }
+    document.getElementById('go').addEventListener('click', function () {
+      var base = clean(addr.value);
+      if (!base) { msg.textContent = 'That does not look like an address, for example http://192.168.1.20:8080'; return; }
+      msg.textContent = 'Checking…';
+      open(base);
+    });
+    addr.addEventListener('keydown', function (e) { if (e.keyCode === 13) document.getElementById('go').click(); });
+    document.addEventListener('keydown', function (e) { // Down from the box reaches the button on a remote
+      if (waiting && e.keyCode === 13) { setup(); return; }
+      if (e.keyCode === 40) document.getElementById('go').focus();
+      if (e.keyCode === 38) addr.focus();
+    });
+    var saved = localStorage.getItem('signalhop.addr');
+    if (saved) { // a moment to change the address before opening it
+      document.getElementById('wait').hidden = false;
+      document.getElementById('waitText').textContent = 'Opening ' + saved + ' … Press OK to change the address.';
+      waiting = setTimeout(function () { waiting = null; open(saved); }, 3000);
+    } else setup();
+  </script>
+</body>
+</html>

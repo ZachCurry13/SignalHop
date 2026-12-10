@@ -56,3 +56,8 @@
 .mv-add { border: 2px dashed var(--border); color: var(--text-muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; font: inherit; }
 .mv-add b { font-size: 1.8rem; color: var(--text); }
 #mv-btn[aria-pressed="true"] { background: var(--main-button); color: var(--main-button-text); border-color: transparent; }
+#iptv { margin: 10px 0; display: flex; flex-direction: column; gap: 6px; }
+.copy-row { display: flex; gap: 6px; margin: 4px 0; }
+.copy-row input { flex: 1; min-width: 0; font-family: var(--font-numbers); font-size: .8rem; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; }
+.cast-menu { right: 8px; min-width: 220px; }
+.cast-menu .hint { margin: 6px 10px; max-width: 240px; }

@@ -143,7 +143,7 @@ async function pollTuners() {
   }
 }
 
-window.addEventListener('pagehide', () => stop(session)); // frees the tuner right away
+window.addEventListener('pagehide', () => { if (!castingNow) stop(session); }); // frees the tuner right away, unless a TV is casting it
 document.addEventListener('visibilitychange', pollTuners);
 
 setQuality(quality);

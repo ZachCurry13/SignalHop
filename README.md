@@ -34,7 +34,9 @@ home network or over a VPN.
 
 SignalHop is built for a trusted home network. Do not expose its port to the internet.
 For access away from home, connect through a VPN (such as WireGuard) or put it behind an
-HTTPS reverse proxy that has its own sign-in.
+HTTPS reverse proxy that has its own sign-in. Links for other apps (`/iptv/…`, off by
+default) and cast links (`/cast/…`) work without signing in, by a secret in the link, so
+a reverse proxy should not pass `/iptv/` to the internet.
 
 Optional built-in sign-in: set **both** `SIGNALHOP_USERNAME` and `SIGNALHOP_PASSWORD`.
 They are applied at every start. Without them SignalHop runs with no sign-in and says so in
@@ -183,6 +185,34 @@ the Tuner panel shows Plex's use. When every tuner is busy, the media server get
 - SignalHop's recordings come first: a recording may stop a Plex stream to get a tuner,
   as it does for SignalHop viewers.
 
+## TVs, other apps and casting
+
+- **TV remote mode (`/tv`):** a page for a TV's own web browser, moved around with the
+  remote's arrows and OK: a big channel list (favorites first, what's on now and next),
+  recordings, CH+/CH− and number keys, play/pause, and Back for full screen. It is
+  written for old TV browsers (LG webOS 4 and later), so it leaves out guide search,
+  Multiview, the antenna screen and settings, which stay on the full page. TV browsers
+  that say so (LG webOS, Fire TV, Sony) open it automatically; **Help → Use TV remote
+  mode** turns it on for any device, and **Exit TV mode** turns it off there. Whether a
+  TV's browser passes on CH+/CH− and play/pause depends on the TV.
+- **LG TV app:** each release has a `signalhop_<version>_all.ipk`. It puts SignalHop in
+  the TV's app bar; on first start it asks for SignalHop's address (as typed in a
+  browser) and then opens the TV page. Install it like any homebrew app: with the
+  Homebrew Channel on a rooted TV, or with LG's Developer Mode app and a tool such as
+  `ares-install`. To change the address, press OK while it says "Opening…" at start.
+- **Watch in other apps (off by default):** **Tuner → Watch in other apps** gives a
+  channel-list link (M3U) and a guide link (XMLTV) for apps such as VLC, Kodi,
+  TiviMate or Jellyfin's Live TV. Each link carries a secret key, because those apps
+  cannot sign in: anyone with the links can watch, so keep them inside your home.
+  **Make new links** replaces the key; switching it off stops the links. Streams share
+  tuners like the page does, and the guide reaches about two days ahead.
+- **Cast:** a **Cast** button appears while something plays, when the browser can cast:
+  **AirPlay** in Safari, **Chromecast** in Chrome. Chrome only offers Chromecast on
+  `https` pages (a reverse proxy), and Chromecast support is Google's script, loaded
+  from Google the first time Cast is opened. The TV gets a link to this one stream that
+  expires after 12 hours, not the sign-in. Changing the channel in the page stops what
+  the TV shows; closing the page while casting keeps it playing.
+
 ## Hardware encoding (optional)
 
 Software encoding is heavy: in testing, one High stream kept about one and a half desktop
@@ -226,8 +256,9 @@ All settings are optional.
 - `/recordings` (optional host folder, for example a media library's TV folder):
   recordings and their work files (see [Recording and rewind](#recording-and-rewind)).
 - `/config` (optional host folder): holds `settings.json` with the tuner picked in the
-  page, the hardware-encoding switch, hashes of current sign-ins, and the library-refresh
-  key and alert address (never sent back to the page). Without it,
+  page, the hardware-encoding switch, hashes of current sign-ins, the library-refresh
+  key and alert address (never sent back to the page), and the key in the links for
+  other apps. Without it,
   SignalHop finds the tuner again at every start, and these are forgotten on restart.
   A damaged `settings.json` is never overwritten; the log says so, and deleting the file
   fixes it.
@@ -299,6 +330,10 @@ panel on phones) and in the first lines of the log. Images built by hand show `d
 | `POST /api/dvr/settings` | `{format, cutAds, keepOriginal, padBefore, padAfter, lowSpaceGB, cleanLow, cleanWatched}` |
 | `GET /api/outside`, `POST /api/outside/library`, `POST /api/outside/alerts` | Library refresh and alert settings (`{kind, url, key}`; `{url, clear, failed, missed, lowSpace, saved}`); a blank key or address keeps the saved one |
 | `POST /api/outside/library/test`, `POST /api/outside/alerts/test` | Check the media server, send a test alert |
+| `GET /api/iptv`, `POST /api/iptv` | Links for other apps (`{on, renew}`) |
+| `GET /iptv/<key>/channels.m3u`, `/guide.xml`, `/watch/<channel>` | Channel list, guide and streams for other apps; no sign-in, the key is checked instead |
+| `POST /api/cast` | `{session}`: a 12-hour link to that stream for a TV, under `/cast/<token>/` (no sign-in) |
+| `GET /tv` | TV remote mode |
 
 SignalHop uses one tuner per channel and shares it: viewers, recordings and Plex streams of
 the same channel all read one connection to the tuner. So with a Duo, any number of people
@@ -317,6 +352,9 @@ git tag v1.2.3
 ```bash
 git push origin v1.2.3
 ```
+
+Attach the LG TV app to the GitHub release: `webos/build-ipk.sh 1.2.3 dist` builds
+`dist/signalhop_1.2.3_all.ipk` (needs only `tar`, `gzip` and `ar`).
 
 The workflow runs `go vet` and the tests first and publishes nothing if they fail. Pull
 requests run the same checks and image build without publishing.
