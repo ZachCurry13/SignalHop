@@ -12,6 +12,8 @@
   border-radius: 10px; padding: 6px 10px; display: flex; align-items: center; gap: 8px; opacity: .92;
 }
 .rewind[hidden] { display: none; }
+.cues { position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); max-width: 80%; text-align: center; background: var(--video-backdrop); color: var(--text); padding: 4px 12px; border-radius: 4px; font-size: 1.15rem; white-space: pre-line; pointer-events: none; }
+.cues[hidden] { display: none; }
 .stage:has(.rewind:not([hidden])) .toasts { bottom: 64px; }
 .rewind .track { position: relative; flex: 1; height: 10px; background: var(--meter-track); border-radius: 5px; cursor: pointer; min-width: 60px; }
 .rewind .buf { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; background: var(--card-hover); border-radius: 5px; }

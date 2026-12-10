@@ -4,7 +4,7 @@
 var KEY = { 37: 'left', 38: 'up', 39: 'right', 40: 'down', 13: 'ok', 461: 'back', 8: 'back', 27: 'back',
   33: 'chup', 427: 'chup', 34: 'chdown', 428: 'chdown',
   415: 'play', 19: 'pause', 179: 'toggle', 10252: 'toggle', 32: 'toggle', 413: 'stop', 412: 'rew', 417: 'ff', 416: 'rec',
-  457: 'info', 458: 'guide', 460: 'cc', 403: 'red', 404: 'green', 405: 'yellow', 406: 'blue',
+  457: 'info', 458: 'guide', 65: 'ask', 460: 'cc', 403: 'red', 404: 'green', 405: 'yellow', 406: 'blue',
   71: 'guide', 73: 'info', 76: 'list', 70: 'fav', 82: 'rec', 67: 'cc', 72: 'blue', 83: 'stop' };
 var digits = '', digitTimer = null;
 
@@ -28,6 +28,7 @@ function anywhere(k) {
   else if (k === 'list' || k === 'yellow') { closeGuide(); openSide('channels'); }
   else if (k === 'fav') { closeGuide(); toggleFav(); }
   else if (k === 'blue') $('help').hidden = false;
+  else if (k === 'ask') openAsk();
   else return false;
   return true;
 }
@@ -45,6 +46,7 @@ document.addEventListener('keydown', function (e) {
   var code = e.keyCode, k = KEY[code];
   $('keycode').textContent = code + (k ? ' (' + k + ')' : '');
   var d = code >= 48 && code <= 57 ? code - 48 : code >= 96 && code <= 105 ? code - 96 : -1;
+  if (!$('ask').hidden) return; // typing in the Ask box; its own keys handle OK and Back
   if (d >= 0 && $('menu').hidden) { typeDigit(String(d)); e.preventDefault(); return; }
   if ((code === 190 || code === 110 || code === 189 || code === 109) && digits) { typeDigit('.'); e.preventDefault(); return; }
   if (!k) return;

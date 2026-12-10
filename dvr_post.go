@@ -116,6 +116,7 @@ func (d *dvr) process(ctx context.Context, id string) error {
 	}))
 	log.Printf("recording %s: saved as %s", id, rel)
 	d.alertJob(id, alertSaved, "recording saved")
+	d.queueCaptions(id)
 	d.refreshLibrary()
 	d.cleanup(time.Now())
 	return nil

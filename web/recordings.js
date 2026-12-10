@@ -63,6 +63,7 @@ async function playRecording(rec, offset = 0) {
     tracks = [];
     renderControls();
     startRewind(res, rec, offset);
+    loadCues(rec);
     $('#playing-title').hidden = false;
     $('#playing-title').textContent = '▶ ' + rec.title + (rec.episodeNumber ? ' · ' + rec.episodeNumber : '');
     renderRecordButton();

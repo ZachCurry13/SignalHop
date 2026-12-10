@@ -234,6 +234,36 @@ the Tuner panel shows Plex's use. When every tuner is busy, the media server get
   expires after 12 hours, not the sign-in. Changing the channel in the page stops what
   the TV shows; closing the page while casting keeps it playing.
 
+## AI on your NAS (optional)
+
+Off until switched on in the **Tuner** panel, under **AI on this NAS**. Everything stays on the
+home network, and SignalHop never downloads a model.
+
+- **Smart guide** uses an [Ollama](https://ollama.com) server already running on the network.
+  - Switching it on looks for Ollama on this machine and on the host running the container,
+    on port 11434 and on 30068 (TrueNAS's Ollama app), or uses the address entered.
+  - It then tests each model Ollama already has (5.5 GB or smaller) on three fixed guide
+    questions and keeps the one that answers the most correctly, the fastest one among equals.
+    **Test models** runs the test again.
+  - In the **Guide**, a question of two or more words gets a **✨ Ask** button (or press
+    Enter): "movies tonight", "football this weekend", "christmas movies". The model only
+    turns the question into a search (words, kinds of show, days, times); SignalHop corrects
+    what small models often get wrong and searches the real guide, so it cannot make up shows.
+    The guide reaches about two days ahead.
+  - **✨ Tonight** above the guide: three picks from the favorite channels (or the first
+    channels), made once an hour. The model only picks; the label (movie, sports, new
+    episode) comes from the guide.
+- **AI captions** use a speech-to-text server on the network, for example whisper.cpp's
+  `whisper-server` or another Whisper server with an OpenAI-style API.
+  - Recordings already keep the broadcast's own captions as `<name>.en.srt`. A recording
+    saved without any (the broadcast sent none, or ad cutting left them out) has its sound sent
+    to the Whisper server, and the captions are saved in that same file, where Plex, Jellyfin and
+    Emby find them.
+  - **CC** shows a recording's captions over the picture, on the page and on the TV.
+- Both share the GPU, so SignalHop sends one AI job at a time.
+- The TV page has the same: **✨ Ask** among the list's buttons (the TV's on-screen keyboard
+  opens), tonight's picks above the guide grid, and **CC** for a recording's captions.
+
 ## Hardware encoding (optional)
 
 Software encoding is heavy: in testing, one High stream kept about one and a half desktop
@@ -339,6 +369,12 @@ panel on phones) and in the first lines of the log. Images built by hand show `d
 | `POST /api/tuner` | `{host}`: switch to the tuner at that address (refused when `HDHR_IP` is set) |
 | `GET /api/guide` | Shows of the next three hours per channel (at least now and next) |
 | `GET /api/guide/ahead` | Shows of about the next two days per channel, for the TV guide grid |
+| `GET`/`POST /api/ai` | AI settings: `{guide, ollama, captions, whisper}`; turning the smart guide on finds Ollama and tests its models |
+| `POST /api/ai/pick` | Test Ollama's models again and keep the best |
+| `GET /api/ai/ask?q=` | A question in plain words: the search made of it, and the shows found |
+| `GET /api/ai/tonight?ch=` | Three picks for tonight from those channels (comma-separated) |
+| `POST /api/ai/whisper/test` | Send a second of silence to the Whisper server |
+| `POST /api/dvr/jobs/<id>/captions`, `GET …/cues` | Make AI captions for a recording; a recording's captions as timed lines |
 | `GET /tv-setup.sh` | The LG TV setup script, for this version (no sign-in: a TV's shell cannot sign in) |
 | `POST /api/tuner/stop` | `{stream}`: stop SignalHop's use of a tuner (everyone sharing it), by the tag `/api/status` gives |
 | `POST /api/tuner/free` | `{tuner}` (such as `tuner1`): make the tuner drop what another device is watching, through the tuner's control port (TCP 65001) |

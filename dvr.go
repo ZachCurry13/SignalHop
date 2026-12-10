@@ -29,9 +29,11 @@ type dvr struct {
 	mu     sync.Mutex
 	active map[string]*recording // job ID -> running recording
 	soon   *soonNotice
-	av1HW  bool     // the GPU can encode AV1
-	out    *outside // library refresh and alerts; nil in tests
-	lowAt  int64    // when the last low-space alert went out
+	av1HW  bool        // the GPU can encode AV1
+	out    *outside    // library refresh and alerts; nil in tests
+	ai     *ai         // AI captions (captions.go); nil when off or in tests
+	capQ   chan string // recordings waiting for AI captions
+	lowAt  int64       // when the last low-space alert went out
 }
 
 // soonNotice warns the viewer whose stream a recording is about to take over.

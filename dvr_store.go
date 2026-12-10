@@ -50,7 +50,8 @@ type job struct {
 	Ads      [][2]float64 `json:"ads,omitempty"`
 	Position float64      `json:"position,omitempty"` // where playback stopped
 	Conflict bool         `json:"conflict,omitempty"`
-	Watched  int64        `json:"watched,omitempty"` // when playback first reached the end
+	Watched  int64        `json:"watched,omitempty"`  // when playback first reached the end
+	Captions string       `json:"captions,omitempty"` // AI captions (captions.go): waiting, making, made or failed
 }
 
 // rule records a series by its guide ID, or a channel at set times.

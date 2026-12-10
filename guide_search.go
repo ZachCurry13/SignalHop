@@ -24,11 +24,18 @@ type found struct {
 // searchGuide finds shows in the next two days whose title or episode title contains q.
 func searchGuide(all map[string][]program, q string, now time.Time) []found {
 	q = strings.ToLower(strings.TrimSpace(q))
+	return groupShows(all, now, func(_ string, p program) bool {
+		return strings.Contains(strings.ToLower(p.Title), q) || strings.Contains(strings.ToLower(p.EpisodeTitle), q)
+	})
+}
+
+// groupShows collects the airings that match, grouped by show, soonest first.
+func groupShows(all map[string][]program, now time.Time, match func(ch string, p program) bool) []found {
 	byKey := map[string]*found{}
 	var order []*found
 	for ch, progs := range all {
 		for _, p := range progs {
-			if p.End <= now.Unix() || !(strings.Contains(strings.ToLower(p.Title), q) || strings.Contains(strings.ToLower(p.EpisodeTitle), q)) {
+			if p.End <= now.Unix() || !match(ch, p) {
 				continue
 			}
 			key := p.SeriesID

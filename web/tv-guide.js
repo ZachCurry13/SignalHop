@@ -20,6 +20,7 @@ function openGuide() {
   grid.t = now;
   $('grid').hidden = false;
   grid.top = Math.max(0, grid.row - 2);
+  showTonight();
   refreshGrid();
   if (Date.now() - grid.loadedAt > 30 * 60000) {
     $('g-detail').textContent = 'Loading two days of guide…';

@@ -5,7 +5,7 @@
 var $ = function (id) { return document.getElementById(id); };
 var video = $('video');
 var channels = [], guide = {}, dvr = { jobs: [] }, session = null, current = null, hls = null;
-var live = { playlist: '', keep: 0, delay: 0, pausedAt: 0, rec: false };
+var live = { playlist: '', keep: 0, delay: 0, pausedAt: 0, rec: false, offset: 0, since: 0, shift: 0 };
 var toastTimer = null, bannerTimer = null;
 
 function api(path, body) {
@@ -70,14 +70,15 @@ function loadHls(done) {
   s.onerror = function () { toast('Could not load the video player.', true); };
   document.head.appendChild(s);
 }
-function start(body, label, rec) {
+function start(body, label, rec) { // rec: the recording played, or false for live TV
   toast('Tuning ' + label + '…', true);
   body.session = session;
   body.quality = 'high';
   body.audio = 0;
   return api('/api/play', body).then(function (res) {
     session = res.session;
-    live = { playlist: res.playlist, keep: res.rewind || 0, delay: 0, pausedAt: 0, rec: rec };
+    live = { playlist: res.playlist, keep: res.rewind || 0, delay: 0, pausedAt: 0, rec: rec, offset: body.offset || 0, since: Date.now(), shift: 0 };
+    loadCues(rec);
     attach(res.playlist);
     toast('');
   }).catch(function (e) { toast(e.message, true); });
@@ -89,12 +90,12 @@ function play(num) {
   localStorage.setItem('signalhop.last', num);
   refreshList();
   banner(true);
-  start({ channel: num }, num + (c ? ' ' + c.GuideName : ''), false);
+  start({ channel: num }, num + (c ? ' ' + c.GuideName : ''), null);
 }
 function playRecording(j) {
   current = null;
   banner(false);
-  start({ recording: j.id, offset: j.position > 30 ? j.position - 5 : 0 }, '▶ ' + j.title, true);
+  start({ recording: j.id, offset: j.position > 30 ? j.position - 5 : 0 }, '▶ ' + j.title, j);
 }
 function step(dir) { // CH+ goes up in channel number, CH− down
   var list = shown().map(function (c) { return c.GuideNumber; }).sort(function (a, b) { return parseFloat(a) - parseFloat(b) || a.localeCompare(b); });
@@ -112,12 +113,13 @@ function togglePause(want) {
   if (!live.playlist || (want === 'play' && !video.paused) || (want === 'pause' && video.paused)) return;
   if (!video.paused) { video.pause(); live.pausedAt = Date.now(); toast('❚❚ Paused', true); return; }
   toast('▶');
+  live.shift -= (Date.now() - live.pausedAt) / 1000; // the recording did not move while paused
   if (!live.rec && live.pausedAt) relive(live.delay + (Date.now() - live.pausedAt) / 1000); else video.play();
   live.pausedAt = 0;
 }
 function skip(sec) {
   if (!live.playlist) return;
-  if (live.rec) { video.currentTime = Math.max(0, video.currentTime + sec); return; }
+  if (live.rec) { video.currentTime = Math.max(0, video.currentTime + sec); live.shift += sec; return; }
   if (!live.keep) { toast('Rewind needs a recordings folder on SignalHop.'); return; }
   relive(live.delay - sec);
   toast(live.delay ? Math.round(live.delay) + ' s behind live' : 'Live');
@@ -132,6 +134,7 @@ function record(num, startAt, label) {
   }).catch(function (e) { toast(e.message); });
 }
 function captions() {
+  if (live.rec && cues.length) { cuesOn = !cuesOn; toast('Captions ' + (cuesOn ? 'on' : 'off')); return; }
   var t = video.textTracks && video.textTracks[0];
   if (!t) { toast('No captions from this TV\'s player.'); return; }
   t.mode = t.mode === 'showing' ? 'hidden' : 'showing';

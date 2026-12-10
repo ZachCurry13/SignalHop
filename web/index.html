@@ -52,6 +52,7 @@
         <p class="message" id="message" role="alert" hidden></p>
       </div>
       <div class="jump" id="jump" aria-live="polite" hidden></div>
+      <div class="cues" id="cues" hidden></div>
       <div class="controls" id="controls">
         <span class="chip playing-title" id="playing-title" hidden></span>
         <button type="button" class="chip rec" id="record-btn" aria-pressed="false" hidden><span class="rec-dot"></span><span>Record</span></button>
@@ -111,6 +112,15 @@
     </label>
     <label class="check" id="hw-row" hidden><input type="checkbox" id="hw-on"> Hardware encoding (uses the GPU)</label>
     <p class="hint" id="hw-note"></p>
+    <div class="set-group" id="ai-set">
+      <b>AI on this NAS</b>
+      <label class="check"><input type="checkbox" id="ai-guide"> Smart guide: ask the Guide in plain words (Ollama)</label>
+      <div class="copy-row"><input id="ai-ollama" placeholder="Found by itself, or http://nas:11434" aria-label="Ollama address" maxlength="300"><button type="button" class="icon-btn" id="ai-pick">Test models</button></div>
+      <p class="hint" id="ai-note"></p>
+      <label class="check"><input type="checkbox" id="ai-captions"> AI captions for recordings saved without any (Whisper server)</label>
+      <div class="copy-row"><input id="ai-whisper" placeholder="http://nas:8080" aria-label="Whisper server address" maxlength="300"><button type="button" class="icon-btn" id="ai-wtest">Test</button></div>
+      <p class="hint">Everything stays on your network; no model is ever downloaded. Both share the GPU, so SignalHop sends one AI job at a time.</p>
+    </div>
     <div class="set-group" id="iptv">
       <label class="check"><input type="checkbox" id="iptv-on"> Watch in other apps (VLC, Kodi, TiviMate…)</label>
       <div id="iptv-links" hidden>
@@ -184,6 +194,8 @@
   <dialog id="guide" class="dialog guide-dialog" aria-labelledby="guide-title">
     <div class="ant-head"><h2 id="guide-title">Guide</h2><button type="button" class="icon-btn" id="guide-done">Close</button></div>
     <input type="search" class="guide-search" id="guide-search" placeholder="Find a show in the next two days" aria-label="Find a show in the next two days" autocomplete="off">
+    <button type="button" class="icon-btn" id="ask-btn" hidden></button>
+    <p class="hint" id="ai-tonight" hidden></p>
     <p class="hint" id="search-note" hidden></p>
     <div class="found-list" id="search-results" hidden></div>
     <div class="guide-grid" id="guide-grid"></div>
@@ -281,6 +293,8 @@
   <script src="/multiview.js"></script>
   <script src="/iptv.js"></script>
   <script src="/cast.js"></script>
+  <script src="/ai.js"></script>
+  <script src="/cues.js"></script>
   <script src="/rules.js"></script>
   <script src="/dvrsettings.js"></script>
   <script src="/helptext.js"></script>

@@ -78,6 +78,12 @@ func main() {
 	registerAPI(mux, dev, streams, enc, rec)
 	registerDVR(mux, rec)
 	registerOutside(mux, out)
+	brain := newAI(st, g)
+	registerAI(mux, brain, rec)
+	if rec != nil {
+		rec.capQ = make(chan string, 200)
+		go rec.captionWorker(ctx)
+	}
 	registerIPTV(mux, st, dev, g, streams.hub)
 	registerUsage(mux, streams)
 	registerFree(mux, streams, rec)
