@@ -20,7 +20,7 @@
 </head>
 <body>
   <header class="bar">
-    <span class="brand">SignalHop</span>
+    <span class="brand">SignalHop <span class="version" id="version"></span></span>
     <button type="button" class="sig" id="sig" hidden title="Signal for this channel. Opens the Antenna screen.">
       <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="sig-text"></span>
     </button>
@@ -103,6 +103,7 @@
     </label>
     <label class="check" id="hw-row" hidden><input type="checkbox" id="hw-on"> Hardware encoding (uses the GPU)</label>
     <p class="hint" id="hw-note"></p>
+    <p class="hint" id="about"></p>
     <p class="message" id="tuner-msg" role="status" hidden></p>
     <form method="dialog"><button class="icon-btn close">Close</button></form>
   </dialog>
