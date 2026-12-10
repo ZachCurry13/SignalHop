@@ -75,7 +75,7 @@ func TestGuideNowAndNext(t *testing.T) {
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
 
 func TestLoginLockoutAndPersistence(t *testing.T) {
-	dir := t.TempDir()
+	dir := ramDir(t)
 	a := newAuth("viewer", "secret", os.DirFS("web"), openStore(dir))
 	h := a.wrap(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("in")) }))
 	post := func(pass string) *httptest.ResponseRecorder {

@@ -57,10 +57,10 @@ func TestNoTunerYet(t *testing.T) {
 }
 
 func TestChooseSavesSetting(t *testing.T) {
-	dir := t.TempDir()
+	dir := ramDir(t)
 	st := openStore(dir)
 	dev := &device{client: &http.Client{Timeout: time.Second}}
-	c := &tunerControl{dev: dev, streams: newManager(t.TempDir(), dev, time.Minute), store: st}
+	c := &tunerControl{dev: dev, streams: newManager(ramDir(t), dev, time.Minute), store: st}
 	host := fakeTunerServer(t, `[]`)
 	if _, err := c.choose(host); err != nil {
 		t.Fatal(err)
@@ -75,7 +75,7 @@ func TestChooseSavesSetting(t *testing.T) {
 }
 
 func TestDamagedSettingsNotOverwritten(t *testing.T) {
-	dir := t.TempDir()
+	dir := ramDir(t)
 	path := filepath.Join(dir, "settings.json")
 	os.WriteFile(path, []byte("{broken"), 0o600)
 	st := openStore(dir)

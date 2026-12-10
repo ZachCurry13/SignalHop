@@ -1,13 +1,13 @@
 # SignalHop
 
 A small, single-container web player for live over-the-air TV from an HDHomeRun
-tuner (built for the two-tuner Duo). Open it in any desktop or phone browser on
-your home network or over your VPN.
+tuner (built for the two-tuner Duo). It opens in any desktop or phone browser on the
+home network or over a VPN.
 
 - Finds the HDHomeRun by itself: no address to look up (see **Finding the tuner**).
 - **Antenna screen** for aiming the antenna: live signal readings with peak marks and an
   optional tone, and a check of every station that compares each antenna position.
-- Signal pill for the channel you are watching, and how many tuners are in use.
+- Signal pill for the channel being watched, and how many tuners are in use.
 - Favorites, hidden channels, what's on now and next, and the last channel reopens.
 - Captions (CC) and a choice of audio track (for example Spanish or described video).
 - Keyboard and swipe channel changes, full screen, and an icon for the phone home screen.
@@ -51,7 +51,7 @@ first one found is used, and the others are offered in the **Tuner** panel.
   strong signal can still be poor. Aim for quality above 80% and errors (symbol quality) at
   100%. The white mark keeps the best reading; **Tone** beeps higher as quality improves.
   **Check all stations** tunes one channel per station (about 3 to 5 seconds each) and shows
-  how each changed since the last check, so you can try a spot, check, move, and check again.
+  how each changed since the last check: try a spot, check, move, and check again.
   It uses one tuner and does not play video. Tapping the signal pill opens the same screen.
 - **Channels:** tap the star to make a favorite. Right-click a channel (or press and hold on
   a phone) to hide it; **Show hidden channels** in the Tuner panel brings them back.
@@ -69,11 +69,10 @@ first one found is used, and the others are offered in the **Tuner** panel.
 ## Hardware encoding (optional)
 
 Software encoding is heavy: in testing, one High stream kept about one and a half desktop
-CPU cores busy (a NAS CPU may need more). With an Intel or
-AMD GPU passed to the app, SignalHop can encode on the GPU instead. At start it looks for
+CPU cores busy (a NAS CPU may need more). With an Intel or AMD GPU passed to the app, SignalHop can encode on the GPU instead. At start it looks for
 `/dev/dri/renderD128` and runs a one-second test encode. Only if that works does a switch
-appear in the Tuner panel; it is **off** until you turn it on. If a stream fails on the GPU,
-that stream starts again in software, so a bad driver never leaves you without TV.
+appear in the Tuner panel; it is **off** until switched on. If a stream fails on the GPU,
+that stream starts again in software, so a bad driver never stops playback.
 
 To pass the GPU in Docker Compose, add the device and the group that owns it (find its
 number with `ls -ln /dev/dri` on the host):
@@ -104,8 +103,9 @@ All settings are optional.
 - `/tmp/hls` (RAM, `tmpfs`): live video chunks. Nothing in it is worth keeping.
 - `/config` (optional host folder): holds `settings.json` with the tuner picked in the
   page, the hardware-encoding switch, and hashes of current sign-ins. Without it,
-  SignalHop finds the tuner again at every start, and these are forgotten on restart. A damaged `settings.json` is never overwritten; the
-  log says so, and deleting the file fixes it.
+  SignalHop finds the tuner again at every start, and these are forgotten on restart.
+  A damaged `settings.json` is never overwritten; the log says so, and deleting the file
+  fixes it.
 
 ## Run with Docker Compose
 
@@ -137,7 +137,7 @@ version (such as `1.2.3`) rather than `latest`; TrueNAS may not re-pull a `lates
 
 ## Network checklist
 
-1. **Fixed address for the tuner (recommended):** give it a DHCP reservation in your router,
+1. **Fixed address for the tuner (recommended):** give it a DHCP reservation in the router,
    so a tuner picked in the page keeps working. If its address changes, SignalHop finds it
    again by its device ID.
 2. **Firewall between VLANs:** if the tuner and the Docker host are on different VLANs,
@@ -188,11 +188,11 @@ go test ./...
 ```
 
 ```bash
-HLS_DIR=./hls-tmp CONFIG_DIR=./config-tmp go run .
+mkdir -p config-tmp && HLS_DIR=./hls-tmp CONFIG_DIR=./config-tmp go run .
 ```
 
 The page loads `web/vendor/hls.min.js`; the Docker build downloads it (checksum-pinned).
-For local runs, place the same file there yourself. Without it, only Safari can play.
+For local runs, place the same file there by hand. Without it, only Safari can play.
 Colors and fonts live in `web/themes/` (see the README there).
 
 ## License

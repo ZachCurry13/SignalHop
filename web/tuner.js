@@ -85,7 +85,7 @@ async function loadEncoder() {
     const e = await api('/api/encoder');
     $('#hw-row').hidden = !e.available;
     $('#hw-on').checked = e.on;
-    $('#hw-note').textContent = 'Hardware encoding: ' + e.note + (e.available ? ' Applies to the next channel you start.' : '');
+    $('#hw-note').textContent = 'Hardware encoding: ' + e.note + (e.available ? ' Applies to the next channel started.' : '');
   } catch { /* older server */ }
 }
 

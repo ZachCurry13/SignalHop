@@ -12,6 +12,21 @@ import (
 	"time"
 )
 
+// ramDir gives a test its own folder in memory (/dev/shm), so tests never write to a real disk.
+// shortcut: falls back to the OS temp folder where /dev/shm is missing (non-Linux); fine for development.
+func ramDir(t *testing.T) string {
+	t.Helper()
+	if fi, err := os.Stat("/dev/shm"); err != nil || !fi.IsDir() {
+		return t.TempDir()
+	}
+	d, err := os.MkdirTemp("/dev/shm", "signalhop-test-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(d) })
+	return d
+}
+
 // newDevice makes a device already pointed at host.
 func newDevice(host string) *device {
 	d := &device{client: &http.Client{Timeout: 5 * time.Second}}
@@ -86,7 +101,7 @@ func fakeFFmpeg(ctx context.Context, _ string, _ encodeOpts, dir string) *exec.C
 }
 
 func TestSessionLifecycle(t *testing.T) {
-	m := newManager(t.TempDir(), newDevice("127.0.0.1"), 300*time.Millisecond)
+	m := newManager(ramDir(t), newDevice("127.0.0.1"), 300*time.Millisecond)
 	m.command = fakeFFmpeg
 	s, err := m.start("5.1", encodeOpts{Quality: "high"})
 	if err != nil {
@@ -114,7 +129,7 @@ func TestSessionLifecycle(t *testing.T) {
 }
 
 func TestFailedTuneReportsError(t *testing.T) {
-	m := newManager(t.TempDir(), newDevice("127.0.0.1"), time.Minute)
+	m := newManager(ramDir(t), newDevice("127.0.0.1"), time.Minute)
 	m.command = func(ctx context.Context, _ string, _ encodeOpts, _ string) *exec.Cmd {
 		return exec.CommandContext(ctx, "false")
 	}
@@ -128,9 +143,9 @@ func TestFailedTuneReportsError(t *testing.T) {
 }
 
 func TestHLSPathsAreChecked(t *testing.T) {
-	m := newManager(t.TempDir(), newDevice("127.0.0.1"), time.Minute)
+	m := newManager(ramDir(t), newDevice("127.0.0.1"), time.Minute)
 	mux := http.NewServeMux()
-	registerAPI(mux, m.dev, m, &encoder{store: openStore(t.TempDir())})
+	registerAPI(mux, m.dev, m, &encoder{store: openStore(ramDir(t))})
 	for _, p := range []string{"/hls/0123456789abcdef0123456789abcdef/index.m3u8", "/hls/xyz/index.m3u8", "/hls/0123456789abcdef0123456789abcdef/..%2f..%2fetc"} {
 		rec := httptest.NewRecorder()
 		mux.ServeHTTP(rec, httptest.NewRequest("GET", p, nil))
@@ -142,7 +157,7 @@ func TestHLSPathsAreChecked(t *testing.T) {
 
 func TestAuthGate(t *testing.T) {
 	ok := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("in")) })
-	a := newAuth("viewer", "secret", os.DirFS("web"), openStore(t.TempDir()))
+	a := newAuth("viewer", "secret", os.DirFS("web"), openStore(ramDir(t)))
 	h := a.wrap(ok)
 	get := func(path string, c *http.Cookie) *httptest.ResponseRecorder {
 		r := httptest.NewRequest("GET", path, nil)
