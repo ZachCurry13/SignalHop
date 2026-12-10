@@ -136,6 +136,9 @@ folder of a media library there puts finished recordings straight into that libr
   date get `Show/Season 2026/Show - 2026-12-10 - Episode.mkv`; movies get
   `Movies/Title (Year)/Title (Year).mkv`. Captions are saved beside the video as
   `.en.srt`. Names come from the guide; media servers then match them to their own data.
+  When the folder already holds the show under a tagged name such as `Show {tmdb-1234}` or
+  `Show [tvdb-5678]`, recordings go into that folder, so an existing library keeps its match.
+  Cleanup only ever deletes SignalHop's own recordings.
 - **Format:** **AV1** (default) converts each finished recording at low priority with
   SVT-AV1 on the processor (or the GPU, when it passes a test encode), usually to a
   fraction of the broadcast's size. **Original** keeps the broadcast as is, only moved into

@@ -87,7 +87,7 @@ func (d *dvr) process(ctx context.Context, id string) error {
 	if err != nil || got < want*0.9 {
 		return fmt.Errorf("the converted file is too short (%.0f of %.0f s); conversion failed", got, want)
 	}
-	rel := freeName(d.dir, libraryPath(&j))
+	rel := freeName(d.dir, existingShow(d.dir, libraryPath(&j)))
 	final := filepath.Join(d.dir, rel)
 	if err := os.MkdirAll(filepath.Dir(final), 0o777); err != nil { // the umask decides; media servers must read these
 		return err

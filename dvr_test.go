@@ -40,6 +40,24 @@ func TestLibraryNames(t *testing.T) {
 	}
 }
 
+func TestExistingShow(t *testing.T) {
+	root := ramDir(t)
+	for _, d := range []string{"Arthur {tmdb-2153}", "Firefly [tvdb=78874]", "Nature"} {
+		os.Mkdir(filepath.Join(root, d), 0o755)
+	}
+	for in, want := range map[string]string{
+		"Arthur/Season 25/Arthur - S25E01.mkv":   "Arthur {tmdb-2153}/Season 25/Arthur - S25E01.mkv",
+		"firefly/Season 01/Firefly - S01E01.mkv": "Firefly [tvdb=78874]/Season 01/Firefly - S01E01.mkv",
+		"Nature/Season 43/Nature - S43E05.mkv":   "Nature/Season 43/Nature - S43E05.mkv",
+		"Movies/Up (2009)/Up (2009).mkv":         "Movies/Up (2009)/Up (2009).mkv",
+		"Arthurs/Season 01/x.mkv":                "Arthurs/Season 01/x.mkv",
+	} {
+		if got := existingShow(root, filepath.FromSlash(in)); got != filepath.FromSlash(want) {
+			t.Errorf("%s: got %s, want %s", in, got, want)
+		}
+	}
+}
+
 func TestAdBlocks(t *testing.T) {
 	// Show until 600 s; a break of 4 ads (30 s each) with a double mark; show; a lone fade at 1500.
 	marks := []float64{600, 630, 631, 660, 690, 720, 1500}

@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -13,7 +14,27 @@ var (
 	badNameChars = regexp.MustCompile(`[/\\:*?"<>|]+`)
 	spaces       = regexp.MustCompile(`\s+`)
 	episodeRe    = regexp.MustCompile(`^S(\d{1,3})E(\d{1,4})$`)
+	idTag        = regexp.MustCompile(`(?i)\s*[{\[](tmdb|tvdb|imdb)[-=][^}\]]*[}\]]$`)
 )
+
+// existingShow puts a recording in the library's own folder for the show, such as
+// "Arthur {tmdb-2153}", when there is one, so the media server keeps its match.
+func existingShow(root, rel string) string {
+	show, rest, ok := strings.Cut(rel, string(filepath.Separator))
+	if !ok || show == "Movies" {
+		return rel
+	}
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		return rel
+	}
+	for _, e := range entries {
+		if e.IsDir() && idTag.MatchString(e.Name()) && strings.EqualFold(idTag.ReplaceAllString(e.Name(), ""), show) {
+			return filepath.Join(e.Name(), rest)
+		}
+	}
+	return rel
+}
 
 // cleanName makes guide or user text safe as one file or folder name.
 // Guide titles come from an outside service, so this runs on every name used on disk.
