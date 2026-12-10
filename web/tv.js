@@ -126,12 +126,17 @@ function skip(sec) {
 }
 function toLive() { if (live.playlist && !live.rec) { relive(0); toast('Live'); } }
 
+// tell shows a message that stays until OK or Back, for what must not be missed.
+function tell(title) { choose(title, [{ label: 'OK', fn: function () {} }]); }
+var RECORDING_OFF = 'Recording is off on this SignalHop: it has no recordings folder it can write to. Add one in its app settings on the NAS (Help explains).';
 function record(num, startAt, label) {
+  if (dvr.enabled === false) { tell(RECORDING_OFF); return; }
   api('/api/dvr/record', { channel: num, start: startAt }).then(function (d) {
     dvr = d;
-    toast('● ' + label + ' will be recorded.');
     refreshGrid();
-  }).catch(function (e) { toast(e.message); });
+    var when = startAt ? new Date(startAt * 1000).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : 'now';
+    tell('● Recording set: ' + label + ', ' + when + ' on ' + num + '. A red dot marks it in the guide.');
+  }).catch(function (e) { tell('Not recorded: ' + e.message); });
 }
 function captions() {
   if (live.rec && cues.length) { cuesOn = !cuesOn; toast('Captions ' + (cuesOn ? 'on' : 'off')); return; }

@@ -34,6 +34,7 @@ html, body { margin: 0; height: 100%; background: var(--video-backdrop); color: 
 .row .shows { flex: 1; position: relative; overflow: hidden; }
 .cell { position: absolute; top: 0; bottom: 0; box-sizing: border-box; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 40px; }
 .cell.now { border-color: var(--main-button); }
+.cell.rec { border: 2px solid var(--recording); }
 .cell.rec:before { content: "● "; color: var(--recording); }
 .cell.focus { outline-offset: -2px; }
 .detail { position: absolute; left: 24px; right: 24px; bottom: 16px; height: 78px; background: var(--panel); border-radius: 10px; padding: 10px 16px; box-sizing: border-box; overflow: hidden; }

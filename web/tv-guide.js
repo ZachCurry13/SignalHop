@@ -98,7 +98,11 @@ function gridKey(k) {
   if (k === 'ok' && c) {
     if (!p || p.start <= now) { play(c.GuideNumber); closeGuide(); return; }
     var items = [{ label: '● Record this show', fn: function () { record(c.GuideNumber, p.start, p.title); } }];
-    if (p.seriesId) items.push({ label: '● Record new episodes of the series', fn: function () { api('/api/dvr/rules', { kind: 'series', seriesId: p.seriesId, newOnly: true }).then(function (d) { dvr = d; toast('New episodes of ' + p.title + ' will be recorded.'); refreshGrid(); }).catch(function (e) { toast(e.message); }); } });
+    if (p.seriesId) items.push({ label: '● Record new episodes of the series', fn: function () {
+      if (dvr.enabled === false) { tell(RECORDING_OFF); return; }
+      api('/api/dvr/rules', { kind: 'series', seriesId: p.seriesId, newOnly: true }).then(function (d) { dvr = d; refreshGrid(); tell('● New episodes of ' + p.title + ' will be recorded. Red dots mark them in the guide.'); })
+        .catch(function (e) { tell('Not recorded: ' + e.message); });
+    } });
     items.push({ label: 'Cancel', fn: function () {} });
     choose(p.title + ' · ' + clock(p.start), items);
     return;
