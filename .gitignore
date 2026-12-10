@@ -1,0 +1,7 @@
+# Downloaded at build time (checksum-pinned in the Dockerfile)
+web/vendor/
+# Local planning notes, not part of the app
+signalhop_custom_hdhomerun_duo_web_player_blueprint.md
+# Local test output
+hls-tmp/
+signalhop

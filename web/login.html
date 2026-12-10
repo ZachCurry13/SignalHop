@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sign in · SignalHop</title>
+  <link rel="stylesheet" href="/themes/dark.css">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <form class="login" method="post" action="/login">
+    <h1>SignalHop</h1>
+    <p class="message" id="failed" hidden>Wrong username or password.</p>
+    <label for="username">Username</label>
+    <input id="username" name="username" autocomplete="username" required autofocus>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button type="submit">Sign in</button>
+  </form>
+  <script>
+    if (new URLSearchParams(location.search).has('failed')) document.getElementById('failed').hidden = false;
+  </script>
+</body>
+</html>

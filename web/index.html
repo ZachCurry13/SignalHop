@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SignalHop</title>
+  <link rel="stylesheet" href="/themes/dark.css">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="bar">
+    <span class="brand">SignalHop</span>
+    <span class="badge unknown" id="tuners" role="status" aria-live="polite">Tuners: …</span>
+    <div class="toggle" role="group" aria-label="Quality">
+      <button type="button" data-quality="high" aria-pressed="true">High</button>
+      <button type="button" data-quality="mobile" aria-pressed="false">Mobile</button>
+    </div>
+    <button type="button" class="icon-btn" id="refresh" title="Reload the channel list from the tuner">Refresh channels</button>
+  </header>
+
+  <main class="layout">
+    <section class="stage">
+      <video id="video" controls playsinline></video>
+      <div class="overlay" id="overlay">
+        <div class="spinner" id="spinner" hidden></div>
+        <p class="hint" id="hint">Pick a channel to start watching.</p>
+        <p class="message" id="message" role="alert" hidden></p>
+      </div>
+    </section>
+    <nav class="channels" id="channels" aria-label="Channels">
+      <p class="empty">Loading channels…</p>
+    </nav>
+  </main>
+
+  <script src="/vendor/hls.min.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

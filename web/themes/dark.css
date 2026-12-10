@@ -1,0 +1,34 @@
+/* Dark theme. Every color and font the pages use is named here by its job.
+   See README.md in this folder for what each name colors. */
+:root {
+  color-scheme: dark;
+
+  --page: #0e1116;
+  --panel: #161b22;
+  --card: #1d242d;
+  --card-hover: #26303b;
+  --card-selected: #1f3a5c;
+  --border: #2b3440;
+
+  --text: #e6edf3;
+  --text-muted: #8b97a5;
+
+  --main-button: #3b82f6;
+  --main-button-text: #ffffff;
+  --toggle-off-text: #8b97a5;
+
+  --badge-ok: #1f6f43;
+  --badge-busy: #8a5a12;
+  --badge-full: #8b2c2c;
+  --badge-text: #ffffff;
+
+  --warning: #f0b45a;
+  --error: #f47067;
+
+  --video-backdrop: #000000;
+  --spinner: #3b82f6;
+  --focus-ring: #79b8ff;
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-numbers: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}

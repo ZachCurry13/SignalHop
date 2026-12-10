@@ -1,0 +1,17 @@
+services:
+  signalhop:
+    build: .
+    image: signalhop:local
+    container_name: signalhop
+    restart: unless-stopped
+    # user: "568:568"   # e.g. TrueNAS "apps" user; default is 1000:1000
+    ports:
+      - "8080:8080"
+    environment:
+      - HDHR_IP=192.0.2.10   # placeholder: your tuner's fixed IP address
+      - PORT=8080
+      # Optional sign-in. Leave both out to run without one (home network / VPN only).
+      # - SIGNALHOP_USERNAME=viewer
+      # - SIGNALHOP_PASSWORD=change-me
+    tmpfs:
+      - /tmp/hls:size=256M   # video chunks live in RAM only
