@@ -34,6 +34,7 @@ function anywhere(k) {
 }
 
 function watchKey(k) {
+  if (k === 'ok' && skipMark()) return;
   if (k === 'ok' || k === 'up' || k === 'down') openSide('channels');
   else if (k === 'chup') step(1);
   else if (k === 'chdown') step(-1);

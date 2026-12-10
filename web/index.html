@@ -243,6 +243,18 @@
         <label class="span">Name<input id="tf-name" maxlength="60" placeholder="Shown in the file name"></label>
         <button type="submit" class="main-btn span">Add</button>
       </form>
+      <div class="set-group" id="lib-folders">
+        <b>Library folders</b>
+        <p class="hint">Where finished recordings go, inside the folder mounted for recordings. Recordings already made stay where they are.</p>
+        <p>TV shows: <code id="lf-tv">/</code> <button type="button" class="chip" data-pick="tv">Browse…</button></p>
+        <p>Movies: <code id="lf-movies">Movies</code> <button type="button" class="chip" data-pick="movies">Browse…</button></p>
+        <div id="lf-browse" hidden>
+          <p><b id="lf-title"></b> <code id="lf-path"></code></p>
+          <ul class="folder-list" id="lf-list"></ul>
+          <p><button type="button" class="chip" id="lf-up">⬑ Up</button> <button type="button" class="main-btn" id="lf-use">Use this folder</button> <button type="button" class="chip" id="lf-cancel">Cancel</button></p>
+        </div>
+        <p class="hint" id="lf-state"></p>
+      </div>
       <form id="dvr-settings" class="time-form set-group">
         <b>Recording</b>
         <label class="span">Save recordings as<select id="ds-format"><option value="av1">AV1 (about a third of the size, converted after recording)</option><option value="original">As broadcast (no conversion, larger)</option></select></label>
@@ -297,6 +309,7 @@
   <script src="/cues.js"></script>
   <script src="/rules.js"></script>
   <script src="/dvrsettings.js"></script>
+  <script src="/folders.js"></script>
   <script src="/helptext.js"></script>
   <script src="/help.js"></script>
 </body>

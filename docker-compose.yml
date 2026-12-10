@@ -15,8 +15,7 @@ services:
     #   - SIGNALHOP_USERNAME=viewer     # sign-in needs both of these
     #   - SIGNALHOP_PASSWORD=change-me
     volumes:
-      - /path/to/tv:/recordings            # recordings and the 3.5-hour rewind buffer (see README)
-    #   - /path/to/movies:/movies          # optional: recorded movies go here instead
+      - /path/to/media:/recordings         # a media library's top folder (pick its TV and movies folders in the page), or its TV folder
     #   - /path/to/signalhop-config:/config   # optional: remembers page choices and sign-ins
     # devices:                         # optional GPU for hardware encoding (see README)
     #   - /dev/dri:/dev/dri

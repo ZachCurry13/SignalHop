@@ -81,9 +81,11 @@ func (d *dvr) cleanup(now time.Time) {
 
 // removeFiles deletes a recording's library file, captions and kept broadcast file.
 func (d *dvr) removeFiles(j *job) {
-	if root, rel := d.split(j.File); j.File != "" && inside(root, rel) {
-		os.Remove(filepath.Join(root, rel))
-		os.Remove(filepath.Join(root, strings.TrimSuffix(rel, ".mkv")+".en.srt"))
+	if j.File != "" && inside(d.dir, j.File) {
+		base := filepath.Join(d.dir, strings.TrimSuffix(j.File, ".mkv"))
+		os.Remove(base + ".mkv")
+		os.Remove(base + ".en.srt")
+		os.Remove(base + ".edl")
 	}
 	if j.Raw != "" && inside(d.work, j.Raw) {
 		os.Remove(filepath.Join(d.work, j.Raw))

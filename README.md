@@ -116,10 +116,20 @@ first one found is used, and the others are offered in the **Tuner** panel.
 
 ## Recording and rewind
 
-Recording turns on when a writable folder is mounted at `/recordings`. Mounting the TV
-folder of a media library there puts finished recordings straight into that library.
-Movies go to a separate movies folder when one is mounted at `/movies`; otherwise they go
-to `Movies/` inside the recordings folder.
+Recording turns on when a writable folder is mounted at `/recordings` (or at the path in
+`RECORDINGS_DIR`). Two ways to use it:
+
+- **A whole media library** (recommended): mount the library's top folder, the one that
+  holds its TV and movies folders. Then, in **Recordings → Rules and settings → Library
+  folders**, **Browse…** to pick the TV shows folder and the movies folder. The browser shows
+  only folders, with how many videos each holds, and cannot leave the mounted folder;
+  anyone who can open SignalHop can see those folder names.
+- **One folder:** mount, for example, a library's TV folder; movies then go to `Movies/`
+  inside it.
+
+SignalHop's own files (the schedule, broadcasts being converted, the rewind buffer) stay
+in `.signalhop` at the top of the mounted folder. Changing the mount later starts a new
+schedule unless that `.signalhop` folder is moved along.
 
 - **Record:** the Record button records the show on now until it ends. Tapping a show in
   the Guide offers recording that show, or the series (new episodes only, or every episode
@@ -136,7 +146,7 @@ to `Movies/` inside the recordings folder.
   being recorded plays from the recording and needs no second tuner.
 - **Names:** `Show/Season 01/Show - S01E04 - Episode.mkv`; shows the guide numbers by
   date get `Show/Season 2026/Show - 2026-12-10 - Episode.mkv`; movies get
-  `Title (Year)/Title (Year).mkv` in `/movies` (or `Movies/` inside `/recordings`). Captions are saved beside the video as
+  `Title (Year)/Title (Year).mkv` in the movies folder. Captions are saved beside the video as
   `.en.srt`. Names come from the guide; media servers then match them to their own data.
   When the folder already holds the show or movie under a tagged name such as `Show {tmdb-1234}` or
   `Show [tvdb-5678]`, recordings go into that folder, so an existing library keeps its match.
@@ -149,8 +159,17 @@ to `Movies/` inside the recordings folder.
 - **Ad breaks (experimental):** short black, silent moments are used to guess ad breaks,
   shown as a **Skip ad** button when watching. **Cut ads** removes them from the saved
   file instead (AV1 only, off by default); a wrong guess cuts part of the show.
-- **Intros and credits:** not detected. Plex, Jellyfin and Emby find intros and credits
-  in library files themselves.
+- **Intros and credits (experimental):** found by comparing a recording's sound with an
+  earlier recording of the same show: the theme and the end music repeat, the episode
+  does not. Only the first 10 minutes after the scheduled start and the last 6 before the
+  scheduled end are compared, so the show before or after is never taken for this one.
+  A show's first recording gets them once a second one is saved. Not done when ads are cut.
+  **Skip intro** and **Skip credits** appear when watching, on the page and the TV (OK on
+  the remote).
+- **Marks in the files:** ad breaks, intro and credits are saved as chapters in the file
+  and in an `.edl` file beside it (ads as commercial breaks, intro and credits as scene
+  markers), which Kodi and Jellyfin can use. Plex reads neither: it finds intros and
+  credits itself (with Plex Pass) and does not skip ads.
 - **Rewind:** pause, back 10 s, forward 30 s, or tap the bar. With `/recordings` the
   last 3½ hours of the channel being watched are kept there (a few GB per hour of HD,
   depending on the picture) and deleted as playback moves on or stops; without it, 10 minutes are kept in RAM.
@@ -301,7 +320,6 @@ All settings are optional.
 | `CONFIG_DIR` | `/config` | Where page choices and sign-ins are remembered |
 | `TUNER_PORT` | unset | Also answer as a network tuner for Plex, Jellyfin and Emby on this port (no sign-in; see above) |
 | `RECORDINGS_DIR` | `/recordings` | Recordings and the long rewind buffer; recording is off if it is not writable |
-| `MOVIES_DIR` | `/movies` | Recorded movies, when a writable folder is there; otherwise `Movies/` in the recordings folder |
 | `TZ` | UTC | Time zone for recording names and schedules |
 | `SIGNALHOP_USERNAME` / `SIGNALHOP_PASSWORD` | unset | Turn on sign-in when both are set |
 
@@ -310,10 +328,8 @@ All settings are optional.
 - `/tmp/hls` (RAM, `tmpfs`): live video chunks when there is no recordings folder. Nothing
   in it is worth keeping. 10 minutes of rewind take up to about 400 MB per viewer; the
   example compose file allows 1 GB, and only what is used counts.
-- `/recordings` (optional host folder, for example a media library's TV folder):
+- `/recordings` (optional host folder: a media library's top folder, or its TV folder):
   recordings and their work files (see [Recording and rewind](#recording-and-rewind)).
-- `/movies` (optional host folder, for example a media library's movies folder): recorded
-  movies. Used only when a folder is mounted there and writable.
 - `/config` (optional host folder): holds `settings.json` with the tuner picked in the
   page, the hardware-encoding switch, hashes of current sign-ins, the library-refresh
   key and alert address (never sent back to the page), and the key in the links for
@@ -394,6 +410,8 @@ panel on phones) and in the first lines of the log. Images built by hand show `d
 | `POST /api/dvr/rules`, `PUT`/`DELETE /api/dvr/rules/<id>` | Add a rule (`{kind: "series", seriesId, newOnly, channel, keep}` or `{kind: "time", channel, title, start, minutes, repeat}`; either may add `before`, `after`), change one, or remove one and its planned recordings |
 | `POST /api/dvr/jobs/<id>/cancel`, `/retry`, `/position` | Stop or skip a recording, convert a failed one again, remember where playback stopped |
 | `DELETE /api/dvr/jobs/<id>` | Delete a recording and its file |
+| `GET /api/dvr/folders?path=` | Folders inside the recordings folder, with how many videos each holds |
+| `POST /api/dvr/folders` | `{tv, movies}`: where finished recordings go, inside the recordings folder |
 | `POST /api/dvr/settings` | `{format, cutAds, keepOriginal, padBefore, padAfter, lowSpaceGB, cleanLow, cleanWatched}` |
 | `GET /api/outside`, `POST /api/outside/library`, `POST /api/outside/alerts` | Library refresh and alert settings (`{kind, url, key}`; `{url, clear, failed, missed, lowSpace, saved}`); a blank key or address keeps the saved one |
 | `POST /api/outside/library/test`, `POST /api/outside/alerts/test` | Check the media server, send a test alert |

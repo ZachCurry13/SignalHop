@@ -61,3 +61,5 @@
 .set-group .acts, .rule-edit .acts { display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
 .set-group .acts .hint { margin-right: auto; }
 .rule-edit { background: var(--card); border: 1px solid var(--focus-ring); border-radius: 10px; padding: 12px; margin-bottom: 8px; }
+.folder-list { list-style: none; margin: 4px 0; padding: 0; max-height: 40dvh; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+.folder { display: block; width: 100%; text-align: left; background: var(--card); color: var(--text); border: 0; border-bottom: 1px solid var(--border); padding: 8px 10px; font: inherit; cursor: pointer; }

@@ -26,7 +26,7 @@ const HELP = [
   ['● Recording and series', `<p><b>● Record</b> (on the picture) saves the show that is on now, to the end. In the Guide, tap a show for <b>Record this show</b> or <b>Record series</b> (new episodes only, or every episode once).</p>
     <p><b>Recordings</b> lists what was recorded, what is planned and your rules. <b>Rules and settings</b> records a channel at a set time, once, daily, on weekdays or weekly.</p>
     <p><b>Edit</b> on a rule changes it: the channel, time, how many episodes to keep, or how early to start and how late to end.</p>
-    <p>Recordings are saved in the recordings folder in the layout Plex, Jellyfin and Emby read, and by default shrunk to AV1. <b>Skip ad</b> appears where an ad break was guessed; it is not always right.</p>
+    <p>Recordings are saved in the recordings folder in the layout Plex, Jellyfin and Emby read, and by default shrunk to AV1. <b>Skip ad</b> appears where an ad break was guessed; it is not always right. <b>Skip intro</b> and <b>Skip credits</b> appear once two recordings of a show exist: their theme and end music are compared. <b>Rules and settings → Library folders</b> picks where shows and movies go.</p>
     <p>A recording takes a tuner when it needs one. A minute before, anyone watching the channel it will stop sees a warning.</p>`],
   ['🧹 Cleanup, library refresh and alerts', `<p>All three are in <b>Recordings → Rules and settings</b> and are off until turned on.</p>
     <p><b>Cleanup</b> deletes the oldest recordings when free space is low, and recordings watched to the end 30 days later. What it deleted is listed under <b>Recorded → Cleaned up</b>.</p>

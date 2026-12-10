@@ -40,24 +40,6 @@ func TestLibraryNames(t *testing.T) {
 	}
 }
 
-func TestExistingShow(t *testing.T) {
-	root := ramDir(t)
-	for _, d := range []string{"Arthur {tmdb-2153}", "Firefly [tvdb=78874]", "Nature"} {
-		os.Mkdir(filepath.Join(root, d), 0o755)
-	}
-	for in, want := range map[string]string{
-		"Arthur/Season 25/Arthur - S25E01.mkv":   "Arthur {tmdb-2153}/Season 25/Arthur - S25E01.mkv",
-		"firefly/Season 01/Firefly - S01E01.mkv": "Firefly [tvdb=78874]/Season 01/Firefly - S01E01.mkv",
-		"Nature/Season 43/Nature - S43E05.mkv":   "Nature/Season 43/Nature - S43E05.mkv",
-		"Movies/Up (2009)/Up (2009).mkv":         "Movies/Up (2009)/Up (2009).mkv",
-		"Arthurs/Season 01/x.mkv":                "Arthurs/Season 01/x.mkv",
-	} {
-		if got := existingShow(root, filepath.FromSlash(in)); got != filepath.FromSlash(want) {
-			t.Errorf("%s: got %s, want %s", in, got, want)
-		}
-	}
-}
-
 func TestAdBlocks(t *testing.T) {
 	// Show until 600 s; a break of 4 ads (30 s each) with a double mark; show; a lone fade at 1500.
 	marks := []float64{600, 630, 631, 660, 690, 720, 1500}
@@ -155,13 +137,13 @@ func TestRewindPlaylist(t *testing.T) {
 }
 
 func TestExportArgs(t *testing.T) {
-	a := strings.Join(exportArgs("in.ts", "out.mkv", "av1", []int{1}, [][2]float64{{10, 70}}, true, false), " ")
+	a := strings.Join(exportArgs("in.ts", "out.mkv", "av1", []int{1}, [][2]float64{{10, 70}}, true, false, ""), " ")
 	for _, want := range []string{"libsvtav1", "-map 0:1", "select='not(between(t,10.00,70.00))'", "-c:a ac3"} {
 		if !strings.Contains(a, want) {
 			t.Errorf("AV1 cut args lack %q: %s", want, a)
 		}
 	}
-	if a := strings.Join(exportArgs("in.ts", "out.mkv", "original", []int{1, 2}, nil, false, false), " "); !strings.Contains(a, "-c copy") {
+	if a := strings.Join(exportArgs("in.ts", "out.mkv", "original", []int{1, 2}, nil, false, false, ""), " "); !strings.Contains(a, "-c copy") {
 		t.Errorf("original should copy: %s", a)
 	}
 }
@@ -208,28 +190,5 @@ func TestGuideSearch(t *testing.T) {
 	}
 	if len(searchGuide(all, "old", now)) != 0 {
 		t.Error("a show that has ended was found")
-	}
-}
-
-func TestMoviesFolder(t *testing.T) {
-	d := &dvr{dir: ramDir(t)}
-	movie := &job{Title: "2 Fast 2 Furious", Airdate: time.Date(2003, 6, 6, 0, 0, 0, 0, time.UTC).Unix(), Start: time.Now().Unix()}
-	movie.Filter = []string{"Movies"}
-	if _, _, saved := d.place(movie); saved != filepath.Join("Movies", "2 Fast 2 Furious (2003)", "2 Fast 2 Furious (2003).mkv") {
-		t.Fatalf("without a movies folder: %s", saved)
-	}
-	movies := ramDir(t)
-	os.Mkdir(filepath.Join(movies, "2 Fast 2 Furious (2003) {tmdb-584}"), 0o755)
-	d.useMovies(filepath.Join(movies, "missing")) // not mounted: stays off
-	if d.movies != "" {
-		t.Fatal("used a folder that does not exist")
-	}
-	d.useMovies(movies)
-	root, rel, saved := d.place(movie)
-	if root != movies || rel != filepath.Join("2 Fast 2 Furious (2003) {tmdb-584}", "2 Fast 2 Furious (2003).mkv") || !strings.HasPrefix(saved, moviesPrefix) {
-		t.Fatalf("got %s %s %s", root, rel, saved)
-	}
-	if d.abs(saved) != filepath.Join(movies, rel) || d.abs("Movies/Old (1999)/Old (1999).mkv") != filepath.Join(d.dir, "Movies/Old (1999)/Old (1999).mkv") {
-		t.Fatal("saved paths resolve to the wrong folder")
 	}
 }

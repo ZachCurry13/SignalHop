@@ -48,3 +48,4 @@ html, body { margin: 0; height: 100%; background: var(--video-backdrop); color: 
 .grid .tonight + .ghead + .grows { top: 90px; }
 .cues { position: fixed; left: 10%; right: 10%; bottom: 8%; margin: 0; text-align: center; font-size: 1.5rem; white-space: pre-line; }
 .cues span { background: var(--video-backdrop); padding: 4px 14px; border-radius: 4px; }
+.skip { position: fixed; right: 4%; bottom: 14%; margin: 0; background: var(--panel); border: 2px solid var(--focus-ring); border-radius: 10px; padding: 10px 18px; font-size: 1.3rem; }

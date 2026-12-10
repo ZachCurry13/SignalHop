@@ -62,9 +62,13 @@ function renderRewind() {
   $('#rw-time').textContent = tv.rec ? `${fmtTime(pos)} / ${fmtTime(total)}` : behind < 5 ? 'Live' : '−' + fmtTime(behind);
   $('#rw-pause').textContent = video.paused ? '▶' : '⏸';
   $('#rw-pause').setAttribute('aria-label', video.paused ? 'Play' : 'Pause');
-  const ad = tv.rec && (tv.rec.ads || []).find((a) => pos >= a[0] && pos < a[1] - 1);
-  $('#skip-ad').hidden = !ad;
-  $('#skip-ad').dataset.to = ad ? ad[1] : '';
+  const r = tv.rec || {};
+  const marks = [...(r.ads || []).map((a) => [a[0], a[1], 'Skip ad']),
+    ...(r.intro ? [[...r.intro, 'Skip intro']] : []), ...(r.credits ? [[...r.credits, 'Skip credits']] : [])];
+  const m = tv.rec && marks.find((a) => pos >= a[0] && pos < a[1] - 1);
+  $('#skip-ad').hidden = !m;
+  $('#skip-ad').dataset.to = m ? m[1] : '';
+  if (m) $('#skip-ad').textContent = m[2] + ' ▸▸';
 }
 
 $('#rw-pause').addEventListener('click', () => (video.paused ? video.play() : video.pause()));

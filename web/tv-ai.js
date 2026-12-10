@@ -68,10 +68,26 @@ function loadCues(rec) {
   if (!rec) return;
   api('/api/dvr/jobs/' + rec.id + '/cues').then(function (c) { cues = c || []; }).catch(function () {});
 }
+// Skip ad, intro or credits: shown while one plays, OK jumps past it.
+var skipTo = null;
+function marksIn(r) {
+  var m = (r.ads || []).map(function (a) { return [a[0], a[1], 'Skip ad']; });
+  if (r.intro) m.push([r.intro[0], r.intro[1], 'Skip intro']);
+  if (r.credits) m.push([r.credits[0], r.credits[1], 'Skip credits']);
+  return m;
+}
+function recTime() { return live.offset + live.shift + (Date.now() - live.since) / 1000 - 3; } // about 3 s of player buffer
+function skipMark() { if (skipTo === null) return false; skip(skipTo - recTime()); skipTo = null; $('skip').hidden = true; return true; }
+setInterval(function () {
+  var t = recTime(), m = live.rec && !video.paused && marksIn(live.rec).filter(function (a) { return t >= a[0] && t < a[1] - 1; })[0];
+  skipTo = m ? m[1] : null;
+  $('skip').hidden = !m;
+  if (m) $('skip').textContent = m[2] + ' ▸▸  OK';
+}, 500);
 setInterval(function () {
   var box = $('cues');
   if (!cues.length || !cuesOn || !live.rec || video.paused) { box.hidden = true; return; }
-  var t = live.offset + live.shift + (Date.now() - live.since) / 1000 - 3; // about 3 s of player buffer
+  var t = recTime();
   var c = cues.filter(function (x) { return x.s <= t && x.e > t; })[0];
   box.hidden = !c;
   if (c && box.textContent !== c.t) { box.innerHTML = ''; var s = document.createElement('span'); s.textContent = c.t; box.appendChild(s); }

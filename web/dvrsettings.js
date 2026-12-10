@@ -11,6 +11,7 @@ function fillSettings(s) {
   $('#ds-low').value = s.lowSpaceGB;
   $('#ds-clean-low').checked = s.cleanLow;
   $('#ds-clean-watched').checked = s.cleanWatched;
+  showFolders(s);
 }
 
 $('#dvr-settings').addEventListener('change', async () => {
