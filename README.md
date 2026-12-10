@@ -235,6 +235,8 @@ building, replace `build: .` and `image:` in `docker-compose.yml` with that imag
 
 The container never updates itself. To update, pull a newer version tag. Pin an exact
 version (such as `1.2.3`) rather than `latest`; TrueNAS may not re-pull a `latest` tag.
+The running version shows next to the name at the top of the page (and in the **Tuner**
+panel on phones) and in the first lines of the log. Images built by hand show `dev`.
 
 `/healthz` answers `ok` for health checks and needs no sign-in.
 
@@ -253,6 +255,7 @@ version (such as `1.2.3`) rather than `latest`; TrueNAS may not re-pull a `lates
 
 | Path | What it does |
 |------|--------------|
+| `GET /api/version` | The running version (`dev` for builds by hand) |
 | `GET /api/channels[?refresh=1]` | Channel list from the tuner (cached) |
 | `GET /api/status[?keep=<session>][&me=<session>][&paused=<session>]` | Tuner counts and each tuner's channel, signal and user (`me`, `signalhop`, `recording`, `plex` or `other`) and how many streams share it; `keep` keeps an antenna session alive, `me` marks this viewer's tuner, `paused` holds a paused viewer's stream for 3 minutes |
 | `POST /api/play` | `{session, channel, quality, audio}` or `{session, recording, offset}`: stops this viewer's old stream and starts a new one. `quality` is `high`, `mobile` or `antenna` (holds the channel for signal readings, no video). Returns the playlist, the audio tracks found and the seconds that can be rewound |

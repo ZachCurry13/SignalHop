@@ -23,6 +23,9 @@ import (
 //go:embed web
 var webFS embed.FS
 
+// version is set by the image build from the release tag (-ldflags "-X main.version=1.5.1").
+var version = "dev"
+
 const idleTimeout = 15 * time.Second
 
 func main() {
@@ -64,6 +67,9 @@ func main() {
 
 	web, _ := fs.Sub(webFS, "web")
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/version", func(w http.ResponseWriter, _ *http.Request) { // behind sign-in, unlike /healthz
+		writeJSON(w, http.StatusOK, map[string]string{"version": version})
+	})
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "ok") })
 	enc := &encoder{store: st}
 	go enc.detect()
@@ -86,7 +92,7 @@ func main() {
 		defer cancel()
 		srv.Shutdown(shut)
 	}()
-	log.Printf("SignalHop listening on :%s", port)
+	log.Printf("SignalHop %s listening on :%s", version, port)
 	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}

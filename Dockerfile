@@ -10,7 +10,9 @@ COPY web ./web
 ARG HLSJS_VERSION=1.7.5
 ADD --checksum=sha256:99a4302fc2142d36c221ab34a88a0804efe1f4670b4420da8e2a712f4f77d85a \
     https://cdn.jsdelivr.net/npm/hls.js@${HLSJS_VERSION}/dist/hls.min.js web/vendor/hls.min.js
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /signalhop .
+# The release tag's version, shown in the page and the log; "dev" for builds by hand.
+ARG VERSION=dev
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /signalhop .
 
 FROM alpine:3.25
 # GPU drivers for optional hardware encoding: AMD (mesa) everywhere, Intel on x86-64 only.

@@ -79,6 +79,13 @@ function renderUsage(status) {
   }));
 }
 
+// The running version: beside the name, and in this panel (phones hide the name).
+api('/api/version').then(({ version }) => {
+  const v = /^[0-9]/.test(version) ? 'v' + version : version;
+  $('#version').textContent = v;
+  $('#about').textContent = 'SignalHop ' + v;
+}).catch(() => {});
+
 // Theme: follow the device, or pin dark or light in this browser.
 function applyTheme(v) {
   $('#light-theme').media = v === 'light' ? 'all' : v === 'dark' ? 'not all' : '(prefers-color-scheme: light)';

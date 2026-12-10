@@ -166,3 +166,10 @@ func TestPausedHold(t *testing.T) {
 		t.Errorf("hold shortened to %v", left)
 	}
 }
+
+// The version is for signed-in viewers only; the health check reveals nothing.
+func TestVersionNeedsSignIn(t *testing.T) {
+	if public("/api/version") || !public("/healthz") {
+		t.Error("only /healthz may skip sign-in")
+	}
+}
