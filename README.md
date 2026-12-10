@@ -226,7 +226,7 @@ version (such as `1.2.3`) rather than `latest`; TrueNAS may not re-pull a `lates
 | Path | What it does |
 |------|--------------|
 | `GET /api/channels[?refresh=1]` | Channel list from the tuner (cached) |
-| `GET /api/status[?keep=<session>][&me=<session>]` | Tuner counts and each tuner's channel, signal and user (`me`, `signalhop` or `other`); `keep` keeps an antenna session alive, `me` marks this viewer's tuner |
+| `GET /api/status[?keep=<session>][&me=<session>][&paused=<session>]` | Tuner counts and each tuner's channel, signal and user (`me`, `signalhop`, `recording` or `other`); `keep` keeps an antenna session alive, `me` marks this viewer's tuner, `paused` holds a paused viewer's stream for 3 minutes |
 | `POST /api/play` | `{session, channel, quality, audio}` or `{session, recording, offset}`: stops this viewer's old stream and starts a new one. `quality` is `high`, `mobile` or `antenna` (holds the channel for signal readings, no video). Returns the playlist, the audio tracks found and the seconds that can be rewound |
 | `POST /api/stop` | `{session}`: stops a stream (sent when the page closes) |
 | `GET /api/tuner` | Tuner in use and tuners found |
