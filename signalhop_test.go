@@ -12,11 +12,20 @@ import (
 	"time"
 )
 
-// fakeTuner stands in for the HDHomeRun web API on loopback.
-func fakeTuner(t *testing.T, lineup string) *device {
+// newDevice makes a device already pointed at host.
+func newDevice(host string) *device {
+	d := &device{client: &http.Client{Timeout: 5 * time.Second}}
+	d.use(&tunerInfo{Host: host})
+	return d
+}
+
+// fakeTunerServer stands in for the HDHomeRun web API on loopback; returns its host:port.
+func fakeTunerServer(t *testing.T, lineup string) string {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case "/discover.json":
+			w.Write([]byte(`{"FriendlyName":"HDHomeRun DUO","ModelNumber":"HDHR5-2US","DeviceID":"1234ABCD","TunerCount":2}`))
 		case "/lineup.json":
 			w.Write([]byte(lineup))
 		case "/status.json":
@@ -26,8 +35,10 @@ func fakeTuner(t *testing.T, lineup string) *device {
 		}
 	}))
 	t.Cleanup(srv.Close)
-	return newDevice(strings.TrimPrefix(srv.URL, "http://"))
+	return strings.TrimPrefix(srv.URL, "http://")
 }
+
+func fakeTuner(t *testing.T, lineup string) *device { return newDevice(fakeTunerServer(t, lineup)) }
 
 func TestLineupAndStatus(t *testing.T) {
 	d := fakeTuner(t, `[{"GuideNumber":"5.1","GuideName":"KTV"},{"GuideNumber":"7.1","GuideName":"News"}]`)

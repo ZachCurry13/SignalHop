@@ -16,6 +16,7 @@
       <button type="button" data-quality="mobile" aria-pressed="false">Mobile</button>
     </div>
     <button type="button" class="icon-btn" id="refresh" title="Reload the channel list from the tuner">Refresh channels</button>
+    <button type="button" class="icon-btn" id="tuner-btn">Tuner</button>
   </header>
 
   <main class="layout">
@@ -32,7 +33,25 @@
     </nav>
   </main>
 
+  <dialog id="tuner-dialog" class="dialog" aria-labelledby="tuner-title">
+    <h2 id="tuner-title">Tuner</h2>
+    <p id="tuner-current"></p>
+    <p class="hint" id="tuner-note"></p>
+    <div class="found" id="tuner-found"></div>
+    <button type="button" class="icon-btn" id="tuner-search">Search again</button>
+    <form id="tuner-manual" class="manual">
+      <label for="tuner-host">Or enter its address</label>
+      <div class="row">
+        <input id="tuner-host" placeholder="192.0.2.10" autocomplete="off" spellcheck="false">
+        <button type="submit" class="main-btn">Use</button>
+      </div>
+    </form>
+    <p class="message" id="tuner-msg" role="status" hidden></p>
+    <form method="dialog"><button class="icon-btn close">Close</button></form>
+  </dialog>
+
   <script src="/vendor/hls.min.js"></script>
   <script src="/app.js"></script>
+  <script src="/tuner.js"></script>
 </body>
 </html>

@@ -76,6 +76,22 @@ video { width: 100%; max-height: calc(100dvh - 60px); aspect-ratio: 16 / 9; back
   video { max-height: none; }
 }
 
+/* Tuner panel */
+.dialog {
+  width: min(440px, 92vw); background: var(--panel); color: var(--text);
+  border: 1px solid var(--border); border-radius: 12px; padding: 20px;
+}
+.dialog::backdrop { background: var(--video-backdrop); opacity: .6; }
+.dialog h2 { margin: 0 0 8px; font-size: 1.15rem; }
+.dialog .found { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+.dialog .manual { margin-top: 16px; }
+.dialog .manual label { display: block; color: var(--text-muted); margin-bottom: 4px; }
+.dialog .row { display: flex; gap: 8px; }
+.dialog input { flex: 1; min-width: 0; padding: 8px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; }
+.main-btn { border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; background: var(--main-button); color: var(--main-button-text); }
+.dialog .close { margin-top: 16px; }
+.dialog [hidden] { display: none; }
+
 /* Sign-in page */
 .login { margin: auto; width: min(340px, 90vw); background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
 .login h1 { margin: 0 0 16px; font-size: 1.3rem; }

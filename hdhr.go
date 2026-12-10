@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
-	"time"
+	"sync/atomic"
 )
 
 // Channel is one entry of the tuner's lineup.json.
@@ -19,7 +19,7 @@ type Channel struct {
 }
 
 type device struct {
-	host   string // HDHR_IP as given, may carry a :port for the web API
+	tuner  atomic.Pointer[tunerInfo] // nil until one is found or chosen
 	client *http.Client
 
 	mu     sync.Mutex
@@ -28,12 +28,24 @@ type device struct {
 
 const maxBody = 2 << 20 // lineup/status are a few KB; refuse anything absurd
 
-func newDevice(host string) *device {
-	return &device{host: host, client: &http.Client{Timeout: 5 * time.Second}}
+var errNoTuner = errors.New("no HDHomeRun found yet; open Tuner to search again or enter its address")
+
+func (d *device) current() *tunerInfo { return d.tuner.Load() }
+
+// use switches to another tuner and forgets the old channel list.
+func (d *device) use(t *tunerInfo) {
+	d.mu.Lock()
+	d.lineup = nil
+	d.tuner.Store(t)
+	d.mu.Unlock()
 }
 
 func (d *device) getJSON(path string, v any) error {
-	resp, err := d.client.Get("http://" + d.host + path)
+	t := d.current()
+	if t == nil {
+		return errNoTuner
+	}
+	resp, err := d.client.Get("http://" + t.Host + path)
 	if err != nil {
 		return fmt.Errorf("tuner unreachable: %w", err)
 	}
@@ -95,7 +107,7 @@ func (d *device) tuners() (inUse, total int, err error) {
 
 // streamURL is the tuner's raw MPEG-TS stream; it is always on port 5004.
 func (d *device) streamURL(num string) string {
-	h := d.host
+	h := d.current().Host // callers only stream channels from a loaded lineup
 	if host, _, err := net.SplitHostPort(h); err == nil {
 		h = host
 	}

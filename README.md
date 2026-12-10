@@ -4,6 +4,7 @@ A small, single-container web player for live over-the-air TV from an HDHomeRun
 tuner (built for the two-tuner Duo). Open it in any desktop or phone browser on
 your home network or over your VPN.
 
+- Finds the HDHomeRun by itself: no address to look up (see **Finding the tuner**).
 - Reads the channel list from the tuner's `lineup.json` (cached; **Refresh channels** reloads it).
 - Shows how many tuners are in use (`/api/status`, from the tuner's `status.json`).
 - Converts the tuner's MPEG-2/AC3 broadcast to browser-friendly H.264/AAC HLS with `ffmpeg`.
@@ -22,33 +23,54 @@ Optional built-in sign-in: set **both** `SIGNALHOP_USERNAME` and `SIGNALHOP_PASS
 They are applied at every start. Without them SignalHop runs with no sign-in and says so in
 its log. Sign-ins are kept in memory, so restarting the container signs everyone out.
 
+## Finding the tuner
+
+Nothing needs to be set. At start, SignalHop:
+
+1. asks SiliconDust's discovery service (`api.hdhomerun.com`, the same lookup the official
+   HDHomeRun app uses), which lists tuners behind the same internet address; then
+2. if that finds none, sends a discovery broadcast on the local network (this only reaches
+   the LAN when the container uses host networking).
+
+Every address found is checked by asking it for `/discover.json` before it is used. If
+nothing is found, SignalHop keeps trying every 30 seconds, and the **Tuner** button in the
+page can search again or take an address typed in by hand. With more than one tuner, the
+first one found is used, and the others are offered in the **Tuner** panel.
+
 ## Settings
+
+All settings are optional.
 
 | Variable | Default | Meaning |
 |----------|---------|---------|
-| `HDHR_IP` | (required) | The tuner's IP address or host name |
+| `HDHR_IP` | unset | Use this tuner address and skip discovery; the page then cannot change it |
 | `PORT` | `8080` | Port the web page is served on |
 | `HLS_DIR` | `/tmp/hls` | Where video chunks are written; mount it as `tmpfs` |
+| `CONFIG_DIR` | `/config` | Where a tuner picked in the page is remembered |
 | `SIGNALHOP_USERNAME` / `SIGNALHOP_PASSWORD` | unset | Turn on sign-in when both are set |
 
-SignalHop keeps no settings or data of its own, so it needs no `/config` or data mount.
-Only the RAM-backed `/tmp/hls` is used.
+### Storage
+
+- `/tmp/hls` (RAM, `tmpfs`): live video chunks. Nothing in it is worth keeping.
+- `/config` (optional host folder): holds `settings.json` with the tuner picked in the
+  page. Without it, SignalHop finds the tuner again at every start, and a tuner picked in
+  the page is forgotten on restart. A damaged `settings.json` is never overwritten; the
+  log says so, and deleting the file fixes it.
 
 ## Run with Docker Compose
 
-1. Edit `docker-compose.yml` and set `HDHR_IP` to your tuner's address.
-2. Build and start:
+1. Build and start:
 
    ```bash
    docker compose up -d --build
    ```
 
-3. Open `http://<docker-host>:8080`.
+2. Open `http://<docker-host>:8080`.
 
 The image runs as UID/GID `1000:1000` by default. Any UID/GID works; set it with
-`user:` in the compose file (TrueNAS uses `568:568`, the `apps` user). If `/tmp/hls` is
-not writable, SignalHop logs the folder and the UID/GID it runs as, and keeps serving the
-channel list and tuner status; only playback fails until the mount is fixed.
+`user:` in the compose file (TrueNAS uses `568:568`, the `apps` user). If `/tmp/hls` or
+`/config` is not writable, SignalHop logs the folder and the UID/GID it runs as and keeps
+running: without `/tmp/hls` playback fails, and without `/config` choices are not saved.
 
 ### Published image
 
@@ -65,7 +87,9 @@ version (such as `1.2.3`) rather than `latest`; TrueNAS may not re-pull a `lates
 
 ## Network checklist
 
-1. **Fixed address for the tuner:** give it a DHCP reservation in your router.
+1. **Fixed address for the tuner (recommended):** give it a DHCP reservation in your router,
+   so a tuner picked in the page keeps working. If its address changes, SignalHop finds it
+   again by its device ID.
 2. **Firewall between VLANs:** if the tuner and the Docker host are on different VLANs,
    allow TCP port 80 (channel list, status) and TCP port 5004 (video) from the Docker host
    to the tuner.
@@ -80,6 +104,9 @@ version (such as `1.2.3`) rather than `latest`; TrueNAS may not re-pull a `lates
 | `GET /api/status` | `{inUse, total}` tuner counts |
 | `POST /api/play` | `{session, channel, quality}`: stops the old stream of this viewer, starts ffmpeg, waits for the first chunk |
 | `POST /api/stop` | `{session}`: stops a stream (sent when the page closes) |
+| `GET /api/tuner` | Tuner in use and tuners found |
+| `POST /api/tuner/search` | Search the network again |
+| `POST /api/tuner` | `{host}`: switch to the tuner at that address (refused when `HDHR_IP` is set) |
 | `GET /hls/<session>/index.m3u8`, `seg*.ts` | The live stream; each request resets the 15-second idle timer |
 
 Each viewer uses one tuner, so with a Duo two people (or tabs) can watch at once. A third
@@ -98,8 +125,8 @@ git push origin v1.2.3
 ```
 
 The workflow runs `go vet` and the tests first and publishes nothing if they fail.
-On the very first publish GitHub makes the package private; set it to public once in
-the package's settings so others (and TrueNAS) can pull it without signing in.
+If the package ever shows as private on the repository's **Packages** page, set it to
+public in the package's settings so others (and TrueNAS) can pull it without signing in.
 
 ## Development
 
@@ -108,7 +135,7 @@ go test ./...
 ```
 
 ```bash
-HDHR_IP=<tuner-ip> HLS_DIR=./hls-tmp go run .
+HLS_DIR=./hls-tmp CONFIG_DIR=./config-tmp go run .
 ```
 
 The page loads `web/vendor/hls.min.js`; the Docker build downloads it (checksum-pinned).

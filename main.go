@@ -23,24 +23,33 @@ var webFS embed.FS
 const idleTimeout = 15 * time.Second
 
 func main() {
-	host := os.Getenv("HDHR_IP")
-	if err := validHost(host); err != nil {
-		log.Fatalf("HDHR_IP: %v", err)
+	fixed := os.Getenv("HDHR_IP") // optional: skips discovery
+	if fixed != "" {
+		if err := validHost(fixed); err != nil {
+			log.Fatalf("HDHR_IP: %v", err)
+		}
 	}
 	port := envOr("PORT", "8080")
 	hlsDir := envOr("HLS_DIR", "/tmp/hls")
-	checkWritable(hlsDir)
+	if err := writable(hlsDir); err != nil {
+		log.Printf("WARNING: %s is not writable by uid %d gid %d (%v). Channel list and tuner status still work; playback will fail until this is fixed.",
+			hlsDir, os.Getuid(), os.Getgid(), err)
+	}
+	st, cfg := openStore(envOr("CONFIG_DIR", "/config"))
 
-	dev := newDevice(host)
+	dev := &device{client: &http.Client{Timeout: 5 * time.Second}}
 	streams := newManager(hlsDir, dev, idleTimeout)
+	tuner := &tunerControl{dev: dev, streams: streams, store: st, cfg: cfg, fixed: fixed, cloudURL: cloudDiscoverURL}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	go streams.reapLoop(ctx, 3*time.Second)
+	go tuner.startup(ctx)
 
 	web, _ := fs.Sub(webFS, "web")
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "ok") })
 	registerAPI(mux, dev, streams)
+	tuner.register(mux)
 	mux.Handle("GET /", http.FileServerFS(web))
 
 	gate := newAuth(os.Getenv("SIGNALHOP_USERNAME"), os.Getenv("SIGNALHOP_PASSWORD"), web)
@@ -52,7 +61,7 @@ func main() {
 		defer cancel()
 		srv.Shutdown(shut)
 	}()
-	log.Printf("SignalHop listening on :%s, tuner at %s", port, host)
+	log.Printf("SignalHop listening on :%s", port)
 	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}
@@ -71,7 +80,7 @@ var hostRe = regexp.MustCompile(`^[A-Za-z0-9.-]+(:[0-9]{1,5})?$`)
 // validHost checks HDHR_IP, which ends up inside URLs handed to ffmpeg.
 func validHost(h string) error {
 	if h == "" {
-		return errors.New("not set; give the tuner's IP address, e.g. HDHR_IP=192.0.2.10")
+		return errors.New("empty address")
 	}
 	if !hostRe.MatchString(h) {
 		return fmt.Errorf("%q is not an IP address or host name", h)
@@ -79,18 +88,15 @@ func validHost(h string) error {
 	return nil
 }
 
-// checkWritable logs, but does not stop the app, when the HLS folder is unusable.
-func checkWritable(dir string) {
-	err := os.MkdirAll(dir, 0o700)
-	if err == nil {
-		var f *os.File
-		if f, err = os.CreateTemp(dir, ".probe"); err == nil {
-			f.Close()
-			os.Remove(filepath.Clean(f.Name()))
-		}
+// writable creates dir if needed and proves a file can be written there.
+func writable(dir string) error {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
 	}
+	f, err := os.CreateTemp(dir, ".probe")
 	if err != nil {
-		log.Printf("WARNING: %s is not writable by uid %d gid %d (%v). Channel list and tuner status still work; playback will fail until this is fixed.",
-			dir, os.Getuid(), os.Getgid(), err)
+		return err
 	}
+	f.Close()
+	return os.Remove(filepath.Clean(f.Name()))
 }

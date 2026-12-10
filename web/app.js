@@ -69,6 +69,7 @@ async function loadChannels(refresh) {
     p.className = 'empty';
     p.textContent = 'Could not load channels: ' + e.message;
     list.append(p);
+    if (/No HDHomeRun found/i.test(e.message)) openTuner();
   }
 }
 
