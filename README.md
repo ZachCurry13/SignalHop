@@ -118,6 +118,8 @@ first one found is used, and the others are offered in the **Tuner** panel.
 
 Recording turns on when a writable folder is mounted at `/recordings`. Mounting the TV
 folder of a media library there puts finished recordings straight into that library.
+Movies go to a separate movies folder when one is mounted at `/movies`; otherwise they go
+to `Movies/` inside the recordings folder.
 
 - **Record:** the Record button records the show on now until it ends. Tapping a show in
   the Guide offers recording that show, or the series (new episodes only, or every episode
@@ -134,9 +136,9 @@ folder of a media library there puts finished recordings straight into that libr
   being recorded plays from the recording and needs no second tuner.
 - **Names:** `Show/Season 01/Show - S01E04 - Episode.mkv`; shows the guide numbers by
   date get `Show/Season 2026/Show - 2026-12-10 - Episode.mkv`; movies get
-  `Movies/Title (Year)/Title (Year).mkv`. Captions are saved beside the video as
+  `Title (Year)/Title (Year).mkv` in `/movies` (or `Movies/` inside `/recordings`). Captions are saved beside the video as
   `.en.srt`. Names come from the guide; media servers then match them to their own data.
-  When the folder already holds the show under a tagged name such as `Show {tmdb-1234}` or
+  When the folder already holds the show or movie under a tagged name such as `Show {tmdb-1234}` or
   `Show [tvdb-5678]`, recordings go into that folder, so an existing library keeps its match.
   Cleanup only ever deletes SignalHop's own recordings.
 - **Format:** **AV1** (default) converts each finished recording at low priority with
@@ -299,6 +301,7 @@ All settings are optional.
 | `CONFIG_DIR` | `/config` | Where page choices and sign-ins are remembered |
 | `TUNER_PORT` | unset | Also answer as a network tuner for Plex, Jellyfin and Emby on this port (no sign-in; see above) |
 | `RECORDINGS_DIR` | `/recordings` | Recordings and the long rewind buffer; recording is off if it is not writable |
+| `MOVIES_DIR` | `/movies` | Recorded movies, when a writable folder is there; otherwise `Movies/` in the recordings folder |
 | `TZ` | UTC | Time zone for recording names and schedules |
 | `SIGNALHOP_USERNAME` / `SIGNALHOP_PASSWORD` | unset | Turn on sign-in when both are set |
 
@@ -309,6 +312,8 @@ All settings are optional.
   example compose file allows 1 GB, and only what is used counts.
 - `/recordings` (optional host folder, for example a media library's TV folder):
   recordings and their work files (see [Recording and rewind](#recording-and-rewind)).
+- `/movies` (optional host folder, for example a media library's movies folder): recorded
+  movies. Used only when a folder is mounted there and writable.
 - `/config` (optional host folder): holds `settings.json` with the tuner picked in the
   page, the hardware-encoding switch, hashes of current sign-ins, the library-refresh
   key and alert address (never sent back to the page), and the key in the links for

@@ -54,6 +54,7 @@ func main() {
 	out := newOutside(st)
 	rec := openDVR(envOr("RECORDINGS_DIR", "/recordings"), dev, streams, g)
 	if rec != nil {
+		rec.useMovies(envOr("MOVIES_DIR", "/movies"))
 		rec.out = out
 		go rec.loop(ctx)
 		go rec.worker(ctx)

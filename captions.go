@@ -20,7 +20,7 @@ import (
 )
 
 func (d *dvr) srtPath(j job) string {
-	return filepath.Join(d.dir, strings.TrimSuffix(j.File, ".mkv")+".en.srt")
+	return strings.TrimSuffix(d.abs(j.File), ".mkv") + ".en.srt"
 }
 
 // queueCaptions lines a saved recording up for AI captions, when they are on and missing.
@@ -92,7 +92,7 @@ func (d *dvr) makeCaptions(ctx context.Context, id string) error {
 	wav := filepath.Join(d.work, id+".wav")
 	defer os.Remove(wav)
 	fctx, cancel := context.WithTimeout(ctx, 20*time.Minute)
-	err := exec.CommandContext(fctx, "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", filepath.Join(d.dir, j.File),
+	err := exec.CommandContext(fctx, "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", d.abs(j.File),
 		"-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav).Run()
 	cancel()
 	if err != nil {

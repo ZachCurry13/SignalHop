@@ -17,13 +17,14 @@ import (
 // broadcasts, rewind buffers, its list) live in a hidden .signalhop folder there;
 // finished recordings are named for media servers (see dvr_names.go).
 type dvr struct {
-	dir   string // recordings folder; finished files go here
-	work  string // dir/.signalhop
-	store *dvrStore
-	dev   *device
-	m     *manager
-	g     *guide
-	queue chan string // jobs waiting for ads detection and export
+	dir    string // recordings folder; finished files go here
+	work   string // dir/.signalhop
+	movies string // separate movies folder, when one is mounted; else movies go in dir/Movies
+	store  *dvrStore
+	dev    *device
+	m      *manager
+	g      *guide
+	queue  chan string // jobs waiting for ads detection and export
 
 	tickMu sync.Mutex // one schedule pass at a time, so a show never starts twice
 	mu     sync.Mutex
@@ -118,7 +119,7 @@ func (d *dvr) source(id string) (path string, growing bool, err error) {
 		case j == nil:
 			err = errors.New("no such recording")
 		case j.File != "":
-			path = filepath.Join(d.dir, j.File)
+			path = d.abs(j.File)
 		case j.Raw != "":
 			path, growing = filepath.Join(d.work, j.Raw), j.Status == "recording"
 		default:

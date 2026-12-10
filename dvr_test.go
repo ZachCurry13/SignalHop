@@ -210,3 +210,26 @@ func TestGuideSearch(t *testing.T) {
 		t.Error("a show that has ended was found")
 	}
 }
+
+func TestMoviesFolder(t *testing.T) {
+	d := &dvr{dir: ramDir(t)}
+	movie := &job{Title: "2 Fast 2 Furious", Airdate: time.Date(2003, 6, 6, 0, 0, 0, 0, time.UTC).Unix(), Start: time.Now().Unix()}
+	movie.Filter = []string{"Movies"}
+	if _, _, saved := d.place(movie); saved != filepath.Join("Movies", "2 Fast 2 Furious (2003)", "2 Fast 2 Furious (2003).mkv") {
+		t.Fatalf("without a movies folder: %s", saved)
+	}
+	movies := ramDir(t)
+	os.Mkdir(filepath.Join(movies, "2 Fast 2 Furious (2003) {tmdb-584}"), 0o755)
+	d.useMovies(filepath.Join(movies, "missing")) // not mounted: stays off
+	if d.movies != "" {
+		t.Fatal("used a folder that does not exist")
+	}
+	d.useMovies(movies)
+	root, rel, saved := d.place(movie)
+	if root != movies || rel != filepath.Join("2 Fast 2 Furious (2003) {tmdb-584}", "2 Fast 2 Furious (2003).mkv") || !strings.HasPrefix(saved, moviesPrefix) {
+		t.Fatalf("got %s %s %s", root, rel, saved)
+	}
+	if d.abs(saved) != filepath.Join(movies, rel) || d.abs("Movies/Old (1999)/Old (1999).mkv") != filepath.Join(d.dir, "Movies/Old (1999)/Old (1999).mkv") {
+		t.Fatal("saved paths resolve to the wrong folder")
+	}
+}

@@ -87,8 +87,8 @@ func (d *dvr) process(ctx context.Context, id string) error {
 	if err != nil || got < want*0.9 {
 		return fmt.Errorf("the converted file is too short (%.0f of %.0f s); conversion failed", got, want)
 	}
-	rel := freeName(d.dir, existingShow(d.dir, libraryPath(&j)))
-	final := filepath.Join(d.dir, rel)
+	root, rel, saved := d.place(&j)
+	final := filepath.Join(root, rel)
 	if err := os.MkdirAll(filepath.Dir(final), 0o777); err != nil { // the umask decides; media servers must read these
 		return err
 	}
@@ -108,7 +108,7 @@ func (d *dvr) process(ctx context.Context, id string) error {
 	}
 	saveIgnoringDamage(d.store.update(func(db *dvrDB) {
 		if x := db.job(id); x != nil {
-			x.Status, x.File, x.Size, x.Length, x.Ads = "done", rel, size, got, ads
+			x.Status, x.File, x.Size, x.Length, x.Ads = "done", saved, size, got, ads
 			if !keepRaw {
 				x.Raw = ""
 			}
