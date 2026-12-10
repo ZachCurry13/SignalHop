@@ -4,6 +4,7 @@
 // Launching with {"setup": true} shows the form, to change the address.
 var addr = document.getElementById('addr'), msg = document.getElementById('msg');
 var PORT = 8080; // SignalHop's default; other ports are set with the form or the setup command
+var APP_VERSION = '@APP_VERSION@'; // filled in by build-ipk.sh
 
 function $(id) { return document.getElementById(id); }
 function clean(s) {
@@ -34,7 +35,7 @@ function open(base, onFail) {
   check(base, 6000, function (ok) {
     if (!ok) { onFail(); return; }
     localStorage.setItem('signalhop.addr', base);
-    location.replace(base + '/tv');
+    location.replace(base + '/tv?app=' + APP_VERSION);
   });
 }
 

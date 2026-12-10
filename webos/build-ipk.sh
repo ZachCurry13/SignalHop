@@ -13,6 +13,7 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/data/usr/palm/applications/$id" "$work/control"
 cp "$here"/app/* "$work/data/usr/palm/applications/$id/"
 sed -i "s/\"version\": \"[^\"]*\"/\"version\": \"$version\"/" "$work/data/usr/palm/applications/$id/appinfo.json"
+sed -i "s/@APP_VERSION@/$version/" "$work/data/usr/palm/applications/$id/launch.js"
 size=$(du -sk "$work/data" | cut -f1)
 cat > "$work/control/control" <<CTRL
 Package: $id

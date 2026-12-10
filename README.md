@@ -239,10 +239,19 @@ the Tuner panel shows Plex's use. When every tuner is busy, the media server get
     curl -fsS http://<signalhop-address>/tv-setup.sh | sh -s http://<signalhop-address>
     ```
 
+    It also leaves a small updater (`/var/lib/webosbrew/init.d/50signalhop-update`) that
+    the Homebrew Channel runs at each TV start: when SignalHop's version differs from the
+    app's, it installs the matching app from the release page. From SignalHop it reads only
+    the version number. Delete that file to stop it; its last run is logged in
+    `/tmp/signalhop-update.log`. TVs set up before 1.10 get it by running the command once more.
+
     To open SignalHop with the remote's **TV** button, map that button with LG Input
-    Hook (from the Homebrew Channel) to launch `io.github.zachcurry13.signalhop`.
+    Hook (from the Homebrew Channel) to launch `io.github.zachcurry13.signalhop`. LG keeps
+    **GUIDE** and **LIST** for itself; a key remapper can turn them into **Green** (guide)
+    and **Yellow** (channel list), which the TV page uses.
   - Otherwise install it like any homebrew app: with the Homebrew Channel, or LG's
-    Developer Mode app and a tool such as `ares-install`.
+    Developer Mode app and a tool such as `ares-install`. When SignalHop is updated, the
+    TV page says once that a matching app is ready.
   - To change the address, run the setup command again, or launch the app with
     `{"setup": true}`.
 - **Watch in other apps (off by default):** **Tuner → Watch in other apps** gives a
