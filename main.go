@@ -78,6 +78,7 @@ func main() {
 	registerAPI(mux, dev, streams, enc, rec)
 	registerDVR(mux, rec)
 	registerOutside(mux, out)
+	registerIPTV(mux, st, dev, g, streams.hub)
 	registerUsage(mux, streams)
 	registerFree(mux, streams, rec)
 	tuner.register(mux)
@@ -85,6 +86,7 @@ func main() {
 	g.register(mux)
 	g.registerSearch(mux)
 	mux.Handle("GET /", http.FileServerFS(web))
+	mux.HandleFunc("GET /tv", func(w http.ResponseWriter, r *http.Request) { http.ServeFileFS(w, r, web, "tv.html") }) // TV remote mode
 
 	gate := newAuth(os.Getenv("SIGNALHOP_USERNAME"), os.Getenv("SIGNALHOP_PASSWORD"), web, st)
 	srv := &http.Server{Addr: ":" + port, Handler: gate.wrap(mux), ReadHeaderTimeout: 10 * time.Second}

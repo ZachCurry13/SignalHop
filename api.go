@@ -132,28 +132,33 @@ func registerAPI(mux *http.ServeMux, dev *device, m *manager, enc *encoder, d *d
 	})
 
 	mux.HandleFunc("GET /hls/{id}/{file}", func(w http.ResponseWriter, r *http.Request) {
-		id, file := r.PathValue("id"), r.PathValue("file")
-		s := m.get(id)
-		if !idRe.MatchString(id) || !hlsFileRe.MatchString(file) || s == nil {
+		serveHLS(w, r, m, r.PathValue("id"), r.PathValue("file"))
+	})
+	registerCast(mux, m)
+}
+
+// serveHLS sends a session's playlist or video chunk; each request keeps the session alive.
+func serveHLS(w http.ResponseWriter, r *http.Request, m *manager, id, file string) {
+	s := m.get(id)
+	if !idRe.MatchString(id) || !hlsFileRe.MatchString(file) || s == nil {
+		http.NotFound(w, r)
+		return
+	}
+	s.touch()
+	if file == "live.m3u8" {
+		delay, _ := strconv.Atoi(r.URL.Query().Get("delay"))
+		b, err := s.livePlaylist(max(0, delay))
+		if err != nil {
 			http.NotFound(w, r)
 			return
 		}
-		s.touch()
-		if file == "live.m3u8" {
-			delay, _ := strconv.Atoi(r.URL.Query().Get("delay"))
-			b, err := s.livePlaylist(max(0, delay))
-			if err != nil {
-				http.NotFound(w, r)
-				return
-			}
-			w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
-			w.Header().Set("Cache-Control", "no-cache")
-			w.Write(b)
-			return
-		}
-		w.Header().Set("Content-Type", "video/mp2t")
-		http.ServeFile(w, r, filepath.Join(s.dir, file))
-	})
+		w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Write(b)
+		return
+	}
+	w.Header().Set("Content-Type", "video/mp2t")
+	http.ServeFile(w, r, filepath.Join(s.dir, file))
 }
 
 // playSource decides what a play request plays: a recording, a channel being

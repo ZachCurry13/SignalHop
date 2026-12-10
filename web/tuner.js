@@ -48,7 +48,7 @@ function renderUsage(status) {
     who.textContent = {
       me: 'SignalHop, this browser' + shared,
       signalhop: 'SignalHop, another viewer' + mins + shared,
-      plex: 'Plex (through SignalHop)' + mins + shared,
+      plex: 'Plex or another app (through SignalHop)' + mins + shared,
       recording: 'Recording' + shared,
       other: 'Another device (a TV, the HDHomeRun app, another recorder)',
     }[t.user] || '';

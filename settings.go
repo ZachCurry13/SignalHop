@@ -20,6 +20,8 @@ type settings struct {
 	// Library refresh and alerts (outside.go). Keys stay here, in the config folder, and are never sent to the page.
 	Library libraryConf `json:"library,omitempty"`
 	Alerts  alertConf   `json:"alerts,omitempty"`
+	// IPTVKey is the secret in the links for other apps (iptv.go); empty means off.
+	IPTVKey string `json:"iptvKey,omitempty"`
 }
 
 // store keeps settings in memory and, when the folder is mounted and writable, in <dir>/settings.json.

@@ -53,28 +53,37 @@ func plexTunerMux(dev *device, h *hub) *http.ServeMux {
 	})
 	mux.HandleFunc("GET /auto/{ch}", func(w http.ResponseWriter, r *http.Request) {
 		ch := r.PathValue("ch")
-		if len(ch) < 2 || ch[0] != 'v' || !channelRe.MatchString(ch[1:]) || !dev.hasChannel(ch[1:]) {
+		if len(ch) < 2 || ch[0] != 'v' {
 			http.NotFound(w, r)
 			return
 		}
-		ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
-		t, err := h.open(ctx, ch[1:], "plex")
-		cancel()
-		if err != nil {
-			code := http.StatusBadGateway
-			if errors.Is(err, errTunersBusy) {
-				code = http.StatusServiceUnavailable // what a real tuner answers; media servers show "no tuner available"
-			}
-			http.Error(w, err.Error(), code)
-			return
-		}
-		defer t.Close()
-		stop := context.AfterFunc(r.Context(), func() { t.Close() })
-		defer stop()
-		w.Header().Set("Content-Type", "video/mp2t")
-		io.Copy(flushWriter{w}, t)
+		serveTS(w, r, dev, h, ch[1:])
 	})
 	return mux
+}
+
+// serveTS sends a channel as broadcast (MPEG-TS) to Plex or another app, sharing tuners.
+func serveTS(w http.ResponseWriter, r *http.Request, dev *device, h *hub, ch string) {
+	if !channelRe.MatchString(ch) || !dev.hasChannel(ch) {
+		http.NotFound(w, r)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
+	t, err := h.open(ctx, ch, "plex")
+	cancel()
+	if err != nil {
+		code := http.StatusBadGateway
+		if errors.Is(err, errTunersBusy) {
+			code = http.StatusServiceUnavailable // what a real tuner answers; media servers show "no tuner available"
+		}
+		http.Error(w, err.Error(), code)
+		return
+	}
+	defer t.Close()
+	stop := context.AfterFunc(r.Context(), func() { t.Close() })
+	defer stop()
+	w.Header().Set("Content-Type", "video/mp2t")
+	io.Copy(flushWriter{w}, t)
 }
 
 // flushWriter sends each chunk at once, as a live stream must.

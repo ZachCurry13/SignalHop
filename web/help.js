@@ -64,6 +64,7 @@ $('#tour-skip').addEventListener('click', () => tourDlg.close());
 $('#help-btn').addEventListener('click', openHelp);
 $('#help-done').addEventListener('click', () => helpDlg.close());
 $('#help-search').addEventListener('input', filterHelp);
+$('#help-tv').addEventListener('click', () => { localStorage.setItem('signalhop.tv', '1'); location.href = '/tv'; });
 $('#help-tour').addEventListener('click', () => { helpDlg.close(); openTour(); });
 
 if (!localStorage.getItem('signalhop.toured')) openTour();
