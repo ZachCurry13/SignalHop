@@ -10,7 +10,7 @@ function applyCaptions() {
   const cc = captionTrack();
   for (const t of video.textTracks) t.mode = ccOn && t === cc ? 'showing' : 'hidden';
   const btn = $('#cc-btn');
-  btn.hidden = !cc; // captions show up once the broadcast sends some
+  btn.hidden = !cc && !(typeof recCues !== 'undefined' && recCues.length); // broadcast captions, or a recording's caption file
   btn.setAttribute('aria-pressed', ccOn ? 'true' : 'false');
 }
 video.textTracks.addEventListener('addtrack', applyCaptions);

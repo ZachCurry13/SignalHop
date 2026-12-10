@@ -26,7 +26,7 @@ const HELP = [
   ['● Recording and series', `<p><b>● Record</b> (on the picture) saves the show that is on now, to the end. In the Guide, tap a show for <b>Record this show</b> or <b>Record series</b> (new episodes only, or every episode once).</p>
     <p><b>Recordings</b> lists what was recorded, what is planned and your rules. <b>Rules and settings</b> records a channel at a set time, once, daily, on weekdays or weekly.</p>
     <p><b>Edit</b> on a rule changes it: the channel, time, how many episodes to keep, or how early to start and how late to end.</p>
-    <p>Recordings are saved in the recordings folder in the layout Plex, Jellyfin and Emby read, and by default shrunk to AV1. <b>Skip ad</b> appears where an ad break was guessed; it is not always right.</p>
+    <p>Recordings are saved in the recordings folder in the layout Plex, Jellyfin and Emby read, and by default shrunk to AV1. <b>Skip ad</b> appears where an ad break was guessed; it is not always right. <b>Skip intro</b> and <b>Skip credits</b> appear once two recordings of a show exist: their theme and end music are compared. <b>Rules and settings → Library folders</b> picks where shows and movies go.</p>
     <p>A recording takes a tuner when it needs one. A minute before, anyone watching the channel it will stop sees a warning.</p>`],
   ['🧹 Cleanup, library refresh and alerts', `<p>All three are in <b>Recordings → Rules and settings</b> and are off until turned on.</p>
     <p><b>Cleanup</b> deletes the oldest recordings when free space is low, and recordings watched to the end 30 days later. What it deleted is listed under <b>Recorded → Cleaned up</b>.</p>
@@ -37,6 +37,9 @@ const HELP = [
   ['📺 TVs, other apps and casting', `<p><b>TV remote mode</b> is a page for a TV's web browser, used with the remote's arrows and OK. LG, Fire TV and Sony TV browsers open it by themselves; the button below turns it on for this device. LG TVs can also install the SignalHop app from the release page; on a rooted LG TV, the README's one-line setup command installs it and saves this address.</p>
     <p><b>Watch in other apps</b> (Tuner panel) gives links for VLC, Kodi, TiviMate and similar apps. Anyone with the links can watch, so keep them at home.</p>
     <p><b>Cast</b> appears while watching, when this browser can cast: AirPlay in Safari, Chromecast in Chrome (only when SignalHop is opened over https).</p>`],
+  ['✨ AI on your NAS', `<p>Off until turned on in the <b>Tuner</b> panel. Everything stays on your network.</p>
+    <p><b>Smart guide</b> uses an Ollama server you already run. In the Guide, type a question such as <i>movies tonight</i> and press <b>✨ Ask</b> or Enter. The AI only turns the question into a search; the shows always come from the real guide. <b>✨ Tonight</b> picks three shows from your favorite channels.</p>
+    <p><b>AI captions</b> use a Whisper server: recordings saved without captions get them, and <b>CC</b> shows them. On the TV, <b>✨ Ask</b> is among the list's buttons.</p>`],
   ['📡 Antenna and signal', `<p><b>Antenna</b> is for aiming the antenna with a phone in your hand. Pick a station, turn the antenna slowly, and watch <b>Quality</b>: aim for above 80%. <b>Tone</b> beeps higher as it improves.</p>
     <p><b>Check all stations</b> scores the spot you are in; save each spot to compare them in <b>Best spots</b>.</p>`],
   ['🎛️ Tuners: who is using them', `<p>The badge at the top shows how many tuners are in use. The <b>Tuner</b> panel says what each one is doing: this browser, another viewer, a recording, Plex, or another device such as a TV.</p>

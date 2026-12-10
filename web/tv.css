@@ -34,6 +34,7 @@ html, body { margin: 0; height: 100%; background: var(--video-backdrop); color: 
 .row .shows { flex: 1; position: relative; overflow: hidden; }
 .cell { position: absolute; top: 0; bottom: 0; box-sizing: border-box; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 40px; }
 .cell.now { border-color: var(--main-button); }
+.cell.rec { border: 2px solid var(--recording); }
 .cell.rec:before { content: "● "; color: var(--recording); }
 .cell.focus { outline-offset: -2px; }
 .detail { position: absolute; left: 24px; right: 24px; bottom: 16px; height: 78px; background: var(--panel); border-radius: 10px; padding: 10px 16px; box-sizing: border-box; overflow: hidden; }
@@ -42,3 +43,9 @@ html, body { margin: 0; height: 100%; background: var(--video-backdrop); color: 
 .sheet { position: fixed; left: 15%; right: 15%; top: 12%; background: var(--panel); border: 2px solid var(--border); border-radius: 14px; padding: 20px 28px; }
 .sheet p { line-height: 1.5; }
 .sheet .ch { margin-bottom: 8px; }
+.askq { width: 100%; box-sizing: border-box; font: inherit; padding: 12px 16px; background: var(--card); color: var(--text); border: 2px solid var(--focus-ring); border-radius: 10px; }
+.tonight { margin: 0 0 8px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.grid .tonight + .ghead + .grows { top: 90px; }
+.cues { position: fixed; left: 10%; right: 10%; bottom: 8%; margin: 0; text-align: center; font-size: 1.5rem; white-space: pre-line; }
+.cues span { background: var(--video-backdrop); padding: 4px 14px; border-radius: 4px; }
+.skip { position: fixed; right: 4%; bottom: 14%; margin: 0; background: var(--panel); border: 2px solid var(--focus-ring); border-radius: 10px; padding: 10px 18px; font-size: 1.3rem; }

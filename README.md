@@ -116,8 +116,20 @@ first one found is used, and the others are offered in the **Tuner** panel.
 
 ## Recording and rewind
 
-Recording turns on when a writable folder is mounted at `/recordings`. Mounting the TV
-folder of a media library there puts finished recordings straight into that library.
+Recording turns on when a writable folder is mounted at `/recordings` (or at the path in
+`RECORDINGS_DIR`). Two ways to use it:
+
+- **A whole media library** (recommended): mount the library's top folder, the one that
+  holds its TV and movies folders. Then, in **Recordings → Rules and settings → Library
+  folders**, **Browse…** to pick the TV shows folder and the movies folder. The browser shows
+  only folders, with how many videos each holds, and cannot leave the mounted folder;
+  anyone who can open SignalHop can see those folder names.
+- **One folder:** mount, for example, a library's TV folder; movies then go to `Movies/`
+  inside it.
+
+SignalHop's own files (the schedule, broadcasts being converted, the rewind buffer) stay
+in `.signalhop` at the top of the mounted folder. Changing the mount later starts a new
+schedule unless that `.signalhop` folder is moved along.
 
 - **Record:** the Record button records the show on now until it ends. Tapping a show in
   the Guide offers recording that show, or the series (new episodes only, or every episode
@@ -134,8 +146,11 @@ folder of a media library there puts finished recordings straight into that libr
   being recorded plays from the recording and needs no second tuner.
 - **Names:** `Show/Season 01/Show - S01E04 - Episode.mkv`; shows the guide numbers by
   date get `Show/Season 2026/Show - 2026-12-10 - Episode.mkv`; movies get
-  `Movies/Title (Year)/Title (Year).mkv`. Captions are saved beside the video as
+  `Title (Year)/Title (Year).mkv` in the movies folder. Captions are saved beside the video as
   `.en.srt`. Names come from the guide; media servers then match them to their own data.
+  When the folder already holds the show or movie under a tagged name such as `Show {tmdb-1234}` or
+  `Show [tvdb-5678]`, recordings go into that folder, so an existing library keeps its match.
+  Cleanup only ever deletes SignalHop's own recordings.
 - **Format:** **AV1** (default) converts each finished recording at low priority with
   SVT-AV1 on the processor (or the GPU, when it passes a test encode), usually to a
   fraction of the broadcast's size. **Original** keeps the broadcast as is, only moved into
@@ -144,8 +159,17 @@ folder of a media library there puts finished recordings straight into that libr
 - **Ad breaks (experimental):** short black, silent moments are used to guess ad breaks,
   shown as a **Skip ad** button when watching. **Cut ads** removes them from the saved
   file instead (AV1 only, off by default); a wrong guess cuts part of the show.
-- **Intros and credits:** not detected. Plex, Jellyfin and Emby find intros and credits
-  in library files themselves.
+- **Intros and credits (experimental):** found by comparing a recording's sound with an
+  earlier recording of the same show: the theme and the end music repeat, the episode
+  does not. Only the first 10 minutes after the scheduled start and the last 6 before the
+  scheduled end are compared, so the show before or after is never taken for this one.
+  A show's first recording gets them once a second one is saved. Not done when ads are cut.
+  **Skip intro** and **Skip credits** appear when watching, on the page and the TV (OK on
+  the remote).
+- **Marks in the files:** ad breaks, intro and credits are saved as chapters in the file
+  and in an `.edl` file beside it (ads as commercial breaks, intro and credits as scene
+  markers), which Kodi and Jellyfin can use. Plex reads neither: it finds intros and
+  credits itself (with Plex Pass) and does not skip ads.
 - **Rewind:** pause, back 10 s, forward 30 s, or tap the bar. With `/recordings` the
   last 3½ hours of the channel being watched are kept there (a few GB per hour of HD,
   depending on the picture) and deleted as playback moves on or stops; without it, 10 minutes are kept in RAM.
@@ -234,6 +258,36 @@ the Tuner panel shows Plex's use. When every tuner is busy, the media server get
   expires after 12 hours, not the sign-in. Changing the channel in the page stops what
   the TV shows; closing the page while casting keeps it playing.
 
+## AI on your NAS (optional)
+
+Off until switched on in the **Tuner** panel, under **AI on this NAS**. Everything stays on the
+home network, and SignalHop never downloads a model.
+
+- **Smart guide** uses an [Ollama](https://ollama.com) server already running on the network.
+  - Switching it on looks for Ollama on this machine and on the host running the container,
+    on port 11434 and on 30068 (TrueNAS's Ollama app), or uses the address entered.
+  - It then tests each model Ollama already has (5.5 GB or smaller) on three fixed guide
+    questions and keeps the one that answers the most correctly, the fastest one among equals.
+    **Test models** runs the test again.
+  - In the **Guide**, a question of two or more words gets a **✨ Ask** button (or press
+    Enter): "movies tonight", "football this weekend", "christmas movies". The model only
+    turns the question into a search (words, kinds of show, days, times); SignalHop corrects
+    what small models often get wrong and searches the real guide, so it cannot make up shows.
+    The guide reaches about two days ahead.
+  - **✨ Tonight** above the guide: three picks from the favorite channels (or the first
+    channels), made once an hour. The model only picks; the label (movie, sports, new
+    episode) comes from the guide.
+- **AI captions** use a speech-to-text server on the network, for example whisper.cpp's
+  `whisper-server` or another Whisper server with an OpenAI-style API.
+  - Recordings already keep the broadcast's own captions as `<name>.en.srt`. A recording
+    saved without any (the broadcast sent none, or ad cutting left them out) has its sound sent
+    to the Whisper server, and the captions are saved in that same file, where Plex, Jellyfin and
+    Emby find them.
+  - **CC** shows a recording's captions over the picture, on the page and on the TV.
+- Both share the GPU, so SignalHop sends one AI job at a time.
+- The TV page has the same: **✨ Ask** among the list's buttons (the TV's on-screen keyboard
+  opens), tonight's picks above the guide grid, and **CC** for a recording's captions.
+
 ## Hardware encoding (optional)
 
 Software encoding is heavy: in testing, one High stream kept about one and a half desktop
@@ -274,7 +328,7 @@ All settings are optional.
 - `/tmp/hls` (RAM, `tmpfs`): live video chunks when there is no recordings folder. Nothing
   in it is worth keeping. 10 minutes of rewind take up to about 400 MB per viewer; the
   example compose file allows 1 GB, and only what is used counts.
-- `/recordings` (optional host folder, for example a media library's TV folder):
+- `/recordings` (optional host folder: a media library's top folder, or its TV folder):
   recordings and their work files (see [Recording and rewind](#recording-and-rewind)).
 - `/config` (optional host folder): holds `settings.json` with the tuner picked in the
   page, the hardware-encoding switch, hashes of current sign-ins, the library-refresh
@@ -339,6 +393,12 @@ panel on phones) and in the first lines of the log. Images built by hand show `d
 | `POST /api/tuner` | `{host}`: switch to the tuner at that address (refused when `HDHR_IP` is set) |
 | `GET /api/guide` | Shows of the next three hours per channel (at least now and next) |
 | `GET /api/guide/ahead` | Shows of about the next two days per channel, for the TV guide grid |
+| `GET`/`POST /api/ai` | AI settings: `{guide, ollama, captions, whisper}`; turning the smart guide on finds Ollama and tests its models |
+| `POST /api/ai/pick` | Test Ollama's models again and keep the best |
+| `GET /api/ai/ask?q=` | A question in plain words: the search made of it, and the shows found |
+| `GET /api/ai/tonight?ch=` | Three picks for tonight from those channels (comma-separated) |
+| `POST /api/ai/whisper/test` | Send a second of silence to the Whisper server |
+| `POST /api/dvr/jobs/<id>/captions`, `GET …/cues` | Make AI captions for a recording; a recording's captions as timed lines |
 | `GET /tv-setup.sh` | The LG TV setup script, for this version (no sign-in: a TV's shell cannot sign in) |
 | `POST /api/tuner/stop` | `{stream}`: stop SignalHop's use of a tuner (everyone sharing it), by the tag `/api/status` gives |
 | `POST /api/tuner/free` | `{tuner}` (such as `tuner1`): make the tuner drop what another device is watching, through the tuner's control port (TCP 65001) |
@@ -350,6 +410,8 @@ panel on phones) and in the first lines of the log. Images built by hand show `d
 | `POST /api/dvr/rules`, `PUT`/`DELETE /api/dvr/rules/<id>` | Add a rule (`{kind: "series", seriesId, newOnly, channel, keep}` or `{kind: "time", channel, title, start, minutes, repeat}`; either may add `before`, `after`), change one, or remove one and its planned recordings |
 | `POST /api/dvr/jobs/<id>/cancel`, `/retry`, `/position` | Stop or skip a recording, convert a failed one again, remember where playback stopped |
 | `DELETE /api/dvr/jobs/<id>` | Delete a recording and its file |
+| `GET /api/dvr/folders?path=` | Folders inside the recordings folder, with how many videos each holds |
+| `POST /api/dvr/folders` | `{tv, movies}`: where finished recordings go, inside the recordings folder |
 | `POST /api/dvr/settings` | `{format, cutAds, keepOriginal, padBefore, padAfter, lowSpaceGB, cleanLow, cleanWatched}` |
 | `GET /api/outside`, `POST /api/outside/library`, `POST /api/outside/alerts` | Library refresh and alert settings (`{kind, url, key}`; `{url, clear, failed, missed, lowSpace, saved}`); a blank key or address keeps the saved one |
 | `POST /api/outside/library/test`, `POST /api/outside/alerts/test` | Check the media server, send a test alert |

@@ -137,13 +137,13 @@ func TestRewindPlaylist(t *testing.T) {
 }
 
 func TestExportArgs(t *testing.T) {
-	a := strings.Join(exportArgs("in.ts", "out.mkv", "av1", []int{1}, [][2]float64{{10, 70}}, true, false), " ")
+	a := strings.Join(exportArgs("in.ts", "out.mkv", "av1", []int{1}, [][2]float64{{10, 70}}, true, false, ""), " ")
 	for _, want := range []string{"libsvtav1", "-map 0:1", "select='not(between(t,10.00,70.00))'", "-c:a ac3"} {
 		if !strings.Contains(a, want) {
 			t.Errorf("AV1 cut args lack %q: %s", want, a)
 		}
 	}
-	if a := strings.Join(exportArgs("in.ts", "out.mkv", "original", []int{1, 2}, nil, false, false), " "); !strings.Contains(a, "-c copy") {
+	if a := strings.Join(exportArgs("in.ts", "out.mkv", "original", []int{1, 2}, nil, false, false, ""), " "); !strings.Contains(a, "-c copy") {
 		t.Errorf("original should copy: %s", a)
 	}
 }

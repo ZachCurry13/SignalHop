@@ -68,6 +68,7 @@ func registerDVR(mux *http.ServeMux, d *dvr) {
 		}
 		writeJSON(w, http.StatusOK, d.view())
 	}
+	registerLibrary(mux, d)
 
 	// Record one show from the guide, or the show on now. Details come from the guide, not the page.
 	mux.HandleFunc("POST /api/dvr/record", func(w http.ResponseWriter, r *http.Request) {
@@ -176,7 +177,10 @@ func registerDVR(mux *http.ServeMux, d *dvr) {
 		}
 		req.PadBefore, req.PadAfter = clamp(req.PadBefore, 0, 30), clamp(req.PadAfter, 0, 60)
 		req.LowSpaceGB = clamp(req.LowSpaceGB, 1, 100000)
-		reply(w, d.store.update(func(db *dvrDB) { db.Settings = req }))
+		reply(w, d.store.update(func(db *dvrDB) {
+			req.TVFolder, req.MovieFolder = db.Settings.TVFolder, db.Settings.MovieFolder // set by /api/dvr/folders
+			db.Settings = req
+		}))
 	})
 }
 

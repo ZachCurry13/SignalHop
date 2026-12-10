@@ -22,6 +22,8 @@ type settings struct {
 	Alerts  alertConf   `json:"alerts,omitempty"`
 	// IPTVKey is the secret in the links for other apps (iptv.go); empty means off.
 	IPTVKey string `json:"iptvKey,omitempty"`
+	// AI on the home network (ai.go): addresses and switches, off by default.
+	AI aiConf `json:"ai,omitempty"`
 }
 
 // store keeps settings in memory and, when the folder is mounted and writable, in <dir>/settings.json.

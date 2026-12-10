@@ -13,6 +13,8 @@
        frame around the video shows sound with a black picture. -->
   <video id="video" autoplay playsinline></video>
   <p class="toast" id="toast"></p>
+  <p class="cues" id="cues" hidden></p>
+  <p class="skip" id="skip" hidden></p>
   <div class="banner" id="banner" hidden>
     <span class="num" id="b-num"></span>
     <div class="what"><b id="b-title"></b><small id="b-sub"></small><div class="bar"><i id="b-bar"></i></div></div>
@@ -21,6 +23,7 @@
   <aside class="side" id="side" hidden>
     <div class="tvbar">
       <button type="button" class="tvbtn" id="t-guide">Guide</button>
+      <button type="button" class="tvbtn" id="t-ask" hidden>✨ Ask</button>
       <button type="button" class="tvbtn" id="t-recordings">Recordings</button>
       <button type="button" class="tvbtn" id="t-help">Help</button>
       <button type="button" class="tvbtn" id="t-exit">Exit TV mode</button>
@@ -28,6 +31,7 @@
     <div class="list" id="list"><p class="hint">Loading channels…</p></div>
   </aside>
   <section class="grid" id="grid" hidden>
+    <p class="tonight" id="g-tonight" hidden></p>
     <div class="ghead" id="g-head"></div>
     <div class="grows" id="g-rows"></div>
     <div class="detail" id="g-detail"></div>
@@ -35,16 +39,25 @@
   <div class="sheet" id="help" hidden>
     <h2>TV remote</h2>
     <p><b>CH ▲▼</b> or <b>0–9</b> change channel (<b>−</b> types the “.” in 9.3) · <b>OK</b> or <b>LIST</b> channel list</p>
-    <p><b>GUIDE</b> guide grid · <b>INFO</b> what's on · <b>FAV</b> favorites only · <b>CC</b> captions</p>
+    <p><b>GUIDE</b> guide grid · <b>INFO</b> what's on · <b>FAV</b> favorites only · <b>CC</b> captions · <b>✨ Ask</b> (in the list's buttons) asks the guide in plain words</p>
     <p><b>❚❚ ▶</b> pause and play · <b>◀◀ ▶▶</b> back 10 s, ahead 30 s · <b>■</b> back to live · <b>REC</b> record</p>
     <p><b>Red</b> Recordings · <b>Green</b> Guide · <b>Yellow</b> channel list · <b>Blue</b> this help · <b>BACK</b> closes</p>
     <p>Multiview, the antenna screen and settings are on the full page, on a phone or computer.</p>
+    <p><b>Recording</b> needs a recordings folder: in SignalHop's app settings on the NAS, add a folder mounted at <b>/recordings</b> that the app can write to.</p>
+    <p><b>GUIDE</b> and <b>LIST</b> open the TV's own screens: LG keeps them for itself. Use <b>Green</b> for the guide and <b>Yellow</b> or <b>OK</b> for the list, or have LG Input Hook (from the Homebrew Channel) turn GUIDE into Green (code 404) and LIST into Yellow (405). The code below shows what a button sends.</p>
     <p class="hint">Last button pressed: <span id="keycode">none yet</span> · Back closes</p>
+  </div>
+  <div class="sheet" id="ask" hidden>
+    <h2>✨ Ask the guide</h2>
+    <p class="hint">For example: movies tonight, football this weekend, cooking shows</p>
+    <input id="ask-q" class="askq" autocomplete="off" spellcheck="false" maxlength="200">
+    <p class="hint">OK searches · Back closes</p>
   </div>
   <div class="sheet" id="menu" hidden><h2 id="m-title"></h2><div id="m-items"></div></div>
   <script src="/tv.js"></script>
   <script src="/tv-list.js"></script>
   <script src="/tv-guide.js"></script>
+  <script src="/tv-ai.js"></script>
   <script src="/tv-keys.js"></script>
 </body>
 </html>

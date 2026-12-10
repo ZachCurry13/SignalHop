@@ -50,7 +50,11 @@ type job struct {
 	Ads      [][2]float64 `json:"ads,omitempty"`
 	Position float64      `json:"position,omitempty"` // where playback stopped
 	Conflict bool         `json:"conflict,omitempty"`
-	Watched  int64        `json:"watched,omitempty"` // when playback first reached the end
+	Watched  int64        `json:"watched,omitempty"`  // when playback first reached the end
+	Captions string       `json:"captions,omitempty"` // AI captions (captions.go): waiting, making, made or failed
+	Intro    []float64    `json:"intro,omitempty"`    // [start, end] seconds in the library file (dvr_marks.go)
+	Credits  []float64    `json:"credits,omitempty"`
+	Cut      bool         `json:"cut,omitempty"` // ads were cut out: times differ from the broadcast
 }
 
 // rule records a series by its guide ID, or a channel at set times.
@@ -78,6 +82,8 @@ type dvrSettings struct {
 	LowSpaceGB   int    `json:"lowSpaceGB"`   // free space below this is "low": an alert, and cleanup if on
 	CleanLow     bool   `json:"cleanLow"`     // delete the oldest recordings while space is low
 	CleanWatched bool   `json:"cleanWatched"` // delete a recording 30 days after it was watched to the end
+	TVFolder     string `json:"tvFolder"`     // inside the recordings folder; "" or "." is the folder itself
+	MovieFolder  string `json:"movieFolder"`  // inside the recordings folder; "" means Movies
 }
 
 type dvrDB struct {

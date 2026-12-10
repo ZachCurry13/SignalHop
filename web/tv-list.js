@@ -78,7 +78,7 @@ function mark() {
 }
 // sideKey handles a remote key while the panel is open.
 function sideKey(k) {
-  if (k === 'back') { if (side.view === 'recordings') openSide('channels'); else closeSide(); return; }
+  if (k === 'back') { if (side.view !== 'channels') openSide('channels'); else closeSide(); return; }
   if (k === 'ok') { var t = targets()[side.at]; if (t) t.click(); return; }
   if (side.zone === 'bar') {
     if (k === 'left') side.at--;

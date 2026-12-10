@@ -73,9 +73,21 @@ func (d *dvr) process(ctx context.Context, id string) error {
 	}
 	audio := audioStreams(ctx, raw)
 	cut := set.Format == "av1" && set.CutAds && len(ads) > 0
+	var intro, credits []float64
+	chap := ""
+	if !cut {
+		intro, credits = d.markEpisode(ctx, &j, raw, ads)
+		if ms := marksOf(ads, intro, credits); len(ms) > 0 {
+			chap = filepath.Join(d.work, "tmp", id+".chapters")
+			defer os.Remove(chap)
+			if chapters(chap, length, ms) != nil {
+				chap = ""
+			}
+		}
+	}
 	tmp := filepath.Join(d.work, "tmp", id+".mkv")
 	defer os.Remove(tmp)
-	if err := d.export(ctx, raw, tmp, set.Format, audio, ads, cut); err != nil {
+	if err := d.export(ctx, raw, tmp, set.Format, audio, ads, cut, chap); err != nil {
 		return err
 	}
 	want := length
@@ -87,8 +99,7 @@ func (d *dvr) process(ctx context.Context, id string) error {
 	if err != nil || got < want*0.9 {
 		return fmt.Errorf("the converted file is too short (%.0f of %.0f s); conversion failed", got, want)
 	}
-	rel := freeName(d.dir, libraryPath(&j))
-	final := filepath.Join(d.dir, rel)
+	final, saved := d.place(&j, set)
 	if err := os.MkdirAll(filepath.Dir(final), 0o777); err != nil { // the umask decides; media servers must read these
 		return err
 	}
@@ -97,6 +108,7 @@ func (d *dvr) process(ctx context.Context, id string) error {
 	}
 	if !cut {
 		captions(ctx, raw, strings.TrimSuffix(final, ".mkv")+".en.srt")
+		writeEDL(final, ads, intro, credits)
 	}
 	size := int64(0)
 	if fi, err := os.Stat(final); err == nil {
@@ -108,40 +120,47 @@ func (d *dvr) process(ctx context.Context, id string) error {
 	}
 	saveIgnoringDamage(d.store.update(func(db *dvrDB) {
 		if x := db.job(id); x != nil {
-			x.Status, x.File, x.Size, x.Length, x.Ads = "done", rel, size, got, ads
+			x.Status, x.File, x.Size, x.Length, x.Ads = "done", saved, size, got, ads
+			x.Intro, x.Credits, x.Cut = intro, credits, cut
 			if !keepRaw {
 				x.Raw = ""
 			}
 		}
 	}))
-	log.Printf("recording %s: saved as %s", id, rel)
+	log.Printf("recording %s: saved as %s", id, saved)
 	d.alertJob(id, alertSaved, "recording saved")
+	d.queueCaptions(id)
 	d.refreshLibrary()
 	d.cleanup(time.Now())
 	return nil
 }
 
 // export writes the library copy: AV1 (smaller) or the broadcast as is.
-func (d *dvr) export(ctx context.Context, raw, out, format string, audio []int, ads [][2]float64, cut bool) error {
+func (d *dvr) export(ctx context.Context, raw, out, format string, audio []int, ads [][2]float64, cut bool, chap string) error {
 	d.mu.Lock()
 	hw := d.av1HW
 	d.mu.Unlock()
 	if format == "av1" && hw {
-		if err := runLow(ctx, exportArgs(raw, out, format, audio, ads, cut, true)); err == nil {
+		if err := runLow(ctx, exportArgs(raw, out, format, audio, ads, cut, true, chap)); err == nil {
 			return nil
 		}
 		log.Printf("AV1 on the GPU failed; converting on the CPU instead")
 	}
-	return runLow(ctx, exportArgs(raw, out, format, audio, ads, cut, false))
+	return runLow(ctx, exportArgs(raw, out, format, audio, ads, cut, false, chap))
 }
 
-func exportArgs(raw, out, format string, audio []int, ads [][2]float64, cut, hw bool) []string {
+// chap, when set, is a chapter file (dvr_marks.go) to put in the library copy.
+func exportArgs(raw, out, format string, audio []int, ads [][2]float64, cut, hw bool, chap string) []string {
 	args := []string{"-hide_banner", "-nostats", "-loglevel", "error", "-y"}
 	if hw {
 		args = append(args, "-vaapi_device", vaapiDevice)
 	}
 	args = append(args, probeMore...)
-	args = append(args, "-i", raw, "-map", "0:v:0")
+	args = append(args, "-i", raw)
+	if chap != "" {
+		args = append(args, "-f", "ffmetadata", "-i", chap, "-map_chapters", "1")
+	}
+	args = append(args, "-map", "0:v:0")
 	for _, i := range audio {
 		args = append(args, "-map", "0:"+strconv.Itoa(i))
 	}
