@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -200,18 +199,4 @@ func (g *guide) register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/guide/ahead", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, aheadOnly(g.upcoming(), time.Now().Unix()))
 	})
-}
-
-// aheadOnly drops shows that have ended and sorts each channel by start.
-func aheadOnly(all map[string][]program, now int64) map[string][]program {
-	out := map[string][]program{}
-	for num, list := range all {
-		for _, p := range list {
-			if p.End > now {
-				out[num] = append(out[num], p)
-			}
-		}
-		sort.Slice(out[num], func(i, j int) bool { return out[num][i].Start < out[num][j].Start })
-	}
-	return out
 }

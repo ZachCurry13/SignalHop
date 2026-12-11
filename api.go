@@ -99,11 +99,9 @@ func registerAPI(mux *http.ServeMux, dev *device, m *manager, enc *encoder, d *d
 			jsonError(w, http.StatusBadRequest, "quality must be high, mobile or antenna")
 			return
 		}
-		if req.Recording == "" {
-			if err := locks.allow(req.Channel, req.Pin); err != nil {
-				jsonError(w, http.StatusForbidden, err.Error())
-				return
-			}
+		if err := locks.allowPlay(req, d); err != nil {
+			jsonError(w, http.StatusForbidden, err.Error())
+			return
 		}
 		opts, label, err := playSource(req, dev, d)
 		if err != nil {

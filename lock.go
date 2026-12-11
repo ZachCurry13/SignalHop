@@ -68,6 +68,26 @@ func (l *channelLock) allow(channel, pin string) error {
 	return l.check(c, pin)
 }
 
+// allowPlay checks a play request: a locked channel, or a recording made from one.
+// Antenna readings play no picture, so they are not locked.
+func (l *channelLock) allowPlay(req playRequest, d *dvr) error {
+	if req.Quality == "antenna" {
+		return nil
+	}
+	ch := req.Channel
+	if req.Recording != "" {
+		ch = ""
+		if d != nil {
+			d.store.read(func(db *dvrDB) {
+				if j := db.job(req.Recording); j != nil {
+					ch = j.Channel
+				}
+			})
+		}
+	}
+	return l.allow(ch, req.Pin)
+}
+
 func registerLock(mux *http.ServeMux, st *store) {
 	locks.st = st
 	mux.HandleFunc("GET /api/lock", func(w http.ResponseWriter, _ *http.Request) {

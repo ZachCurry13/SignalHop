@@ -33,7 +33,7 @@ async function mvTune(t, num) {
   t.note.textContent = 'Tuning ' + num + '…';
   t.note.hidden = false;
   try {
-    const res = await postJSON('/api/play', { session: t.session, channel: num, quality: 'mobile', audio: 0 });
+    const res = await postJSON('/api/play', { session: t.session, channel: num, quality: 'mobile', audio: 0, pin: sessionStorage.getItem('signalhop.pin') || '' });
     if (token !== t.token) { stop(res.session); return; }
     t.session = res.session;
     if (window.Hls && Hls.isSupported()) {
@@ -49,7 +49,7 @@ async function mvTune(t, num) {
     mvApply(t);
     t.video.play().catch(() => {});
   } catch (e) {
-    if (token === t.token) t.note.textContent = e.message;
+    if (token === t.token) { t.note.textContent = e.message; askPin(e, () => mvTune(t, num)); }
   }
 }
 

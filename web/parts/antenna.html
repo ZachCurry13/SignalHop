@@ -1,0 +1,55 @@
+  <dialog id="antenna" class="dialog antenna" aria-labelledby="ant-title">
+    <div class="ant-head"><h2 id="ant-title">Antenna</h2><button type="button" class="icon-btn" id="ant-done">Done</button></div>
+    <section id="ant-live" class="ant-body">
+      <div class="station">
+        <select id="ant-channel" aria-label="Station to measure"></select>
+        <span class="hint" id="ant-where"></span>
+      </div>
+      <svg class="graph" id="ant-graph" viewBox="0 0 120 100" preserveAspectRatio="none" role="img" aria-label="Signal over the last 2 minutes">
+        <line class="target" x1="0" x2="120" y1="23" y2="23"></line>
+        <polyline class="strength" points=""></polyline>
+        <polyline class="quality" points=""></polyline>
+      </svg>
+      <div class="sig-hist" id="sig-hist" hidden><div class="bars" id="sig-bars"></div><p class="hint" id="sig-hist-note"></p></div>
+      <p class="hint graph-key">Last 2 minutes: <span class="good">quality</span>, strength (faint). Dashed line: 80% quality.</p>
+      <div class="big" id="m-strength"><div class="label"><span>Signal strength</span><span class="peak-text"></span></div>
+        <div class="val">–</div><div class="meter"><div class="fill"></div><div class="peak"></div></div></div>
+      <div class="big" id="m-quality"><div class="label"><span>Signal quality</span><span class="peak-text"></span></div>
+        <div class="val">–</div><div class="meter"><div class="fill"></div><div class="peak"></div></div></div>
+      <div class="big" id="m-symbol"><div class="label"><span>Errors (symbol quality)</span><span class="peak-text"></span></div>
+        <div class="val">–</div><div class="meter"><div class="fill"></div><div class="peak"></div></div></div>
+      <p class="hint">Quality matters more than strength; a very strong signal can still be poor. Aim for quality above 80% and errors at 100% (no errors). Turn the antenna slowly and wait a second at each spot. The white mark is the best reading so far.</p>
+      <div class="btnrow">
+        <button type="button" class="icon-btn" id="ant-tone" aria-pressed="false">Tone: off</button>
+        <button type="button" class="icon-btn" id="ant-reset">Reset peak</button>
+      </div>
+      <button type="button" class="main-btn wide" id="ant-scan">Check all stations</button>
+    </section>
+    <section id="ant-scan-view" class="ant-body" hidden>
+      <p class="hint" id="scan-summary" role="status"></p>
+      <div class="overall" id="overall" hidden>
+        <div class="hint">Overall for this spot</div>
+        <div class="val" id="overall-val">–</div>
+        <div class="meter"><div class="fill" id="overall-fill"></div></div>
+        <div class="hint" id="overall-sub"></div>
+      </div>
+      <form class="row namebox" id="spot-form" hidden>
+        <input id="spot-name" maxlength="40" placeholder="Name this spot, e.g. Attic, facing north" aria-label="Name this spot">
+        <button type="submit" class="main-btn">Save</button>
+      </form>
+      <table class="scan">
+        <thead><tr><th>Station</th><th>Quality</th><th>Strength</th><th>Change</th></tr></thead>
+        <tbody id="scan-rows"></tbody>
+      </table>
+      <p class="hint">Results are saved in this browser: move the antenna, check again and compare. "Change" is quality compared with the last check. Overall is the average quality of all stations, with a station that doesn't lock counted as 0%.</p>
+      <div id="spots-box" hidden>
+        <p class="hint">Best spots</p>
+        <table class="scan spots"><thead><tr><th>#</th><th>Spot</th><th>Overall</th><th>Locked</th></tr></thead><tbody id="spot-rows"></tbody></table>
+        <button type="button" class="icon-btn" id="spots-clear">Clear saved spots</button>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="icon-btn" id="scan-back">Back</button>
+        <button type="button" class="main-btn" id="scan-again">Check again</button>
+      </div>
+    </section>
+  </dialog>
