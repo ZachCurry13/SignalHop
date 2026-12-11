@@ -120,8 +120,14 @@ first one found is used, and the others are offered in **⚙ Settings → Tuner 
 - **Now playing** and the **Guide** come from SiliconDust's guide service. To use it, SignalHop sends the
   tuner's own guide access code (`DeviceAuth`, read from the tuner) to `api.hdhomerun.com`,
   as the official HDHomeRun app does. If the service is unreachable, the lines just don't show.
+  Channel logos and show pictures load straight from SiliconDust's image server
+  (`img.hdhomerun.com`) in each viewer's browser.
 - **Home screen:** use the browser's "Add to Home Screen". On iPhone it then opens full
-  screen. Over plain `http`, Android adds a shortcut rather than a full app install.
+  screen. Over plain `http`, Android adds a shortcut rather than a full app install;
+  **Install app** explains the Chrome setting that allows it. For an install with no
+  setting, reach SignalHop over `https`: for example Tailscale's HTTPS certificates with
+  `tailscale serve --bg <port>` on the NAS give an `https://<name>.<tailnet>.ts.net`
+  address (each phone then needs Tailscale on), or a reverse proxy with its own domain.
 
 ## Recording and rewind
 
@@ -364,6 +370,7 @@ All settings are optional.
 | `RECORDINGS_DIR` | `/recordings` | Recordings and the long rewind buffer; recording is off if it is not writable |
 | `TZ` | UTC | Time zone for recording names and schedules |
 | `SIGNALHOP_USERNAME` / `SIGNALHOP_PASSWORD` | unset | Turn on sign-in when both are set |
+| `UPDATE_CHECK` | on | `off` stops the daily check for a newer release (one request to GitHub's release list a day) |
 
 ### Storage
 
@@ -409,7 +416,9 @@ and `latest`), where `<owner>` is the repository owner in lowercase. See the
 repository's **Packages** section for the exact name and tags. To use it instead of
 building, replace `build: .` and `image:` in `docker-compose.yml` with that image.
 
-The container never updates itself. To update, pull a newer version tag. Pin an exact
+The container never updates itself. Once a day it asks GitHub for the newest release;
+when one is out, the page shows it next to the version (**v1.2.3 · v1.2.4 is out**) and
+**⚙ Settings → Tuner and playback** says how to update. To update, pull a newer version tag. Pin an exact
 version (such as `1.2.3`) rather than `latest`; TrueNAS may not re-pull a `latest` tag.
 The running version shows next to the name at the top of the page (and in **⚙ Settings → Tuner and playback**
 on phones) and in the first lines of the log. Images built by hand show `dev`.
@@ -511,6 +520,12 @@ Other devices using the tuner directly (a TV, the HDHomeRun app, another DVR) ea
 tuner of their own and cannot share SignalHop's.
 
 ## Releasing
+
+Dependabot watches the Go modules, the Docker base images and the GitHub Actions, and
+opens a pull request only for a known security hole (ordinary updates are off in
+`.github/dependabot.yml`). Merging it and releasing stay manual. hls.js and whisper.cpp are
+pinned by checksum in the `Dockerfile`; Alpine packages such as ffmpeg come with each
+release build.
 
 Push a version tag to build and publish the image:
 

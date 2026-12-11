@@ -80,10 +80,11 @@ function renderUsage(status) {
 }
 
 // The running version: beside the name, and in this panel (phones hide the name).
-api('/api/version').then(({ version }) => {
+api('/api/version').then(({ version, newer }) => {
   const v = /^[0-9]/.test(version) ? 'v' + version : version;
-  $('#version').textContent = v;
-  $('#about').textContent = 'SignalHop ' + v;
+  $('#version').textContent = v + (newer ? ` · v${newer} is out` : '');
+  $('#about').textContent = 'SignalHop ' + v + (newer
+    ? `. Version ${newer} is out: in TrueNAS, edit the app and change the image tag to ${newer} (or pull it with Docker). The release page says what changed.` : '');
 }).catch(() => {});
 
 // Theme: follow the device, or pin dark or light in this browser.
