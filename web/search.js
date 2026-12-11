@@ -70,9 +70,19 @@ function foundCard(f) {
   return card;
 }
 
+// Browse buttons: the guide's own kinds (guide_search.go), shown like a search.
+let browseKind = '';
+$('#guide-kinds').replaceChildren(...['Movies', 'Sports', 'News', 'Kids'].map((k) => {
+  const b = btn(k, () => { browseKind = browseKind === k ? '' : k; searchBox.value = ''; runSearch(); });
+  b.dataset.kind = k;
+  return b;
+}));
+
 async function runSearch() {
   const q = searchBox.value.trim();
-  const searching = q.length >= 2;
+  if (q) browseKind = '';
+  for (const b of $('#guide-kinds').children) b.setAttribute('aria-pressed', String(b.dataset.kind === browseKind));
+  const searching = q.length >= 2 || !!browseKind;
   $('#guide-grid').hidden = searching;
   $('#guide-note').hidden = searching;
   $('#search-results').hidden = !searching;
@@ -81,10 +91,11 @@ async function runSearch() {
   const token = ++searchToken;
   $('#search-note').textContent = 'Searching…';
   try {
-    const [found] = await Promise.all([api('/api/guide/search?q=' + encodeURIComponent(q)), loadDVR()]);
+    const query = browseKind ? 'kind=' + browseKind : 'q=' + encodeURIComponent(q);
+    const [found] = await Promise.all([api('/api/guide/search?' + query), loadDVR()]);
     if (token !== searchToken) return;
     $('#search-note').textContent = (found.length
-      ? `${found.length} show${found.length > 1 ? 's' : ''} found in the next two days`
+      ? `${found.length} ${browseKind ? browseKind.toLowerCase() : 'show'}${browseKind ? '' : found.length > 1 ? 's' : ''} found in the next two days`
       : 'Nothing found in the next two days. The free guide reaches about two days ahead.')
       + (dvr.enabled ? '' : '. ' + (dvr.off || 'Recording is off.'));
     $('#search-results').replaceChildren(...found.map(foundCard));
@@ -94,4 +105,4 @@ async function runSearch() {
 }
 
 searchBox.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 300); });
-guideDlg.addEventListener('close', () => { searchBox.value = ''; runSearch(); });
+guideDlg.addEventListener('close', () => { searchBox.value = ''; browseKind = ''; runSearch(); });

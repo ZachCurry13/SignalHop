@@ -18,14 +18,17 @@ const HELP = [
   ['⭐ Favorites and hidden channels', `<p><b>Favorite:</b> tap ☆ next to a channel. Favorites stay at the top of the list.</p>
     <p><b>Hide:</b> right-click a channel (press and hold on a phone).</p>
     <p><b>Unhide:</b> tap <b>“hidden · Show”</b> at the bottom of the channel list. Hidden channels then show faded, each with an <b>Unhide</b> button.</p>
-    <p>Favorites and hidden channels are saved in each browser, so each device has its own.</p>`],
-  ['📅 Guide and search', `<p><b>Guide</b> shows the next three hours on every channel. Tap a show to watch it, record it, or record the whole series.</p>
+    <p>Favorites and hidden channels are saved in each browser, so each device has its own. To keep them per person instead, pick a name in <b>⚙ Settings → Tuner and playback → Who's watching</b> (it also keeps each person's place in recordings).</p>`],
+  ['📅 Guide and search', `<p><b>Guide</b> shows three hours on every channel; <b>Tonight</b> and <b>Tomorrow</b> move it ahead. Tap a show to see what it is about, watch it, record it, record the whole series, or get a <b>🔔 reminder</b> 10 minutes before it starts (on every open SignalHop page and TV).</p>
+    <p><b>Movies</b>, <b>Sports</b>, <b>News</b> and <b>Kids</b> list everything of that kind in the next two days.</p>
     <p>The search box at the top of the Guide finds a show in the next two days, which is as far as the free guide reaches. Each airing has a <b>Record</b> button.</p>`],
   ['⏸ Pause and rewind', `<p>The bar under the picture pauses live TV (⏸), jumps back 10 seconds or ahead 30, and <b>Live</b> catches up. Tap anywhere on the bar to jump there.</p>
     <p>You can go back up to 3½ hours when a recordings folder is set up, otherwise 10 minutes. A paused channel keeps its tuner.</p>`],
   ['● Recording and series', `<p><b>● Record</b> (on the picture) saves the show that is on now, to the end. In the Guide, tap a show for <b>Record this show</b> or <b>Record series</b> (new episodes only, or every episode once).</p>
     <p><b>Recordings</b> lists what was recorded, what is planned and your rules. <b>Rules and settings</b> records a channel at a set time, once, daily, on weekdays or weekly.</p>
-    <p><b>Edit</b> on a rule changes it: the channel, time, how many episodes to keep, or how early to start and how late to end.</p>
+    <p><b>Follow a team, or record by words</b> (in Rules and settings) records every game with a team's name, or every show with words like <i>Christmas</i>, on any channel.</p>
+    <p><b>Edit</b> on a rule changes it: the channel, time, how many episodes to keep, how early to start and how late to end, and its priority when tuners run out.</p>
+    <p><b>Continue watching</b> at the top of Recordings picks up where you stopped. <b>Download…</b> saves a recording, full size or smaller for a phone.</p>
     <p>Recordings are saved in the recordings folder in the layout Plex, Jellyfin and Emby read, and by default shrunk to AV1. <b>Skip ad</b> appears where an ad break was guessed; it is not always right. <b>Skip intro</b> and <b>Skip credits</b> appear once two recordings of a show exist: their theme and end music are compared. <b>Rules and settings → Library folders</b> picks where shows and movies go.</p>
     <p>A recording takes a tuner when it needs one. A minute before, anyone watching the channel it will stop sees a warning.</p>`],
   ['🧹 Cleanup, library refresh and alerts', `<p>All three are in <b>Recordings → Rules and settings</b> and are off until turned on. Library refresh is also <b>⚙ Settings → Plex, Jellyfin or Emby</b>; the steps for finding a Plex token are next to it.</p>
@@ -46,6 +49,9 @@ const HELP = [
     <p>Everyone watching the same channel in SignalHop shares one tuner, and <b>👁 2 watching</b> on the picture says how many are. <b>“All tuners are busy”</b> means every tuner is showing a different channel.</p>
     <p><b>Scan for channels</b> (in the same panel) looks for channels again after moving the antenna. It takes every tuner for a few minutes.</p>
     <p><b>Stop</b> ends SignalHop's use of a tuner. <b>Free tuner</b> takes a tuner back from another device; that device's picture stops.</p>`],
+  ['🏈 Score, lock, backup', `<p>During an NFL, college, NBA, WNBA, NHL or MLB game, a <b>score bar</b> stays over the picture, also through the commercials. Turn it off in <b>⚙ Settings → Tuner and playback</b>.</p>
+    <p><b>🔒 Lock channels with a PIN</b> (same place) asks for the PIN before those channels play, on every device. On a TV, type it with the number buttons, then OK.</p>
+    <p><b>💾 Back up or restore settings</b> saves favorites, people, display choices and recording rules in one file.</p>`],
 ];
 
 const TOUR = [

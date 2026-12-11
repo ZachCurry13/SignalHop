@@ -66,3 +66,17 @@
 .said-q { width: 100%; margin: 4px 0 8px; }
 .said-hit { display: block; width: 100%; text-align: left; font: inherit; color: var(--text); cursor: pointer; }
 .found-head .show-pic + div { flex: 1; min-width: 12rem; }
+/* Recordings: series groups, posters, continue watching (recgroups.js) */
+#rec-list .item > .show-pic { width: 72px; height: 54px; }
+details.series { border-bottom: 1px solid var(--border); }
+details.series > summary { display: flex; align-items: center; gap: 8px; padding: 8px 4px; cursor: pointer; }
+details.series > summary .show-pic { width: 72px; height: 54px; margin: 0; }
+details.series > .item { padding-left: 24px; }
+.unseen-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--main-button); margin-right: 6px; vertical-align: middle; }
+.cont-strip { display: flex; gap: 10px; overflow-x: auto; padding: 4px 0 10px; }
+.poster { flex: none; width: 150px; display: flex; flex-direction: column; gap: 4px; text-align: left; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 6px; color: var(--text); cursor: pointer; }
+.poster .show-pic { width: 100%; height: 84px; margin: 0; }
+.poster .p-title { font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.poster .prog { display: block; height: 3px; background: var(--meter-track); border-radius: 2px; overflow: hidden; }
+.poster .prog i { display: block; height: 100%; background: var(--main-button); }
+.item > .show-pic + div { flex: 1; min-width: 0; }

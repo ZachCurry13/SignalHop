@@ -101,6 +101,7 @@ async function antTick() {
 async function tuneAntenna(num) {
   antChannel = num;
   resetPeaks();
+  showSignalHistory(num);
   if (num === current && session && !antTuned) return; // the playing video already holds it
   teardownPlayer();
   stopRewind();

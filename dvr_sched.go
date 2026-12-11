@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"log"
-	"sort"
 	"time"
 )
 
@@ -127,6 +126,14 @@ func expandRules(db *dvrDB, guide map[string][]program, now time.Time) {
 					}
 				}
 			}
+		case "keyword":
+			for ch, list := range guide {
+				for _, p := range list {
+					if p.End > now.Unix() && p.Start <= horizon && keywordMatch(r, p.show) {
+						add(&job{Channel: ch, Start: p.Start, End: p.End, show: p.show, Rule: r.ID})
+					}
+				}
+			}
 		case "time":
 			for _, start := range occurrences(r, now.Add(-time.Duration(r.Minutes)*time.Minute), horizon) {
 				add(&job{Channel: r.Channel, Start: start, End: start + int64(r.Minutes)*60, show: show{Title: r.Title}, Rule: r.ID})
@@ -166,27 +173,6 @@ func occurrences(r *rule, from time.Time, until int64) []int64 {
 		}
 	}
 	return out
-}
-
-// markConflicts flags scheduled jobs that overlap more recordings than there are tuners.
-func markConflicts(db *dvrDB, tuners int) {
-	var live []*job
-	for _, j := range db.Jobs {
-		j.Conflict = false
-		if j.Status == "scheduled" || j.Status == "recording" {
-			live = append(live, j)
-		}
-	}
-	sort.Slice(live, func(a, b int) bool { return live[a].Start < live[b].Start })
-	for i, j := range live {
-		busy := 0
-		for _, o := range live[:i] {
-			if o.End > j.Start && !o.Conflict {
-				busy++
-			}
-		}
-		j.Conflict = j.Status == "scheduled" && busy >= tuners
-	}
 }
 
 // dropOld forgets plans that never became recordings, a week after they passed.

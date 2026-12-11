@@ -44,6 +44,14 @@ function renderRecordings() {
     list.innerHTML = '';
     list.appendChild(group('Recordings · Back returns to channels'));
     var done = (d.jobs || []).filter(function (j) { return j.status === 'done'; }).reverse();
+    var part = done.filter(function (j) { return j.position > 30 && !j.watched; });
+    if (part.length) { // Continue watching first, then everything
+      list.appendChild(group('Continue watching'));
+      part.slice(0, 5).forEach(function (j) {
+        list.appendChild(item(j.title + (j.episodeNumber ? ' · ' + j.episodeNumber : ''), 'resumes at ' + Math.round(j.position / 60) + ' min', function () { playRecording(j); closeSide(); }));
+      });
+      list.appendChild(group('All recordings'));
+    }
     done.forEach(function (j) {
       var when = new Date(j.start * 1000).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
       list.appendChild(item(j.title + (j.episodeNumber ? ' · ' + j.episodeNumber : ''), when + (j.position > 30 ? ' · resumes' : ''), function () { playRecording(j); closeSide(); }));
@@ -99,3 +107,12 @@ $('t-guide').addEventListener('click', function () { closeSide(); openGuide(); }
 $('t-recordings').addEventListener('click', function () { openSide('recordings'); });
 $('t-help').addEventListener('click', function () { closeSide(); $('help').hidden = false; });
 $('t-exit').addEventListener('click', function () { localStorage.setItem('signalhop.tv', '0'); location.href = '/'; });
+
+// Reminders set on a phone or computer (remind.js): announced here too.
+setInterval(function () {
+  checkReminders(function (text, ch) {
+    var t = text + ' · type ' + ch + ' to watch';
+    toast(t, true);
+    setTimeout(function () { if ($('toast').textContent === t) toast(''); }, 60000);
+  });
+}, 60000);

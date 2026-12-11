@@ -6,7 +6,8 @@ var $ = function (id) { return document.getElementById(id); };
 var video = $('video');
 var logos = {}, channels = [], guide = {}, dvr = { jobs: [] }, session = null, current = null, hls = null;
 var live = { playlist: '', keep: 0, delay: 0, pausedAt: 0, rec: false, offset: 0, since: 0, shift: 0 };
-var toastTimer = null, bannerTimer = null;
+var toastTimer = null, bannerTimer = null, scoreOff = false;
+var pin = '', pinFor = null; // PIN lock (lock.go): typed with the number buttons, kept until the app closes
 
 function api(path, body) {
   var opts = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' } : { credentials: 'same-origin' };
@@ -75,13 +76,17 @@ function start(body, label, rec) { // rec: the recording played, or false for li
   body.session = session;
   body.quality = 'high';
   body.audio = 0;
+  if (body.channel) body.pin = pin;
   return api('/api/play', body).then(function (res) {
     session = res.session;
     live = { playlist: res.playlist, keep: res.rewind || 0, delay: 0, pausedAt: 0, rec: rec, offset: body.offset || 0, since: Date.now(), shift: 0 };
     loadCues(rec);
     if (rec) attach(res.playlist); else relive(0);
     toast('');
-  }).catch(function (e) { toast(e.message, true); });
+  }).catch(function (e) {
+    if (body.channel && /locked|wrong PIN/i.test(e.message)) { pinFor = body.channel; pin = ''; toast(e.message + ' · type the PIN, then OK', true); return; }
+    toast(e.message, true);
+  });
 }
 function play(num) {
   var c = channel(num);
@@ -170,6 +175,8 @@ setInterval(function () {
   if (session) api('/api/status?me=' + session + (video.paused ? '&paused=' + session : '')).then(function (st) {
     var t = (st.tuners || []).filter(function (x) { return x.channel === current && x.shared; })[0];
     $('b-viewers').textContent = t && !live.rec ? '👁 ' + t.shared + ' watching · ' : '';
+    var on = !live.rec && current && (guide[current] || [])[0];
+    scoreWatch(on ? current : '', on && on.title, scoreOff);
   }).catch(function () {});
 }, 30000);
 setInterval(function () { api('/api/guide').then(function (g) { guide = g || {}; refreshList(); }).catch(function () {}); }, 5 * 60000);
@@ -186,6 +193,13 @@ function boot() {
   }).then(function (g) {
     guide = g || {}; refreshList(); banner(!$('banner').hidden);
     api('/api/guide/logos').then(function (l) { logos = l || {}; }).catch(function () {});
+    api('/api/display').then(function (d) {
+      var c = document.documentElement.classList;
+      if (d.tvText === 'large') c.add('text-large');
+      if (d.ccSize) c.add('cc-' + d.ccSize);
+      if (d.ccBack === 'clear') c.add('cc-clear');
+      scoreOff = d.score === 'off';
+    }).catch(function () {});
   })
     .catch(function (e) { toast('Could not load channels: ' + e.message, true); });
   api('/api/dvr').then(function (d) { dvr = d; }).catch(function () {});

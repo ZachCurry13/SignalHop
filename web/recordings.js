@@ -82,7 +82,7 @@ function jobLine(j) {
   if (j.ads && j.ads.length) parts.push(`${j.ads.length} ad break${j.ads.length > 1 ? 's' : ''} found`);
   if (dvr.cc && dvr.cc[j.id]) parts.push('captions');
   else if (j.captions && j.captions !== 'made') parts.push({ waiting: 'captions waiting', making: 'making captions…', failed: 'captions failed' }[j.captions] || '');
-  if (j.position > 30 && j.status === 'done') parts.push('watched to ' + fmtTime(j.position));
+  if (pos(j) > 30 && j.status === 'done') parts.push('watched to ' + fmtTime(pos(j)));
   return parts.join(' · ');
 }
 
@@ -110,9 +110,9 @@ function renderRecordings() {
   let rows = [];
   if (recTab === 'recorded') {
     const done = jobs.filter((j) => ['recording', 'processing', 'done', 'failed'].includes(j.status) && (j.status !== 'failed' || j.raw)).reverse();
-    rows = done.map((j) => item(j, [
+    rows = groupRecordings(done, (j) => item(j, [
       ...(j.status === 'failed' ? [btn('Try again', async () => { dvr = await postJSON(`/api/dvr/jobs/${j.id}/retry`, {}); renderRecordings(); })] : []),
-      ...(j.status !== 'failed' ? [btn(j.position > 30 && j.status === 'done' ? 'Resume' : 'Watch', () => playRecording(j, j.status === 'done' ? Math.max(0, j.position - 5) : 0))] : []),
+      ...(j.status !== 'failed' ? [btn(pos(j) > 30 && j.status === 'done' ? 'Resume' : 'Watch', () => playRecording(j, j.status === 'done' ? Math.max(0, pos(j) - 5) : 0))] : []),
       ...(j.status === 'done' && !(dvr.cc && dvr.cc[j.id]) && aiState.captions && !['waiting', 'making'].includes(j.captions)
         ? [btn('Make captions', async () => { try { dvr = await postJSON(`/api/dvr/jobs/${j.id}/captions`, {}); } catch (e) { msg(e.message); } renderRecordings(); })] : []),
       j.status === 'recording'
@@ -122,6 +122,7 @@ function renderRecordings() {
           try { dvr = await api(`/api/dvr/jobs/${j.id}`, { method: 'DELETE' }); } catch (e) { msg(e.message); }
           renderRecordings();
         }),
+      ...(j.status === 'done' ? [downloadMenu(j)] : []),
     ]));
     if (!rows.length) rows = [el('p', 'hint', 'Nothing recorded yet. Use Record while watching, or tap a show in the Guide.')];
     const cleaned = jobs.filter((j) => j.status === 'cleaned').reverse();
@@ -146,6 +147,12 @@ function renderRecordings() {
 }
 
 function ruleLine(r) {
+  const p = ['', ' · high priority', ' · highest priority'][r.priority || 0];
+  if (r.kind === 'keyword') return `${r.sportsOnly ? 'Team · sports with' : 'Words ·'} "${r.title}" · any channel` + p;
+  return ruleLineBase(r) + p;
+}
+
+function ruleLineBase(r) {
   if (r.kind === 'series') return `Series · ${r.newOnly ? 'new episodes' : 'all episodes'} · ${r.channel || 'any channel'}${r.keep ? ' · keeps newest ' + r.keep : ''}`;
   const t = new Date(r.start * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   return `${r.channel} · ${{ once: when(r.start), daily: 'every day ' + t, weekdays: 'weekdays ' + t, weekly: 'weekly from ' + when(r.start) }[r.repeat]} · ${r.minutes} min`;

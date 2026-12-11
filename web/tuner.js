@@ -44,7 +44,7 @@ function renderUsage(status) {
     const who = document.createElement('div');
     who.className = 'who';
     const mins = t.since ? ` · ${Math.max(1, Math.round((Date.now() / 1000 - t.since) / 60))} min` : '';
-    const shared = t.shared > 1 ? ` · shared by ${t.shared}` : '';
+    const shared = (t.shared > 1 ? ` · shared by ${t.shared}` : '') + (t.devices ? ` · on ${t.devices}` : '');
     who.textContent = {
       me: 'SignalHop, this browser' + shared,
       signalhop: 'SignalHop, another viewer' + mins + shared,

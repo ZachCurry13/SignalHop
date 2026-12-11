@@ -82,6 +82,7 @@ func main() {
 	enc := &encoder{store: st}
 	go enc.detect()
 	registerAPI(mux, dev, streams, enc, rec)
+	registerWarm(mux, dev, streams, enc, rec, st)
 	registerDVR(mux, rec)
 	if rec == nil {
 		registerFolderChoice(mux, st, streams)
@@ -97,6 +98,11 @@ func main() {
 	registerIPTV(mux, st, dev, g, streams.hub)
 	registerUsage(mux, streams)
 	registerScan(mux, dev, streams, rec)
+	registerDisplay(mux, st)
+	registerReminders(mux, st, g)
+	registerLock(mux, st)
+	registerProfiles(mux, st)
+	registerSignalHistory(mux, envOr("CONFIG_DIR", "/config"))
 	registerFree(mux, streams, rec)
 	tuner.register(mux)
 	enc.register(mux)

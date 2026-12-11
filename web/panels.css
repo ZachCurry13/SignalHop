@@ -65,3 +65,10 @@
 .steps { padding-left: 20px; line-height: 1.6; }
 .copy-row { display: flex; gap: 6px; margin: 4px 0 8px; }
 .copy-row input { flex: 1; min-width: 0; font-family: var(--font-numbers); }
+/* Guide: time jumps, browse buttons, the "now" line, show details */
+.guide-jumps { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.guide-jumps button[aria-pressed="true"] { background: var(--card-selected); border-color: var(--main-button); }
+.g-now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--recording); pointer-events: none; }
+#show-menu .synopsis { margin: 4px 0 0; font-size: .85rem; color: var(--text-muted); max-width: 32ch; }
+#show-menu .show-pic { max-width: 100%; border-radius: 6px; margin-bottom: 6px; }
+.lock-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 2px 10px; max-height: 14rem; overflow: auto; margin: 6px 0; }

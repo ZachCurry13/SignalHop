@@ -56,6 +56,7 @@
       </div>
       <div class="jump" id="jump" aria-live="polite" hidden></div>
       <div class="cues" id="cues" hidden></div>
+      <div class="score" id="score" aria-live="off" hidden></div>
       <div class="controls" id="controls">
         <span class="chip playing-title" id="playing-title" hidden></span>
         <span class="chip" id="viewers" title="SignalHop viewers on this channel, this one included" hidden></span>
@@ -122,6 +123,40 @@
     <label class="check">Theme
       <select id="theme"><option value="auto">Same as this device</option><option value="dark">Dark</option><option value="light">Light</option></select>
     </label>
+    <label class="check">Who's watching
+      <select id="profile"></select>
+      <button type="button" class="chip" id="profile-del" hidden>Remove</button>
+    </label>
+    <label class="check">Text size on this device
+      <select id="text-size"><option value="">Normal</option><option value="large">Large</option></select>
+    </label>
+    <label class="check">Text size on TVs
+      <select id="tv-text"><option value="">Normal</option><option value="large">Large</option></select>
+    </label>
+    <label class="check">Captions
+      <select id="cc-size"><option value="">Normal size</option><option value="large">Large</option><option value="xl">Extra large</option></select>
+      <select id="cc-back"><option value="">On a dark box</option><option value="clear">Without a box</option></select>
+    </label>
+    <details class="set-group" id="backup-set">
+      <summary><b>💾 Back up or restore settings</b></summary>
+      <p class="hint">One file with favorites, people, display choices, recording rules and recording settings. The library key, alert address, AI settings and the channel lock are not in it: SignalHop never sends them to the page.</p>
+      <p><button type="button" class="chip" id="backup-save">Download a backup</button>
+        <label class="chip">Restore from a file… <input type="file" id="backup-load" accept="application/json,.json" hidden></label></p>
+      <p class="hint" id="backup-note"></p>
+    </details>
+    <details class="set-group" id="lock-set">
+      <summary><b>🔒 Lock channels with a PIN</b> <span class="hint" id="lock-state"></span></summary>
+      <p class="hint">Locked channels ask for the PIN on every phone, computer and TV. Links for other apps (IPTV, the Plex tuner) are not locked.</p>
+      <label class="check" id="lock-old-row" hidden>Current PIN <input type="password" inputmode="numeric" id="lock-old" maxlength="8" autocomplete="off"></label>
+      <label class="check"><span id="lock-new-label">PIN (4 to 8 digits)</span> <input type="password" inputmode="numeric" id="lock-new" maxlength="8" autocomplete="off"></label>
+      <div class="lock-list" id="lock-list"></div>
+      <p><button type="button" class="main-btn" id="lock-save">Save</button> <button type="button" class="chip" id="lock-off" hidden>Turn the lock off</button></p>
+      <p class="hint" id="lock-note"></p>
+    </details>
+    <label class="check"><input type="checkbox" id="warm-next"> Keep the next favorite ready for quick changes (all devices; uses a free tuner, which other apps then cannot get)</label>
+    <label class="check">Score bar during games (all devices)
+      <select id="score-on"><option value="">On</option><option value="off">Off</option></select>
+    </label>
     <label class="check" id="hw-row" hidden><input type="checkbox" id="hw-on"> Hardware encoding (uses the GPU)</label>
     <p class="hint" id="hw-note"></p>
     <div class="set-group" id="ai-set">
@@ -164,6 +199,7 @@
         <polyline class="strength" points=""></polyline>
         <polyline class="quality" points=""></polyline>
       </svg>
+      <div class="sig-hist" id="sig-hist" hidden><div class="bars" id="sig-bars"></div><p class="hint" id="sig-hist-note"></p></div>
       <p class="hint graph-key">Last 2 minutes: <span class="good">quality</span>, strength (faint). Dashed line: 80% quality.</p>
       <div class="big" id="m-strength"><div class="label"><span>Signal strength</span><span class="peak-text"></span></div>
         <div class="val">–</div><div class="meter"><div class="fill"></div><div class="peak"></div></div></div>
@@ -214,6 +250,8 @@
     <p class="hint" id="ai-tonight" hidden></p>
     <p class="hint" id="search-note" hidden></p>
     <div class="found-list" id="search-results" hidden></div>
+    <div class="guide-jumps" id="guide-jumps" aria-label="Guide time"></div>
+    <div class="guide-jumps" id="guide-kinds" aria-label="Browse by kind"></div>
     <div class="guide-grid" id="guide-grid"></div>
     <p class="hint" id="guide-note"></p>
   </dialog>
@@ -299,6 +337,14 @@
         <label class="span">Name<input id="tf-name" maxlength="60" placeholder="Shown in the file name"></label>
         <button type="submit" class="main-btn span">Add</button>
       </form>
+      <form id="kw-form" class="time-form">
+        <b>Follow a team, or record by words</b>
+        <label class="span">Words to look for<input id="kw-words" minlength="3" maxlength="40" required placeholder="A team, such as Vikings, or words like Christmas"></label>
+        <label>Look in<select id="kw-sports"><option value="true">Sports only (follow a team)</option><option value="false">Every show</option></select></label>
+        <label>When tuners run out<select id="kw-prio"><option value="1">High priority</option><option value="0">Normal</option><option value="2">Highest</option></select></label>
+        <button type="submit" class="main-btn span">Add</button>
+        <p class="hint span">Records every show in the guide whose title or episode title has these words, on any channel. Sports games name the teams, so "Vikings" records each game.</p>
+      </form>
       <div class="set-group" id="lib-folders">
         <b>Library folders</b>
         <p class="hint">Where finished recordings go, inside the folder mounted for recordings. Recordings already made stay where they are.</p>
@@ -355,16 +401,20 @@
   </dialog>
 
   <script src="/vendor/hls.min.js"></script>
+  <script src="/score-bar.js"></script>
+  <script src="/remind.js"></script>
   <script src="/app.js"></script>
   <script src="/channels.js"></script>
   <script src="/controls.js"></script>
   <script src="/antenna.js"></script>
   <script src="/scan.js"></script>
+  <script src="/sighist.js"></script>
   <script src="/tuner.js"></script>
   <script src="/extras.js"></script>
   <script src="/guide.js"></script>
   <script src="/rewind.js"></script>
   <script src="/recordings.js"></script>
+  <script src="/recgroups.js"></script>
   <script src="/said.js"></script>
   <script src="/search.js"></script>
   <script src="/multiview.js"></script>
@@ -379,6 +429,10 @@
   <script src="/helptext.js"></script>
   <script src="/help.js"></script>
   <script src="/install.js"></script>
+  <script src="/display.js"></script>
+  <script src="/lock-ui.js"></script>
+  <script src="/profiles.js"></script>
+  <script src="/backup.js"></script>
   <script src="/nav.js"></script>
   <script src="/scan-ui.js"></script>
 </body>

@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"slices"
+	"strings"
 )
 
 // streamTag is a public name for a session: it can stop the stream but not
@@ -23,7 +24,11 @@ func (m *manager) label(rep *tunerReport, me string, recording []string) {
 	feeds := m.hub.snapshot()
 	m.mu.Lock()
 	watching := map[string]string{} // channel -> "me" or "signalhop"
+	devices := map[string][]string{}
 	for _, s := range m.sessions {
+		if !s.file && s.device != "" && !slices.Contains(devices[s.channel], s.device) {
+			devices[s.channel] = append(devices[s.channel], s.device)
+		}
 		if !s.file && watching[s.channel] != "me" {
 			watching[s.channel] = map[bool]string{true: "me", false: "signalhop"}[s.id == me]
 		}
@@ -41,6 +46,7 @@ func (m *manager) label(rep *tunerReport, me string, recording []string) {
 		}
 		delete(feeds, t.Channel) // one tuner per shared channel
 		t.Stream, t.Since, t.Shared = f.tag, f.started.Unix(), f.kinds["viewer"]+f.kinds["plex"]
+		t.Devices = strings.Join(devices[t.Channel], ", ")
 		switch {
 		case slices.Contains(recording, t.Channel) || f.kinds["recording"] > 0:
 			t.User = "recording"
@@ -52,6 +58,20 @@ func (m *manager) label(rep *tunerReport, me string, recording []string) {
 			t.User = "signalhop"
 		}
 	}
+}
+
+// deviceName names the kind of device from its browser's User-Agent, to show who
+// is using a tuner. Only matched against known words, never shown as sent.
+func deviceName(ua string) string {
+	for _, d := range [][2]string{
+		{"Web0S", "LG TV"}, {"webOS", "LG TV"}, {"CrKey", "Chromecast"}, {"iPhone", "iPhone"}, {"iPad", "iPad"},
+		{"Android", "Android"}, {"CrOS", "Chromebook"}, {"Macintosh", "Mac"}, {"Windows", "Windows PC"}, {"Linux", "Linux computer"},
+	} {
+		if strings.Contains(ua, d[0]) {
+			return d[1]
+		}
+	}
+	return ""
 }
 
 func registerUsage(mux *http.ServeMux, m *manager) {

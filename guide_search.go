@@ -29,6 +29,14 @@ func searchGuide(all map[string][]program, q string, now time.Time) []found {
 	})
 }
 
+// guideKinds are the guide's own show kinds offered as Browse buttons.
+var guideKinds = []string{"Movies", "Sports", "News", "Kids"}
+
+// byKind finds shows of one kind (the guide's Filter) in the next two days.
+func byKind(all map[string][]program, kind string, now time.Time) []found {
+	return groupShows(all, now, func(_ string, p program) bool { return contains(p.Filter, kind) })
+}
+
 // groupShows collects the airings that match, grouped by show, soonest first.
 func groupShows(all map[string][]program, now time.Time, match func(ch string, p program) bool) []found {
 	byKey := map[string]*found{}
@@ -65,6 +73,14 @@ func groupShows(all map[string][]program, now time.Time, match func(ch string, p
 
 func (g *guide) registerSearch(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/guide/search", func(w http.ResponseWriter, r *http.Request) {
+		if k := r.URL.Query().Get("kind"); k != "" {
+			if !contains(guideKinds, k) {
+				jsonError(w, http.StatusBadRequest, "unknown kind")
+				return
+			}
+			writeJSON(w, http.StatusOK, byKind(g.upcoming(), k, time.Now()))
+			return
+		}
 		q := r.URL.Query().Get("q")
 		if n := len([]rune(strings.TrimSpace(q))); n < 2 || n > 60 {
 			jsonError(w, http.StatusBadRequest, "type 2 to 60 letters")

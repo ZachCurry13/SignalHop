@@ -14,6 +14,12 @@ function typeDigit(ch) {
   clearTimeout(digitTimer);
   digitTimer = setTimeout(tuneDigits, 1500);
 }
+function pinKey(d, k) { // a locked channel's PIN, typed with the number buttons
+  if (d >= 0) { pin += d; toast('PIN ' + new Array(pin.length + 1).join('•'), true); return; }
+  var ch = pinFor;
+  pinFor = null;
+  if (k === 'ok') play(ch); else { pin = ''; toast(''); }
+}
 function tuneDigits() { clearTimeout(digitTimer); var n = digits; digits = ''; if (n) play(n); }
 
 // Buttons that work the same whatever is open: playing, and the shortcuts to each screen.
@@ -48,6 +54,7 @@ document.addEventListener('keydown', function (e) {
   $('keycode').textContent = code + (k ? ' (' + k + ')' : '');
   var d = code >= 48 && code <= 57 ? code - 48 : code >= 96 && code <= 105 ? code - 96 : -1;
   if (!$('ask').hidden) return; // typing in the Ask box; its own keys handle OK and Back
+  if (pinFor && (d >= 0 || k === 'ok' || k === 'back')) { pinKey(d, k); e.preventDefault(); return; }
   if (d >= 0 && $('menu').hidden) { typeDigit(String(d)); e.preventDefault(); return; }
   if ((code === 190 || code === 110 || code === 189 || code === 109) && digits) { typeDigit('.'); e.preventDefault(); return; }
   if (!k) return;

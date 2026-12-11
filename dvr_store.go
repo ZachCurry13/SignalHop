@@ -50,18 +50,20 @@ type job struct {
 	Size     int64        `json:"size,omitempty"`
 	Ads      [][2]float64 `json:"ads,omitempty"`
 	Position float64      `json:"position,omitempty"` // where playback stopped
-	Conflict bool         `json:"conflict,omitempty"`
-	Watched  int64        `json:"watched,omitempty"`  // when playback first reached the end
-	Captions string       `json:"captions,omitempty"` // AI captions (captions.go): waiting, making, made or failed
-	Intro    []float64    `json:"intro,omitempty"`    // [start, end] seconds in the library file (dvr_marks.go)
-	Credits  []float64    `json:"credits,omitempty"`
-	Cut      bool         `json:"cut,omitempty"` // ads were cut out: times differ from the broadcast
+	// Positions: where each profile stopped (profiles.go); Position is for no profile.
+	Positions map[string]float64 `json:"positions,omitempty"`
+	Conflict  bool               `json:"conflict,omitempty"`
+	Watched   int64              `json:"watched,omitempty"`  // when playback first reached the end
+	Captions  string             `json:"captions,omitempty"` // AI captions (captions.go): waiting, making, made or failed
+	Intro     []float64          `json:"intro,omitempty"`    // [start, end] seconds in the library file (dvr_marks.go)
+	Credits   []float64          `json:"credits,omitempty"`
+	Cut       bool               `json:"cut,omitempty"` // ads were cut out: times differ from the broadcast
 }
 
 // rule records a series by its guide ID, or a channel at set times.
 type rule struct {
 	ID       string `json:"id"`
-	Kind     string `json:"kind"` // series or time
+	Kind     string `json:"kind"` // series, time or keyword (dvr_keyword.go)
 	SeriesID string `json:"seriesId,omitempty"`
 	Title    string `json:"title"`
 	Channel  string `json:"channel,omitempty"` // empty: any channel (series)
@@ -72,6 +74,10 @@ type rule struct {
 	Keep     int    `json:"keep,omitempty"`    // series: keep only the newest N recordings; 0 keeps all
 	Before   *int   `json:"before,omitempty"`  // minutes to start early; nil uses the setting
 	After    *int   `json:"after,omitempty"`   // minutes to end late; nil uses the setting
+	// Keyword rules: Title holds the words; SportsOnly limits them to sports (follow a team).
+	SportsOnly bool `json:"sportsOnly,omitempty"`
+	// Priority: when tuners run out, higher wins (0 normal, 1 high, 2 highest).
+	Priority int `json:"priority,omitempty"`
 }
 
 type dvrSettings struct {

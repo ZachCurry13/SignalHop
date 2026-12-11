@@ -48,3 +48,8 @@ table.scan { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .spots tr.best td { background: var(--card-selected); }
 #spots-box .icon-btn { margin-top: 8px; }
 #scan-fill { background: var(--main-button); }
+/* Signal history (sighist.js) */
+.sig-hist .bars { display: flex; align-items: flex-end; gap: 2px; height: 48px; margin-top: 8px; }
+.sig-hist .bars i { flex: 1; max-width: 12px; border-radius: 2px 2px 0 0; background: var(--signal-good); }
+.sig-hist .bars i.fair { background: var(--signal-fair); }
+.sig-hist .bars i.poor { background: var(--signal-poor); }

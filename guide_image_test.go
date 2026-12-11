@@ -1,6 +1,22 @@
 package main
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
+
+func TestByKind(t *testing.T) {
+	now := time.Unix(1000, 0)
+	all := map[string][]program{"2.1": {
+		{show: show{Title: "Game", Filter: []string{"Sports"}}, Start: 900, End: 2000},
+		{show: show{Title: "Film", Filter: []string{"Movies"}}, Start: 2000, End: 3000},
+		{show: show{Title: "Old game", Filter: []string{"Sports"}}, Start: 100, End: 500},
+	}}
+	got := byKind(all, "Sports", now)
+	if len(got) != 1 || got[0].Title != "Game" {
+		t.Fatalf("byKind: %+v", got)
+	}
+}
 
 func TestGuideImage(t *testing.T) {
 	for u, want := range map[string]bool{

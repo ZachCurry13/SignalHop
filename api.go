@@ -39,6 +39,7 @@ type playRequest struct {
 	Recording string  `json:"recording"` // play a recording instead of a channel
 	Offset    float64 `json:"offset"`    // seconds into the recording
 	Park      bool    `json:"park"`      // stop: keep the channel ready briefly (the page or TV app closed)
+	Pin       string  `json:"pin"`       // for a locked channel (lock.go)
 }
 
 func readBody(w http.ResponseWriter, r *http.Request, v any) bool {
@@ -76,6 +77,11 @@ func registerAPI(mux *http.ServeMux, dev *device, m *manager, enc *encoder, d *d
 			jsonError(w, http.StatusBadGateway, err.Error())
 			return
 		}
+		if signalLog != nil {
+			for _, t := range rep.Tuners {
+				signalLog.add(t.Channel, t.Strength, t.Quality, time.Now())
+			}
+		}
 		var recording []string
 		if d != nil {
 			rep.Soon, recording = d.notice(), d.channelsRecording()
@@ -92,6 +98,12 @@ func registerAPI(mux *http.ServeMux, dev *device, m *manager, enc *encoder, d *d
 		if !qualities[req.Quality] || req.Audio < 0 || req.Audio > 15 {
 			jsonError(w, http.StatusBadRequest, "quality must be high, mobile or antenna")
 			return
+		}
+		if req.Recording == "" {
+			if err := locks.allow(req.Channel, req.Pin); err != nil {
+				jsonError(w, http.StatusForbidden, err.Error())
+				return
+			}
 		}
 		opts, label, err := playSource(req, dev, d)
 		if err != nil {
@@ -112,6 +124,9 @@ func registerAPI(mux *http.ServeMux, dev *device, m *manager, enc *encoder, d *d
 			jsonError(w, http.StatusBadGateway, err.Error())
 			return
 		}
+		m.mu.Lock()
+		s.device = deviceName(r.UserAgent())
+		m.mu.Unlock()
 		resp := map[string]any{"session": s.id, "tracks": s.audioTracks()}
 		if opts.Quality != "antenna" {
 			resp["playlist"] = "/hls/" + s.id + "/live.m3u8"

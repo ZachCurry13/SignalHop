@@ -1,6 +1,7 @@
 package main
 
 import (
+	"maps"
 	"net/http"
 	"sort"
 	"strings"
@@ -30,7 +31,9 @@ func (d *dvr) view() dvrView {
 	d.store.read(func(db *dvrDB) {
 		v.Settings = db.Settings
 		for _, j := range db.Jobs {
-			v.Jobs = append(v.Jobs, *j)
+			c := *j
+			c.Positions = maps.Clone(j.Positions) // sent after the lock is let go
+			v.Jobs = append(v.Jobs, c)
 			v.Used += j.Size
 		}
 		for _, r := range db.Rules {
@@ -58,6 +61,7 @@ func userText(s string) string {
 }
 
 func registerDVR(mux *http.ServeMux, d *dvr) {
+	registerDownload(mux, d)
 	mux.HandleFunc("GET /api/dvr", func(w http.ResponseWriter, _ *http.Request) {
 		if d == nil {
 			writeJSON(w, http.StatusOK, dvrView{Off: dvrOff, Found: foundFolders()})
@@ -159,14 +163,24 @@ func registerDVR(mux *http.ServeMux, d *dvr) {
 		reply(w, d.deleteRecording(id))
 	})
 	mux.HandleFunc("POST /api/dvr/jobs/{id}/position", func(w http.ResponseWriter, r *http.Request) {
-		var req struct{ Position float64 }
+		var req struct {
+			Position float64
+			Profile  string
+		}
 		if !readBody(w, r, &req) {
 			return
 		}
 		id := r.PathValue("id")
 		saveIgnoringDamage(d.store.update(func(db *dvrDB) {
 			if j := db.job(id); j != nil && req.Position >= 0 {
-				j.Position = req.Position
+				if profileRe.MatchString(req.Profile) {
+					if j.Positions == nil {
+						j.Positions = map[string]float64{}
+					}
+					j.Positions[req.Profile] = req.Position
+				} else {
+					j.Position = req.Position
+				}
 				if j.Watched == 0 && j.Length > 0 && req.Position >= j.Length-120 { // the last two minutes count as the end
 					j.Watched = time.Now().Unix()
 				}
