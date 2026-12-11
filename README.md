@@ -197,6 +197,12 @@ schedule unless that `.signalhop` folder is moved along.
   the earlier start.
 - **Padding:** recordings start 1 minute early and end 2 minutes late (changeable), and a
   rule can set its own.
+- **After a crash or restart:** a show still on the air carries on recording into the
+  same file within about 15 seconds of SignalHop starting again, with a note saying so.
+  The time it was down is missing from the recording, and the finished file simply
+  plays on past it. One that ended meanwhile is kept, marked as maybe incomplete, and
+  converted as usual. This needs the container to restart by itself
+  (`restart: unless-stopped`, or Restart Policy "Unless Stopped" on TrueNAS).
 - **Tuners:** a recording gets a tuner even when every tuner is in use: it takes the tuner
   that has been showing one channel the longest (everyone watching that channel, Plex
   included, stops), and about a minute before, viewers of that channel see a notice. When more recordings overlap
@@ -493,9 +499,12 @@ menus differ a little between TrueNAS versions.
      in **⚙ Settings → Recording** instead of being used)
    - optional: **tmpfs** at `/tmp/hls`, if the form offers it
 6. **User and Group:** `568` and `568`.
-7. **GPU (optional):** pass the Intel or AMD GPU through, for hardware encoding and the
+7. **Restart Policy:** **Unless Stopped**, so SignalHop comes back by itself after a crash
+   or a reboot of the NAS. A show still on the air then carries on recording into the
+   same file (with a gap for the time it was down).
+8. **GPU (optional):** pass the Intel or AMD GPU through, for hardware encoding and the
    built-in Whisper.
-8. Save. After it starts, check:
+9. Save. After it starts, check:
    - **Logs:** no `WARNING` or `Recording is off` lines. Each names the folder and the
      user ID if something is not writable.
    - The page opens at `http://<nas>:<port>`, and **⚙ Settings → Recording** shows

@@ -96,6 +96,12 @@ func (d *dvr) process(ctx context.Context, id string) error {
 		ads = nil // the library copy has none left
 	}
 	got, err := probeDuration(ctx, tmp)
+	if err == nil && got < want*0.9 { // a restart mid-recording leaves gaps that converting closes (dvr_gaps.go)
+		if gaps, gerr := recordingGaps(ctx, raw); gerr == nil && gaps > 0 {
+			log.Printf("recording %s: %.0f s of gaps (SignalHop was down), left out of the length check", id, gaps)
+			want -= gaps
+		}
+	}
 	if err != nil || got < want*0.9 {
 		return fmt.Errorf("the converted file is too short (%.0f of %.0f s); conversion failed", got, want)
 	}
