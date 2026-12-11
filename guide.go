@@ -33,6 +33,9 @@ type guide struct {
 	forHost string
 	data    map[string][]program
 
+	logoMu sync.Mutex
+	logos  map[string]string // GuideNumber -> channel logo, from the latest guide page
+
 	longMu   sync.Mutex // separate, so slow paging never holds up the page's guide
 	longAt   time.Time  // two-day guide for scheduling, refreshed hourly
 	longHost string
@@ -84,24 +87,33 @@ func (g *guide) fetch(host string, start int64) (map[string][]program, error) {
 		return nil, fmt.Errorf("service answered %s", resp.Status)
 	}
 	var raw []struct {
-		GuideNumber string
-		Guide       []struct {
-			StartTime, EndTime, OriginalAirdate                    int64
-			Title, EpisodeTitle, EpisodeNumber, SeriesID, Synopsis string
-			First                                                  int
-			Filter                                                 []string
+		GuideNumber, ImageURL string
+		Guide                 []struct {
+			StartTime, EndTime, OriginalAirdate                              int64
+			Title, EpisodeTitle, EpisodeNumber, SeriesID, Synopsis, ImageURL string
+			First                                                            int
+			Filter                                                           []string
 		}
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 8<<20)).Decode(&raw); err != nil {
 		return nil, fmt.Errorf("unreadable answer: %w", err)
 	}
 	out := map[string][]program{}
+	logos := map[string]string{}
 	for _, ch := range raw {
+		if img := guideImage(ch.ImageURL); img != "" {
+			logos[ch.GuideNumber] = img
+		}
 		for _, p := range ch.Guide {
 			out[ch.GuideNumber] = append(out[ch.GuideNumber], program{Start: p.StartTime, End: p.EndTime, show: show{
 				Title: p.Title, EpisodeTitle: p.EpisodeTitle, EpisodeNumber: p.EpisodeNumber, SeriesID: p.SeriesID,
-				Synopsis: p.Synopsis, Airdate: p.OriginalAirdate, First: p.First == 1, Filter: p.Filter}})
+				Synopsis: p.Synopsis, Airdate: p.OriginalAirdate, First: p.First == 1, Filter: p.Filter, Image: guideImage(p.ImageURL)}})
 		}
+	}
+	if len(logos) > 0 {
+		g.logoMu.Lock()
+		g.logos = logos
+		g.logoMu.Unlock()
 	}
 	return out, nil
 }
@@ -182,6 +194,8 @@ func (g *guide) register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/guide", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, g.get())
 	})
+	g.registerLogos(mux)
+	g.registerScore(mux)
 	// About two days ahead, for the TV guide grid; the same pages scheduling uses.
 	mux.HandleFunc("GET /api/guide/ahead", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, aheadOnly(g.upcoming(), time.Now().Unix()))

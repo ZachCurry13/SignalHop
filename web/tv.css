@@ -51,3 +51,11 @@ html, body { margin: 0; height: 100%; background: var(--video-backdrop); color: 
 .cues { position: fixed; left: 10%; right: 10%; bottom: 8%; margin: 0; text-align: center; font-size: 1.5rem; white-space: pre-line; }
 .cues span { background: var(--video-backdrop); padding: 4px 14px; border-radius: 4px; }
 .skip { position: fixed; right: 4%; bottom: 14%; margin: 0; background: var(--panel); border: 2px solid var(--focus-ring); border-radius: 10px; padding: 10px 18px; font-size: 1.3rem; }
+.rch .logo { width: 40px; height: 26px; margin-right: 8px; vertical-align: middle; }
+.detail .show-pic { float: left; height: 76px; margin-right: 12px; border-radius: 6px; }
+/* Display choices set on a phone or computer (display.go) */
+html.text-large body { font-size: 27px; }
+html.cc-large .cues { font-size: 2rem; }
+html.cc-xl .cues { font-size: 2.6rem; }
+html.cc-clear .cues span { background: none; text-shadow: 0 0 5px var(--video-backdrop), 0 0 2px var(--video-backdrop); }
+.score { position: absolute; left: 40px; top: 30px; padding: 8px 16px; border-radius: 10px; background: var(--panel); border: 1px solid var(--border); color: var(--text); font-family: var(--font-numbers); font-weight: 700; font-size: 1.1rem; }

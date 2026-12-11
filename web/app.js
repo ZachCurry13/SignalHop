@@ -45,7 +45,7 @@ function teardownPlayer() {
 
 function attach(url) {
   if (window.Hls && Hls.isSupported()) {
-    hls = new Hls({ liveSyncDurationCount: 2 });
+    hls = new Hls({ liveSyncDurationCount: 4 }); // 4 s behind the newest chunk: room for a hiccup without a stall
     hls.on(Hls.Events.ERROR, (_, d) => {
       if (d.fatal) reconnect();
     });
@@ -71,7 +71,8 @@ async function play(num, audioIndex = 0) {
   teardownPlayer();
   showOverlay({ spinner: true, hint: 'Tuning channel ' + num + '…' });
   try {
-    const res = await postJSON('/api/play', { session, channel: num, quality, audio });
+    const pin = sessionStorage.getItem('signalhop.pin') || '';
+    const res = await postJSON('/api/play', { session, channel: num, quality, audio, pin });
     if (token !== playToken) { stop(res.session); return; } // user already clicked another channel
     session = res.session;
     tracks = res.tracks || [];
@@ -79,11 +80,19 @@ async function play(num, audioIndex = 0) {
     renderControls();
     startRewind(res);
     attach(res.playlist);
+    setTimeout(() => { if (token === playToken) warmNext(num); }, 15000);
   } catch (e) {
     if (token !== playToken) return;
     stopRewind(); // nothing is playing, so the last channel's rewind bar goes too
     showOverlay({ message: e.message });
-    if (/busy/i.test(e.message)) toast('busy', 'Both tuners are in use.', 'warning', ["See who's using them", openTuner]);
+    if (/locked|wrong PIN/i.test(e.message)) { // PIN lock (lock.go): remembered until this tab closes
+      const pin = prompt(`${e.message[0].toUpperCase() + e.message.slice(1)}. PIN for channel ${num}:`);
+      if (pin) { sessionStorage.setItem('signalhop.pin', pin); play(num); }
+    }
+    if (/busy/i.test(e.message)) { // show who has each tuner, with its Stop or Free button, at once
+      toast('busy', 'All tuners are in use: stop one below to watch this channel.', 'warning', ['Try again', () => play(num)]);
+      openTuner();
+    }
   }
 }
 
@@ -136,6 +145,7 @@ async function pollTuners() {
     badge.className = 'badge' + (inUse === 0 ? '' : inUse >= total ? ' full' : ' busy');
     showSignal(status);
     renderUsage(status);
+    showViewers(status);
     warnRecording(status);
   } catch {
     badge.textContent = 'Tuner offline';
@@ -152,3 +162,12 @@ document.addEventListener('visibilitychange', pollTuners);
 setQuality(quality);
 pollTuners();
 setInterval(pollTuners, 5000);
+
+// How many SignalHop viewers (this one included) and Plex streams share the channel's tuner.
+function showViewers(status) {
+  const t = !tv.rec && (status.tuners || []).find((x) => x.channel === current && x.shared);
+  $('#viewers').hidden = !t;
+  if (t) $('#viewers').textContent = `👁 ${t.shared} watching`;
+  const on = !tv.rec && current && (guideData[current] || [])[0];
+  scoreWatch(on ? current : '', on && on.title, window.scoreOff);
+}

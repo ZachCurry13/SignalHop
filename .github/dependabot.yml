@@ -1,0 +1,22 @@
+# Security fixes only: Dependabot opens a pull request when a part SignalHop uses has a
+# known security hole. open-pull-requests-limit: 0 turns off ordinary version updates;
+# security updates still come. Nothing merges or releases by itself.
+# Not covered here (pinned by checksum in the Dockerfile): hls.js and whisper.cpp; Alpine
+# packages such as ffmpeg come with each new release build.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0

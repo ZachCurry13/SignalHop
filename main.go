@@ -50,9 +50,15 @@ func main() {
 	defer stop()
 	go streams.reapLoop(ctx, 3*time.Second)
 	go tuner.startup(ctx)
+	go checkUpdates(ctx, releasesURL)
 	g := &guide{dev: dev, url: guideURL}
 	out := newOutside(st)
-	rec := openDVR(envOr("RECORDINGS_DIR", "/recordings"), dev, streams, g)
+	recDir := envOr("RECORDINGS_DIR", st.get().RecordingsDir)
+	if recDir == "" {
+		recDir = "/recordings"
+	}
+	folderSkip = []string{filepath.Clean(envOr("CONFIG_DIR", "/config")), filepath.Clean(hlsDir), filepath.Clean(recDir)}
+	rec := openDVR(recDir, dev, streams, g)
 	if rec != nil {
 		rec.out = out
 		go rec.loop(ctx)
@@ -70,13 +76,17 @@ func main() {
 	web, _ := fs.Sub(webFS, "web")
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/version", func(w http.ResponseWriter, _ *http.Request) { // behind sign-in, unlike /healthz
-		writeJSON(w, http.StatusOK, map[string]string{"version": version})
+		writeJSON(w, http.StatusOK, map[string]any{"version": version, "newer": newerVersion.Load()})
 	})
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "ok") })
 	enc := &encoder{store: st}
 	go enc.detect()
 	registerAPI(mux, dev, streams, enc, rec)
+	registerWarm(mux, dev, streams, enc, rec, st)
 	registerDVR(mux, rec)
+	if rec == nil {
+		registerFolderChoice(mux, st, streams)
+	}
 	registerOutside(mux, out)
 	brain := newAI(st, g)
 	registerAI(mux, brain, rec)
@@ -87,6 +97,12 @@ func main() {
 	}
 	registerIPTV(mux, st, dev, g, streams.hub)
 	registerUsage(mux, streams)
+	registerScan(mux, dev, streams, rec)
+	registerDisplay(mux, st)
+	registerReminders(mux, st, g)
+	registerLock(mux, st)
+	registerProfiles(mux, st)
+	registerSignalHistory(mux, envOr("CONFIG_DIR", "/config"))
 	registerFree(mux, streams, rec)
 	tuner.register(mux)
 	enc.register(mux)

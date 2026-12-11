@@ -1,10 +1,14 @@
+# SignalHop with Docker Compose. TrueNAS SCALE users: see "TrueNAS SCALE" in the README
+# for the same settings as Custom App form values.
 services:
   signalhop:
-    build: .
-    image: signalhop:local
+    # Pin a version from the Releases page (for example 1.2.3) instead of latest:
+    # set SIGNALHOP_VERSION in an .env file next to this one, or write it here.
+    image: ghcr.io/zachcurry13/signalhop:${SIGNALHOP_VERSION:-latest}
+    # build: .                         # instead of image:, to build from this folder
     container_name: signalhop
     restart: unless-stopped
-    # user: "568:568"   # e.g. TrueNAS "apps" user; default is 1000:1000
+    # user: "568:568"   # e.g. TrueNAS "apps" user; default is 1000:1000. Both folders below must be writable by it.
     ports:
       - "8080:8080"
     #  - "5004:5004"                     # only with TUNER_PORT=5004 (network tuner for Plex; no sign-in)
@@ -15,9 +19,13 @@ services:
     #   - SIGNALHOP_USERNAME=viewer     # sign-in needs both of these
     #   - SIGNALHOP_PASSWORD=change-me
     volumes:
-      - /path/to/media:/recordings         # a media library's top folder (pick its TV and movies folders in the page), or its TV folder
-    #   - /path/to/signalhop-config:/config   # optional: remembers page choices and sign-ins
-    # devices:                         # optional GPU for hardware encoding (see README)
+      # Recording and long rewind: a media library's top folder (pick its TV and movies
+      # folders in the page), mounted at exactly /recordings.
+      - /path/to/media:/recordings
+      # Settings, sign-ins, the built-in Whisper's speech model (about 466 MB) and the
+      # recordings folder choice. Without it, they are forgotten at every restart.
+      - /path/to/signalhop-config:/config
+    # devices:                         # optional GPU: hardware encoding and the built-in Whisper (see README)
     #   - /dev/dri:/dev/dri
     # group_add:
     #   - "<render-group-id>"

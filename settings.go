@@ -24,6 +24,16 @@ type settings struct {
 	IPTVKey string `json:"iptvKey,omitempty"`
 	// AI on the home network (ai.go): addresses and switches, off by default.
 	AI aiConf `json:"ai,omitempty"`
+	// RecordingsDir is a folder picked in the page when /recordings was missing (dvr_folder.go).
+	RecordingsDir string `json:"recordingsDir,omitempty"`
+	// Display: TV text size and caption look (display.go).
+	Display displayConf `json:"display,omitempty"`
+	// Reminders: shows to announce on open pages and TVs (reminders.go).
+	Reminders []reminder `json:"reminders,omitempty"`
+	// Lock: PIN-locked channels (lock.go).
+	Lock lockConf `json:"lock,omitempty"`
+	// Profiles: favorites and hidden channels per person (profiles.go).
+	Profiles map[string]profile `json:"profiles,omitempty"`
 }
 
 // store keeps settings in memory and, when the folder is mounted and writable, in <dir>/settings.json.

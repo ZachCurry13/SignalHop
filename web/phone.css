@@ -38,3 +38,5 @@
     border: 0; border-radius: 0; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
   }
 }
+.found-folders { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 4px; }
+.found-folders p { width: 100%; margin: 0; }

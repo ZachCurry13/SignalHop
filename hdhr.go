@@ -94,10 +94,11 @@ type tunerStatus struct {
 	Strength  int    `json:"strength"`
 	Quality   int    `json:"quality"`
 	Symbol    int    `json:"symbol"`
-	User      string `json:"user,omitempty"`   // "recording", "me", "signalhop" (another viewer), "plex" (through SignalHop) or "other" (another app)
-	Shared    int    `json:"shared,omitempty"` // SignalHop viewers and Plex streams sharing this tuner
-	Stream    string `json:"stream,omitempty"` // tag for POST /api/tuner/stop
-	Since     int64  `json:"since,omitempty"`  // unix seconds the SignalHop stream started
+	User      string `json:"user,omitempty"`    // "recording", "me", "signalhop" (another viewer), "plex" (through SignalHop) or "other" (another app)
+	Shared    int    `json:"shared,omitempty"`  // SignalHop viewers and Plex streams sharing this tuner
+	Stream    string `json:"stream,omitempty"`  // tag for POST /api/tuner/stop
+	Since     int64  `json:"since,omitempty"`   // unix seconds the SignalHop stream started
+	Devices   string `json:"devices,omitempty"` // the kinds of device watching through SignalHop (usage.go)
 	busy      bool
 }
 

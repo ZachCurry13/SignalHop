@@ -103,7 +103,7 @@ setInterval(renderRewind, 1000);
 // Recordings remember where playback stopped.
 setInterval(() => {
   if (tv.rec && !video.paused) {
-    postJSON(`/api/dvr/jobs/${tv.rec.id}/position`, { position: Math.round(position()) }).catch(() => {});
+    postJSON(`/api/dvr/jobs/${tv.rec.id}/position`, { position: Math.round(position()), profile: profileName }).catch(() => {});
   }
 }, 15000);
 video.addEventListener('ended', () => { if (tv.rec) showOverlay({ hint: `End of ${tv.rec.title}.` }); });

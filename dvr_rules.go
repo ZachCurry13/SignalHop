@@ -72,6 +72,9 @@ func (d *dvr) editRule(id string, r rule) error {
 		return errors.New("that rule no longer exists")
 	}
 	r.Kind, r.SeriesID = old.Kind, old.SeriesID // a rule keeps what it records
+	if r.Kind == "keyword" {
+		r.Title, r.SportsOnly = old.Title, old.SportsOnly
+	}
 	if err := d.checkRule(&r); err != nil {
 		return err
 	}
@@ -97,6 +100,7 @@ func (d *dvr) editRule(id string, r rule) error {
 // checkRule cleans and checks a rule from the page.
 func (d *dvr) checkRule(r *rule) error {
 	r.Keep = clamp(r.Keep, 0, 100)
+	r.Priority = clamp(r.Priority, 0, 2)
 	for _, p := range []**int{&r.Before, &r.After} {
 		if *p != nil {
 			v := clamp(**p, 0, 60)
@@ -139,8 +143,14 @@ func (d *dvr) checkRule(r *rule) error {
 			return errors.New("that time has already passed")
 		}
 		r.Title, r.SeriesID, r.NewOnly = cleanName(userText(r.Title)), "", false
+	case "keyword":
+		r.Title = cleanName(userText(r.Title))
+		if n := len([]rune(r.Title)); n < 3 || n > 40 {
+			return errors.New("type 3 to 40 letters to look for")
+		}
+		r.SeriesID, r.Start, r.Minutes, r.Repeat = "", 0, 0, ""
 	default:
-		return errors.New("kind must be series or time")
+		return errors.New("kind must be series, time or keyword")
 	}
 	return nil
 }

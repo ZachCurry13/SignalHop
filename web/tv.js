@@ -4,9 +4,10 @@
 // tv-list.js has the channel list, tv-guide.js the guide grid, tv-keys.js the remote.
 var $ = function (id) { return document.getElementById(id); };
 var video = $('video');
-var channels = [], guide = {}, dvr = { jobs: [] }, session = null, current = null, hls = null;
+var logos = {}, channels = [], guide = {}, dvr = { jobs: [] }, session = null, current = null, hls = null;
 var live = { playlist: '', keep: 0, delay: 0, pausedAt: 0, rec: false, offset: 0, since: 0, shift: 0 };
-var toastTimer = null, bannerTimer = null;
+var toastTimer = null, bannerTimer = null, scoreOff = false;
+var pin = '', pinFor = null; // PIN lock (lock.go): typed with the number buttons, kept until the app closes
 
 function api(path, body) {
   var opts = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' } : { credentials: 'same-origin' };
@@ -56,7 +57,7 @@ function attach(url) {
   }
   loadHls(function () {
     if (!window.Hls || !Hls.isSupported()) { toast('This TV cannot play live streams.', true); return; }
-    hls = new Hls({ liveSyncDurationCount: 2 });
+    hls = new Hls({ liveSyncDurationCount: 3 });
     hls.loadSource(url);
     hls.attachMedia(video);
     video.play();
@@ -75,13 +76,17 @@ function start(body, label, rec) { // rec: the recording played, or false for li
   body.session = session;
   body.quality = 'high';
   body.audio = 0;
+  if (body.channel) body.pin = pin;
   return api('/api/play', body).then(function (res) {
     session = res.session;
     live = { playlist: res.playlist, keep: res.rewind || 0, delay: 0, pausedAt: 0, rec: rec, offset: body.offset || 0, since: Date.now(), shift: 0 };
     loadCues(rec);
-    attach(res.playlist);
+    if (rec) attach(res.playlist); else relive(0);
     toast('');
-  }).catch(function (e) { toast(e.message, true); });
+  }).catch(function (e) {
+    if (body.channel && /locked|wrong PIN/i.test(e.message)) { pinFor = body.channel; pin = ''; toast(e.message + ' · type the PIN, then OK', true); return; }
+    toast(e.message, true);
+  });
 }
 function play(num) {
   var c = channel(num);
@@ -105,9 +110,13 @@ function step(dir) { // CH+ goes up in channel number, CH− down
 }
 
 // Live TV rewinds by asking for the playlist moved back `delay` seconds, as the full page does.
+// "Live" on the TV sits LIVE_MARGIN seconds behind the newest chunk: the TV's own player
+// keeps only ~3 s of 1 s chunks, so at the very edge any hiccup stalls the picture.
+var LIVE_MARGIN = 6;
 function relive(delay) {
   live.delay = Math.max(0, Math.min(live.keep, delay));
-  attach(live.playlist + '?delay=' + Math.round(live.delay));
+  var margin = live.keep >= LIVE_MARGIN ? LIVE_MARGIN : 0;
+  attach(live.playlist + '?delay=' + Math.round(live.delay + margin));
 }
 function togglePause(want) {
   if (!live.playlist || (want === 'play' && !video.paused) || (want === 'pause' && video.paused)) return;
@@ -163,7 +172,12 @@ window.addEventListener('pagehide', function () { // keeps the channel ready bri
 });
 // Keep-alive and tuner labels; a paused viewer keeps its place, as on the full page.
 setInterval(function () {
-  if (session) api('/api/status?me=' + session + (video.paused ? '&paused=' + session : '')).catch(function () {});
+  if (session) api('/api/status?me=' + session + (video.paused ? '&paused=' + session : '')).then(function (st) {
+    var t = (st.tuners || []).filter(function (x) { return x.channel === current && x.shared; })[0];
+    $('b-viewers').textContent = t && !live.rec ? '👁 ' + t.shared + ' watching · ' : '';
+    var on = !live.rec && current && (guide[current] || [])[0];
+    scoreWatch(on ? current : '', on && on.title, scoreOff);
+  }).catch(function () {});
 }, 30000);
 setInterval(function () { api('/api/guide').then(function (g) { guide = g || {}; refreshList(); }).catch(function () {}); }, 5 * 60000);
 
@@ -176,7 +190,17 @@ function boot() {
     if ((!last || !channel(last)) && shown().length) play(shown()[0].GuideNumber); // first visit, or the last channel is gone
     refreshList();
     return api('/api/guide');
-  }).then(function (g) { guide = g || {}; refreshList(); banner(!$('banner').hidden); })
+  }).then(function (g) {
+    guide = g || {}; refreshList(); banner(!$('banner').hidden);
+    api('/api/guide/logos').then(function (l) { logos = l || {}; }).catch(function () {});
+    api('/api/display').then(function (d) {
+      var c = document.documentElement.classList;
+      if (d.tvText === 'large') c.add('text-large');
+      if (d.ccSize) c.add('cc-' + d.ccSize);
+      if (d.ccBack === 'clear') c.add('cc-clear');
+      scoreOff = d.score === 'off';
+    }).catch(function () {});
+  })
     .catch(function (e) { toast('Could not load channels: ' + e.message, true); });
   api('/api/dvr').then(function (d) { dvr = d; }).catch(function () {});
 }

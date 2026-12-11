@@ -2,6 +2,16 @@
 // Guide view: the next three hours on every channel; tapping a show plays its channel.
 const guideDlg = $('#guide');
 const span = 3 * 3600; // seconds shown
+let guideFrom = 0;      // start of the grid (unix seconds); 0 means now
+let ahead = null;       // two-day guide, loaded the first time a later time is picked
+
+// Jump buttons: later today and tomorrow (the free guide reaches about two days ahead).
+function guideJumps() {
+  const at = (days, hour) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hour, 0, 0, 0); return d.getTime() / 1000; };
+  const now = Date.now() / 1000;
+  return [['Now', 0], ['Tonight', at(0, 19)], ['Tomorrow morning', at(1, 7)], ['Tomorrow afternoon', at(1, 13)], ['Tomorrow night', at(1, 19)]]
+    .filter(([, t]) => t === 0 || t > now + 1800);
+}
 
 function pct(sec) { return (sec / span) * 100 + '%'; }
 
@@ -32,7 +42,10 @@ function showMenu(c, p, anchor) {
   };
   const head = el('div', 'h');
   head.append(el('b', null, p.title + (p.episodeNumber ? ' · ' + p.episodeNumber : '')),
-    el('span', 'hint', `${c.GuideNumber} ${c.GuideName} · ${clock(p.start)}–${clock(p.end)}`));
+    el('span', 'hint', `${c.GuideNumber} ${c.GuideName} · ${airDay(p.start)}–${clock(p.end)}`));
+  if (p.episodeTitle) head.append(el('span', null, p.episodeTitle + (p.first ? ' · new' : '')));
+  if (p.synopsis) head.append(el('p', 'synopsis', p.synopsis));
+  if (p.image) head.prepend(pic(p.image, 'show-pic'));
   const items = [item(p.start <= now ? '▶ Watch now' : '▶ Watch this channel', () => { guideDlg.close(); play(c.GuideNumber); })];
   const rec = async (path, body, note) => {
     dvr = await postJSON(path, body);
@@ -45,6 +58,13 @@ function showMenu(c, p, anchor) {
       items.push(item('● Record series: new episodes', () => rec('/api/dvr/rules', { kind: 'series', seriesId: p.seriesId, newOnly: true }, `New episodes of ${p.title} will be recorded.`)));
       items.push(item('● Record series: all episodes', () => rec('/api/dvr/rules', { kind: 'series', seriesId: p.seriesId }, `All episodes of ${p.title} will be recorded, each once.`)));
     }
+  }
+  if (p.start > now) {
+    const on = hasReminder(c.GuideNumber, p.start);
+    items.push(item(on ? '🔕 Remove reminder' : '🔔 Remind me 10 minutes before', async () => {
+      reminders = await postJSON('/api/reminders', { channel: c.GuideNumber, start: p.start, remove: on });
+      toast('rec', on ? 'Reminder removed.' : `Every open SignalHop page and TV will say when ${p.title} is about to start.`, 'info');
+    }));
   }
   items.push(item('Close', () => {}));
   menu.replaceChildren(head, ...items);
@@ -60,9 +80,16 @@ function showMenu(c, p, anchor) {
 async function openGuide() {
   if (!guideDlg.open) guideDlg.showModal();
   $('#show-menu').hidden = true;
-  await Promise.all([loadGuide(), loadDVR()]); // fresh data; the server caches the guide for 15 minutes
+  await Promise.all([loadGuide(), loadDVR(), loadReminders()]); // fresh data; the server caches the guide for 15 minutes
+  if (guideFrom && !ahead) ahead = await api('/api/guide/ahead').catch(() => ({}));
+  const src = guideFrom ? ahead : guideData;
   const now = Date.now() / 1000;
-  const start = Math.floor(now / 1800) * 1800; // on the half hour
+  const start = Math.floor((guideFrom || now) / 1800) * 1800; // on the half hour
+  $('#guide-jumps').replaceChildren(...guideJumps().map(([label, t]) => {
+    const b = btn(label, () => { guideFrom = t; openGuide(); });
+    b.setAttribute('aria-pressed', String(guideFrom === t));
+    return b;
+  }));
   const head = document.createElement('div');
   head.className = 'g-line';
   for (let t = start; t < start + span; t += 1800) {
@@ -75,7 +102,7 @@ async function openGuide() {
   const rows = [guideRow('Channel', head)];
   rows[0].classList.add('g-head');
   for (const c of orderedChannels()) {
-    const progs = (guideData[c.GuideNumber] || []).filter((p) => p.end > start && p.start < start + span);
+    const progs = (src[c.GuideNumber] || []).filter((p) => p.end > start && p.start < start + span);
     if (!progs.length) continue;
     const line = document.createElement('div');
     line.className = 'g-line';
@@ -94,6 +121,7 @@ async function openGuide() {
       b.addEventListener('click', (e) => showMenu(c, p, e.currentTarget));
       line.append(b);
     }
+    if (now > start && now < start + span) line.append(Object.assign(el('span', 'g-now'), { style: `left:${pct(now - start)}` }));
     rows.push(guideRow(`${favs.has(c.GuideNumber) ? '★ ' : ''}${c.GuideNumber} ${c.GuideName}`, line));
   }
   $('#guide-grid').replaceChildren(...rows);
@@ -104,3 +132,5 @@ async function openGuide() {
 
 $('#guide-btn').addEventListener('click', openGuide);
 $('#guide-done').addEventListener('click', () => guideDlg.close());
+guideDlg.addEventListener('close', () => { guideFrom = 0; ahead = null; });
+setInterval(() => checkReminders((text, ch) => toast('remind', text, 'info', ['Watch', () => play(ch)])), 60000);

@@ -27,10 +27,11 @@ type session struct {
 	mu     sync.Mutex
 	tracks []audioTrack // the broadcast's audio tracks, once ffmpeg has read them
 
-	file  bool        // plays a recording, so it holds no tuner
-	keep  int         // seconds of chunks kept for rewinding
-	ended atomic.Bool // ffmpeg finished (end of a recording)
-	ts    timeshift
+	file   bool        // plays a recording, so it holds no tuner
+	device string      // the kind of device watching, from its browser (usage.go); guarded by manager.mu
+	keep   int         // seconds of chunks kept for rewinding
+	ended  atomic.Bool // ffmpeg finished (end of a recording)
+	ts     timeshift
 }
 
 func (s *session) audioTracks() []audioTrack {

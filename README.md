@@ -10,7 +10,15 @@ home network or over a VPN.
   antenna spot an overall score and ranks the best spots.
 - Signal pill for the channel being watched, a notice when the signal turns weak, and
   what each tuner is doing; any tuner can be freed, even one another device holds.
-- Shares tuners: everyone watching (or recording) the same channel uses one tuner.
+- Shares tuners: everyone watching (or recording) the same channel uses one tuner. The
+  picture shows **👁 2 watching** when more than one SignalHop viewer (or Plex stream) is
+  on the channel; the TV shows it in the channel banner.
+- **Scan for channels** (Antenna or Cable) in **⚙ Settings → Tuner and playback**, with
+  progress; the channel list reloads when it ends. A scan takes every tuner for a few
+  minutes and does not start while something records.
+- Channel logos in the channel list and the TV guide, and show pictures in Guide search
+  results and the TV guide's details, from the guide's own pictures (SiliconDust's image
+  server; other addresses are ignored).
 - **Multiview:** several channels side by side, one with sound, captions per picture.
 - Favorites, hidden channels, search, what's on now and next, a 3-hour guide, and the
   last channel reopens.
@@ -20,7 +28,11 @@ home network or over a VPN.
   main places sit in a bottom bar (Watch, Guide, Recordings, More).
 - Reconnects by itself when a stream drops, and offers Mobile quality when the
   connection is too slow for High.
-- Dark and light themes.
+- Dark and light themes, bigger text and caption sizes.
+- A score bar during NFL, college, NBA, WNBA, NHL and MLB games; reminders; Movies,
+  Sports, News and Kids lists; follow-a-team and word recordings with priorities.
+- People in the house with their own favorites and resume points, a PIN lock for
+  channels, settings backup, and downloads of recordings (full size or for a phone).
 - Converts the tuner's MPEG-2/AC3 broadcast to browser-friendly H.264/AAC HLS with `ffmpeg`,
   optionally on the GPU. **High** (original resolution, deinterlaced) or **Mobile** (720p, about 3 Mbps).
 - Pause and rewind live TV: up to 3½ hours with a recordings folder, 10 minutes without.
@@ -74,12 +86,15 @@ first one found is used, and the others are offered in **⚙ Settings → Tuner 
   losing a station pulls the score down. Each check can be named ("Attic, facing north"),
   and **Best spots** ranks all saved checks: try a spot, check, move, and check again.
   It uses one tuner and does not play video. Tapping the signal pill opens the same screen.
-- **Channels:** tap the star to make a favorite. Right-click a channel (or press and hold on
+  Below the graph, a bar per day shows the station's average quality over the last 60
+  days, from whenever it was watched; a drop of 10 points or more is called out.
+- **Channels:** one compact row per channel: logo, number, name, the show on now with a
+  bar for how far in it is, and what's next. Tap the star to make a favorite. Right-click a channel (or press and hold on
   a phone) to hide it. To bring one back, tap **hidden · Show** at the bottom of the channel
   list, then **Unhide** next to the channel. The
   search box matches channel numbers, names and the show on now.
   Favorites, hidden channels, captions, theme, saved antenna spots and the last channel
-  are kept in each browser.
+  are kept in each browser, unless a person is picked in **Who's watching** (below).
 - **Keys:** type a channel number (such as `5.1`; Enter jumps at once), Up/Down change
   channel, Backspace goes back to the previous channel, Space pauses, Left/Right jump back
   10 seconds or ahead 30, F full screen, C captions, M mute, G Guide, R Recordings, ? Help.
@@ -90,9 +105,20 @@ first one found is used, and the others are offered in **⚙ Settings → Tuner 
 - **Sleep** stops playback and frees the tuner after 30, 60 or 90 minutes, or when the
   show ends (each tap moves to the next choice).
 - **PiP** (picture-in-picture) appears where the browser supports it.
-- **Guide** shows the next three hours on every channel; tapping a show offers watching or
-  recording it. Its search box finds shows in the next two days (all the free guide data
-  covers), grouped by show, with every airing and buttons to record one or the series.
+- **Guide** shows three hours on every channel, with a line at the current time; **Now**,
+  **Tonight** and **Tomorrow** buttons move it up to about two days ahead. Tapping a show
+  shows its picture and description and offers watching, recording, or a **reminder**.
+  Its search box finds shows in the next two days (all the free guide data covers),
+  grouped by show, with every airing and buttons to record one or the series. **Movies**,
+  **Sports**, **News** and **Kids** list everything of that kind in the next two days.
+- **Reminders:** about 10 minutes before a show with a reminder starts, every open
+  SignalHop page and TV says so (pages with a **Watch** button).
+- **Score bar:** while an NFL, college football, NBA, WNBA, college basketball, NHL or
+  MLB game is on, a small score bar shows over the picture, on the page and on TVs, and
+  stays during commercials. It comes from ESPN's public scoreboard (`site.api.espn.com`):
+  the server asks for the league's scoreboard every 30 seconds while someone watches the
+  game, and sends nothing else. It is unofficial: if ESPN changes or blocks it, the bar
+  just doesn't show. Turn it off in **⚙ Settings → Tuner and playback**.
 - **Multiview** shows several channels side by side: two on a two-tuner model, up to four
   on a four-tuner model, in one column on phones. Tap 🔊 on a picture to hear it (the others
   go silent), **CC** for its captions, **⤢** to go back to one channel, **✕** to close it.
@@ -102,8 +128,23 @@ first one found is used, and the others are offered in **⚙ Settings → Tuner 
   a recording, Plex (through SignalHop), or another device such as a TV, the HDHomeRun app
   or another recorder. **Stop** ends SignalHop's use of a tuner (everyone sharing it).
   **Free tuner** makes the tuner drop whatever another device is watching, after asking:
-  that device's picture stops. It also has the **Theme** choice: follow the device,
-  or always dark or light.
+  that device's picture stops. Each tuner also names the kinds of device watching
+  through SignalHop (such as "LG TV, iPhone"), and when every tuner is busy, this panel
+  opens by itself. It also has:
+  - **Who's watching:** people in the house, each with their own favorites, hidden
+    channels and places to resume recordings (kept in `/config`). The TV app uses the
+    shared ones.
+  - **Theme**, **Text size** (this device, and TVs), and **Captions** size and box.
+  - **Keep the next favorite ready** (off by default): after 15 seconds on a channel, the
+    next favorite starts on a free tuner, so changing to it is instant. It gives the
+    tuner up whenever SignalHop needs one, but apps outside SignalHop then find that
+    tuner busy.
+  - **Lock channels with a PIN** (4 to 8 digits): locked channels ask for it on every
+    page and TV (on a TV, type it with the number buttons, then OK). After 5 wrong
+    PINs, it waits a minute. Links for other apps (IPTV, the Plex tuner) are not locked.
+  - **Back up or restore settings:** one file with favorites, people, display choices,
+    recording rules and recording settings. The library key, alert address, AI settings
+    and the channel lock are not in it.
 - **CC and Audio** buttons appear when the channel sends captions or has more than one
   audio track. Changing the audio track restarts the stream for a couple of seconds.
 - **Notices:** a weak signal on the channel being watched (quality under 60%) links to the
@@ -112,13 +153,22 @@ first one found is used, and the others are offered in **⚙ Settings → Tuner 
 - **Now playing** and the **Guide** come from SiliconDust's guide service. To use it, SignalHop sends the
   tuner's own guide access code (`DeviceAuth`, read from the tuner) to `api.hdhomerun.com`,
   as the official HDHomeRun app does. If the service is unreachable, the lines just don't show.
+  Channel logos and show pictures load straight from SiliconDust's image server
+  (`img.hdhomerun.com`) in each viewer's browser.
 - **Home screen:** use the browser's "Add to Home Screen". On iPhone it then opens full
-  screen. Over plain `http`, Android adds a shortcut rather than a full app install.
+  screen. Over plain `http`, Android adds a shortcut rather than a full app install;
+  **Install app** explains the Chrome setting that allows it. For an install with no
+  setting, reach SignalHop over `https`: for example Tailscale's HTTPS certificates with
+  `tailscale serve --bg <port>` on the NAS give an `https://<name>.<tailnet>.ts.net`
+  address (each phone then needs Tailscale on), or a reverse proxy with its own domain.
 
 ## Recording and rewind
 
 Recording turns on when a writable folder is mounted at `/recordings` (or at the path in
-`RECORDINGS_DIR`). Two ways to use it:
+`RECORDINGS_DIR`). If nothing is there but another writable folder is mounted (for example
+at `/media` by mistake), **⚙ Settings → Recording** offers **Record in /media**. The choice
+is saved in `/config` and SignalHop restarts itself in a few seconds; `RECORDINGS_DIR`,
+when set, still wins. Two ways to use it:
 
 - **A whole media library** (recommended): mount the library's top folder, the one that
   holds its TV and movies folders. Then, in **Recordings → Rules and settings → Library
@@ -138,13 +188,25 @@ schedule unless that `.signalhop` folder is moved along.
   on weekdays or weekly. The guide reaches about two days ahead, so series recordings are
   planned that far ahead and topped up as the guide moves on. **Edit** on a rule changes
   it in place and plans its upcoming recordings again; recordings already made stay.
+- **Follow a team, or record by words:** in **Rules and settings**, words such as a team's
+  name record every show whose title or episode title has them, on any channel. "Sports
+  only" limits them to games (the guide names the teams there, e.g. "Vikings at Bears");
+  "Every show" catches anything, such as "Christmas".
+- **Priority:** each rule can be Normal, High or Highest. When more recordings overlap
+  than there are tuners, recordings under way keep going, then higher priority wins, then
+  the earlier start.
 - **Padding:** recordings start 1 minute early and end 2 minutes late (changeable), and a
   rule can set its own.
 - **Tuners:** a recording gets a tuner even when every tuner is in use: it takes the tuner
   that has been showing one channel the longest (everyone watching that channel, Plex
   included, stops), and about a minute before, viewers of that channel see a notice. When more recordings overlap
-  than there are tuners, the later ones are marked and wait. Watching a channel that is
+  than there are tuners, the lower-priority (or later) ones are marked and wait. Watching a channel that is
   being recorded plays from the recording and needs no second tuner.
+- **The Recordings list:** a **Continue watching** row (on the page and the TV app) for
+  recordings stopped part way; recordings of the same series grouped under one poster
+  from the guide, with a dot on unwatched ones. **Download…** saves the recording as is,
+  or a **smaller copy for a phone** (480p MP4, made while it downloads, one at a time;
+  it keeps the server's processor busy, so it is slow on small NAS boxes).
 - **Names:** `Show/Season 01/Show - S01E04 - Episode.mkv`; shows the guide numbers by
   date get `Show/Season 2026/Show - 2026-12-10 - Episode.mkv`; movies get
   `Title (Year)/Title (Year).mkv` in the movies folder. Captions are saved beside the video as
@@ -189,7 +251,10 @@ schedule unless that `.signalhop` folder is moved along.
   and an episode cleaned up is not recorded again by an "every episode" rule.
 - **Library refresh (optional):** with Plex, Jellyfin or Emby set in **Rules and
   settings** (address and Plex token or API key), each saved recording asks that server
-  to look for new files. **Test** checks the address and key.
+  to look for new files, so it shows up at once. **Test** checks the address and key.
+  Also reachable as **⚙ Settings → Plex, Jellyfin or Emby**. The page has the steps for
+  finding a Plex token (Plex's **Get Info → View XML**, or `PlexOnlineToken` in Plex's
+  `Preferences.xml`). Use plain `http://` and port 32400 for Plex on the same network.
 - **Alerts (optional):** an [ntfy](https://ntfy.sh) topic or any address that accepts a
   POST gets a short message when a recording fails or is missed, when free space is low
   (at most once a day), or for each recording saved, as chosen. Anyone who knows an ntfy
@@ -350,6 +415,7 @@ All settings are optional.
 | `RECORDINGS_DIR` | `/recordings` | Recordings and the long rewind buffer; recording is off if it is not writable |
 | `TZ` | UTC | Time zone for recording names and schedules |
 | `SIGNALHOP_USERNAME` / `SIGNALHOP_PASSWORD` | unset | Turn on sign-in when both are set |
+| `UPDATE_CHECK` | on | `off` stops the daily check for a newer release (one request to GitHub's release list a day) |
 
 ### Storage
 
@@ -358,23 +424,31 @@ All settings are optional.
   example compose file allows 1 GB, and only what is used counts.
 - `/recordings` (optional host folder: a media library's top folder, or its TV folder):
   recordings and their work files (see [Recording and rewind](#recording-and-rewind)).
-- `/config` (optional host folder): holds `settings.json` with the tuner picked in the
-  page, the hardware-encoding switch, hashes of current sign-ins, the library-refresh
-  key and alert address (never sent back to the page), and the key in the links for
-  other apps. Without it,
+- `/config` (host folder, recommended): holds `settings.json` with the tuner picked in the
+  page, the hardware-encoding switch, AI settings, the recordings folder chosen in the
+  page, hashes of current sign-ins, the library-refresh key and alert address (never sent
+  back to the page), the key in the links for other apps, display choices, reminders,
+  people (Who's watching) and the channel lock's PIN hash; `signal-history.json` (each
+  channel's daily signal for 60 days); and `models/` with the
+  built-in Whisper's speech model (about 466 MB, only once downloaded). Without it,
   SignalHop finds the tuner again at every start, and these are forgotten on restart.
   A damaged `settings.json` is never overwritten; the log says so, and deleting the file
   fixes it.
 
 ## Run with Docker Compose
 
-1. Build and start:
+1. In `docker-compose.yml`, set the two folders (`/recordings` and `/config`) and the time
+   zone, and pin a version from the Releases page (`SIGNALHOP_VERSION`).
+2. Start:
 
    ```bash
-   docker compose up -d --build
+   docker compose up -d
    ```
 
-2. Open `http://<docker-host>:8080`.
+3. Open `http://<docker-host>:8080`.
+
+To build from this folder instead, swap `image:` for `build: .` and run
+`docker compose up -d --build`.
 
 The image runs as UID/GID `1000:1000` by default. Any UID/GID works; set it with
 `user:` in the compose file (TrueNAS uses `568:568`, the `apps` user). If `/tmp/hls` or
@@ -389,12 +463,44 @@ and `latest`), where `<owner>` is the repository owner in lowercase. See the
 repository's **Packages** section for the exact name and tags. To use it instead of
 building, replace `build: .` and `image:` in `docker-compose.yml` with that image.
 
-The container never updates itself. To update, pull a newer version tag. Pin an exact
+The container never updates itself. Once a day it asks GitHub for the newest release;
+when one is out, the page shows it next to the version (**v1.2.3 · v1.2.4 is out**) and
+**⚙ Settings → Tuner and playback** says how to update. To update, pull a newer version tag. Pin an exact
 version (such as `1.2.3`) rather than `latest`; TrueNAS may not re-pull a `latest` tag.
 The running version shows next to the name at the top of the page (and in **⚙ Settings → Tuner and playback**
 on phones) and in the first lines of the log. Images built by hand show `dev`.
 
 `/healthz` answers `ok` for health checks and needs no sign-in.
+
+### TrueNAS SCALE
+
+Use **Apps → Discover Apps → Custom App** (the form, not "Install via YAML"). Names of
+menus differ a little between TrueNAS versions.
+
+1. **Datasets first.** Create one for SignalHop's own files, such as
+   `<pool>/apps/signalhop`, and give user and group `apps` (568) permission to modify it
+   and the media library SignalHop records into.
+2. **Image:** repository `ghcr.io/zachcurry13/signalhop`, tag the newest version number
+   from the Releases page (such as `1.2.3`), not `latest`.
+3. **Environment:** `TZ` (your time zone, such as `America/Chicago`); optionally
+   `SIGNALHOP_USERNAME` and `SIGNALHOP_PASSWORD` for a sign-in.
+4. **Network:** a free host port (such as `30880`) to container port `8080`.
+5. **Storage**, all as **Host Path** (not ixVolume, which hides the files inside the apps
+   dataset):
+   - `/mnt/<pool>/apps/signalhop` → Mount Path **`/config`**
+   - the media library's top folder, such as `/mnt/<pool>/media` → Mount Path
+     **`/recordings`** (exactly; a folder mounted elsewhere, such as `/media`, is offered
+     in **⚙ Settings → Recording** instead of being used)
+   - optional: **tmpfs** at `/tmp/hls`, if the form offers it
+6. **User and Group:** `568` and `568`.
+7. **GPU (optional):** pass the Intel or AMD GPU through, for hardware encoding and the
+   built-in Whisper.
+8. Save. After it starts, check:
+   - **Logs:** no `WARNING` or `Recording is off` lines. Each names the folder and the
+     user ID if something is not writable.
+   - The page opens at `http://<nas>:<port>`, and **⚙ Settings → Recording** shows
+     library folders (not "Recording is off").
+   - To update later, edit the app and change only the image tag.
 
 ## Network checklist
 
@@ -414,7 +520,7 @@ on phones) and in the first lines of the log. Images built by hand show `dev`.
 | `GET /api/version` | The running version (`dev` for builds by hand) |
 | `GET /api/channels[?refresh=1]` | Channel list from the tuner (cached) |
 | `GET /api/status[?keep=<session>][&me=<session>][&paused=<session>]` | Tuner counts and each tuner's channel, signal and user (`me`, `signalhop`, `recording`, `plex` or `other`) and how many streams share it; `keep` keeps an antenna session alive, `me` marks this viewer's tuner, `paused` holds a paused viewer's stream for 3 minutes |
-| `POST /api/play` | `{session, channel, quality, audio}` or `{session, recording, offset}`: keeps this viewer's old channel ready for 45 seconds (it gives up its tuner when one is needed), and starts the new one, at once if it was kept ready. `quality` is `high`, `mobile` or `antenna` (holds the channel for signal readings, no video). Returns the playlist, the audio tracks found and the seconds that can be rewound |
+| `POST /api/play` | `{session, channel, quality, audio, pin}` or `{session, recording, offset}`: keeps this viewer's old channel ready for 45 seconds (it gives up its tuner when one is needed), and starts the new one, at once if it was kept ready. `quality` is `high`, `mobile` or `antenna` (holds the channel for signal readings, no video). Returns the playlist, the audio tracks found and the seconds that can be rewound |
 | `POST /api/stop` | `{session, park}`: stops a stream; with `park`, keeps it ready for 45 seconds instead (sent when the page closes) |
 | `GET /api/tuner` | Tuner in use and tuners found |
 | `POST /api/tuner/search` | Search the network again |
@@ -436,20 +542,32 @@ on phones) and in the first lines of the log. Images built by hand show `dev`.
 | `GET /hls/<session>/live.m3u8[?delay=<s>]`, `seg*.ts` | The stream, `delay` seconds behind live; each request resets the 15-second idle timer |
 | `GET /api/dvr` | Recordings, schedule, rules, settings and free space |
 | `POST /api/dvr/record` | `{channel, start}`: record the show at that time (`0`: the one on now) |
-| `POST /api/dvr/rules`, `PUT`/`DELETE /api/dvr/rules/<id>` | Add a rule (`{kind: "series", seriesId, newOnly, channel, keep}` or `{kind: "time", channel, title, start, minutes, repeat}`; either may add `before`, `after`), change one, or remove one and its planned recordings |
-| `POST /api/dvr/jobs/<id>/cancel`, `/retry`, `/position` | Stop or skip a recording, convert a failed one again, remember where playback stopped |
+| `POST /api/dvr/rules`, `PUT`/`DELETE /api/dvr/rules/<id>` | Add a rule (`{kind: "series", seriesId, newOnly, channel, keep}` or `{kind: "time", channel, title, start, minutes, repeat}` or `{kind: "keyword", title, sportsOnly}`, each with an optional `priority` 0–2; any may add `before`, `after`), change one, or remove one and its planned recordings |
+| `POST /api/dvr/jobs/<id>/cancel`, `/retry`, `/position` | Stop or skip a recording, convert a failed one again, remember where playback stopped (`{position, profile}`) |
 | `DELETE /api/dvr/jobs/<id>` | Delete a recording and its file |
 | `GET /api/live/captions?session=` | AI captions of the live channel being watched: the newest lines, or a note |
 | `GET /api/dvr/said?q=` | Caption lines of saved recordings containing the words (3 to 100 letters) |
 | `GET /api/dvr/folders?path=` | Folders inside the recordings folder, with how many videos each holds |
 | `POST /api/dvr/folders` | `{tv, movies}`: where finished recordings go, inside the recordings folder |
 | `POST /api/dvr/settings` | `{format, cutAds, keepOriginal, padBefore, padAfter, lowSpaceGB, cleanLow, cleanWatched}` |
+| `GET`/`POST /api/tuner/scan` | Scan progress `{scanning, progress, found}`; start with `{source: "Antenna" or "Cable"}` or stop with `{source: "abort"}` |
+| `GET /api/guide/logos` | Channel logos from the guide |
+| `POST /api/dvr/folder` | When recording is off: record in a mounted folder SignalHop found (`{path}`), then restart |
 | `GET /api/outside`, `POST /api/outside/library`, `POST /api/outside/alerts` | Library refresh and alert settings (`{kind, url, key}`; `{url, clear, failed, missed, lowSpace, saved}`); a blank key or address keeps the saved one |
 | `POST /api/outside/library/test`, `POST /api/outside/alerts/test` | Check the media server, send a test alert |
 | `GET /api/iptv`, `POST /api/iptv` | Links for other apps (`{on, renew}`) |
 | `GET /iptv/<key>/channels.m3u`, `/guide.xml`, `/watch/<channel>` | Channel list, guide and streams for other apps; no sign-in, the key is checked instead |
 | `POST /api/cast` | `{session}`: a 12-hour link to that stream for a TV, under `/cast/<token>/` (no sign-in) |
 | `GET /tv` | TV remote mode |
+| `GET /api/guide/search?kind=` | Shows of one kind (`Movies`, `Sports`, `News` or `Kids`) in the next two days |
+| `GET /api/score?channel=` | The score of the game on that channel now, from ESPN's public scoreboard (cached 30 seconds) |
+| `GET`/`POST /api/reminders` | Upcoming reminders; add `{channel, start}` or remove (`remove: true`) |
+| `GET`/`POST /api/display` | Household display choices: `{tvText, ccSize, ccBack, score, warmNext}` |
+| `GET`/`POST /api/profiles` | People and their favorites and hidden channels; `{name, favs, hidden}` or `{name, remove}` |
+| `GET`/`POST /api/lock` | Channel PIN lock: `{pin, newPin, channels, off}`; once a PIN is set, changes need it |
+| `POST /api/ready` | `{channel, quality}`: keep that channel ready on a free tuner, when turned on |
+| `GET /api/signal/history?channel=` | That channel's daily signal over the last 60 days |
+| `GET /api/dvr/jobs/<id>/download[?size=small]` | A finished recording as is, or a 480p MP4 copy made while it downloads |
 
 SignalHop uses one tuner per channel and shares it: viewers, recordings and Plex streams of
 the same channel all read one connection to the tuner. So with a Duo, any number of people
@@ -458,6 +576,12 @@ Other devices using the tuner directly (a TV, the HDHomeRun app, another DVR) ea
 tuner of their own and cannot share SignalHop's.
 
 ## Releasing
+
+Dependabot watches the Go modules, the Docker base images and the GitHub Actions, and
+opens a pull request only for a known security hole (ordinary updates are off in
+`.github/dependabot.yml`). Merging it and releasing stay manual. hls.js and whisper.cpp are
+pinned by checksum in the `Dockerfile`; Alpine packages such as ffmpeg come with each
+release build.
 
 Push a version tag to build and publish the image:
 

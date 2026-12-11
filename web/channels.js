@@ -4,12 +4,24 @@
 const list = $('#channels');
 let channels = [];
 let guideData = {};
+let logos = {}; // GuideNumber -> channel logo (guide.go)
+
+// pic makes a guide picture; it closes up if the picture fails to load.
+function pic(src, cls) {
+  const i = document.createElement('img');
+  i.className = cls; i.src = src; i.alt = ''; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer';
+  i.addEventListener('error', () => i.remove());
+  return i;
+}
 let showHidden = false;
 let search = '';      // text typed in the search box
 const favs = new Set(JSON.parse(localStorage.getItem('signalhop.favs') || '[]'));
 const hidden = new Set(JSON.parse(localStorage.getItem('signalhop.hidden') || '[]'));
 
-function saveSet(key, set) { localStorage.setItem(key, JSON.stringify([...set])); }
+function saveSet(key, set) {
+  if (typeof syncProfile === 'function' && profileName) { syncProfile(); return; } // a person's own list (profiles.js)
+  localStorage.setItem(key, JSON.stringify([...set]));
+}
 
 function clock(unix) {
   return new Date(unix * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -57,10 +69,16 @@ function channelItem(c) {
   if (now) {
     const line = document.createElement('span');
     line.className = 'now';
-    line.textContent = `${now.title} · until ${clock(now.end)}`;
-    info.append(line);
+    const next = (guideData[num] || [])[1];
+    line.textContent = `${now.title} · until ${clock(now.end)}` + (next ? ` · next: ${next.title}` : '');
+    const bar = document.createElement('span');
+    bar.className = 'prog';
+    const fill = document.createElement('i');
+    fill.style.width = Math.max(0, Math.min(100, (Date.now() / 1000 - now.start) / (now.end - now.start) * 100)) + '%';
+    bar.append(fill);
+    info.append(line, bar);
   }
-  b.append(n, info);
+  b.append(n, ...(logos[num] ? [pic(logos[num], 'logo')] : []), info);
   b.addEventListener('click', () => play(num));
   b.addEventListener('contextmenu', (e) => { e.preventDefault(); toggleHidden(c); });
   let press; // press and hold on phones, where there is no right-click
@@ -107,7 +125,7 @@ function toggleHidden(c) {
 
 function renderChannels() {
   if (!channels.length) {
-    list.innerHTML = '<p class="empty">No channels. Run a channel scan on the tuner, then press Refresh channels in ⚙ Settings → Tuner and playback.</p>';
+    list.innerHTML = '<p class="empty">No channels yet. Run a scan in ⚙ Settings → Tuner and playback → Scan for channels.</p>';
     return;
   }
   const shown = orderedChannels();
@@ -131,6 +149,14 @@ function renderChannels() {
   }
   list.replaceChildren(...nodes);
   markCurrent();
+}
+
+// warmNext asks for the next favorite to be kept ready (ready_api.go; off unless turned on).
+function warmNext(num) {
+  const list = orderedChannels().filter((c) => favs.has(c.GuideNumber));
+  const i = list.findIndex((c) => c.GuideNumber === num);
+  const next = list[(i + 1) % list.length];
+  if (next && next.GuideNumber !== num) postJSON('/api/ready', { channel: next.GuideNumber, quality }).catch(() => {});
 }
 
 function markCurrent() {
@@ -171,6 +197,7 @@ async function loadChannels(refresh) {
 async function loadGuide() {
   try {
     guideData = (await api('/api/guide')) || {};
+    logos = (await api('/api/guide/logos').catch(() => null)) || {};
     renderChannels();
   } catch { /* the guide is optional */ }
 }

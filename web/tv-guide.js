@@ -49,6 +49,7 @@ function refreshGrid() {
     row.className = 'row';
     label.className = 'rch';
     label.textContent = c.GuideNumber + ' ' + c.GuideName;
+    if (logos[c.GuideNumber]) label.insertBefore(tvPic(logos[c.GuideNumber], 'logo'), label.firstChild);
     cells.className = 'shows';
     var mine = grid.top + i === grid.row;
     shows(c.GuideNumber).forEach(function (p) {
@@ -68,10 +69,18 @@ function refreshGrid() {
   });
   detail(list[grid.row], focused);
 }
+// tvPic makes a guide picture that closes up if it fails to load.
+function tvPic(src, cls) {
+  var i = document.createElement('img');
+  i.className = cls; i.src = src; i.alt = '';
+  i.onerror = function () { if (i.parentNode) i.parentNode.removeChild(i); };
+  return i;
+}
 function detail(c, p) {
   var d = $('g-detail');
   d.innerHTML = '';
   if (!c) { d.textContent = 'No channels.'; return; }
+  if (p && p.image) d.appendChild(tvPic(p.image, 'show-pic'));
   var b = document.createElement('b'), small = document.createElement('small');
   b.textContent = p ? p.title + (p.episodeTitle ? ': ' + p.episodeTitle : '') : 'No guide here';
   d.appendChild(b);

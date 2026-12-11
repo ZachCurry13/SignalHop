@@ -28,7 +28,12 @@ function editRule(r, row) {
   const pads = [field('Start early (minutes)', before), field('End late (minutes)', after)];
   const padValue = (i) => (i.value === '' ? null : Number(i.value)); // blank: use the setting
   let read;
-  if (r.kind === 'series') {
+  const prio = select([[0, 'Normal'], [1, 'High'], [2, 'Highest']], r.priority || 0);
+  pads.push(field('When tuners run out', prio));
+  if (r.kind === 'keyword') {
+    form.append(el('b', null, `Edit: "${r.title}"`), ...pads);
+    read = () => ({});
+  } else if (r.kind === 'series') {
     const eps = select([['true', 'New episodes only'], ['false', 'Every episode, once']], !!r.newOnly);
     const ch = select([['', 'Any channel'], ...chans], r.channel || '');
     const keep = select([[0, 'All episodes'], [3, 'Newest 3 episodes'], [5, 'Newest 5 episodes'], [10, 'Newest 10 episodes']], r.keep || 0);
@@ -56,7 +61,7 @@ function editRule(r, row) {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     try {
-      dvr = await api(`/api/dvr/rules/${r.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...read(), before: padValue(before), after: padValue(after) }) });
+      dvr = await api(`/api/dvr/rules/${r.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...read(), priority: Number(prio.value), before: padValue(before), after: padValue(after) }) });
       msg('Saved. Upcoming recordings were planned again.');
       renderRecordings();
     } catch (err) { msg(err.message); }
@@ -64,3 +69,14 @@ function editRule(r, row) {
   row.replaceWith(form);
   form.querySelector('select, input').focus();
 }
+
+// Keyword and team rules (dvr_keyword.go).
+$('#kw-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    dvr = await postJSON('/api/dvr/rules', { kind: 'keyword', title: $('#kw-words').value, sportsOnly: $('#kw-sports').value === 'true', priority: Number($('#kw-prio').value) });
+    msg(`Shows with "${$('#kw-words').value}" in the next two days will be recorded, and new ones as the guide adds them.`);
+    $('#kw-words').value = '';
+    renderRecordings();
+  } catch (err) { msg(err.message); }
+});
