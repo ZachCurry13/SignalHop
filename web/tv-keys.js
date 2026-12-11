@@ -44,7 +44,7 @@ function watchKey(k) {
   if (k === 'ok' || k === 'up' || k === 'down') openSide('channels');
   else if (k === 'chup') step(1);
   else if (k === 'chdown') step(-1);
-  else if (k === 'info') banner($('banner').hidden);
+  else if (k === 'info') { banner($('banner').hidden); scoreShowNow(); }
   else if (k === 'rec' && current) { var p = (guide[current] || [])[0]; record(current, 0, p ? p.title : 'This show'); }
   else if (k === 'back') { banner(false); toast(''); }
 }

@@ -8,12 +8,12 @@ type displayConf struct {
 	TVText string `json:"tvText,omitempty"` // "", "large"
 	CCSize string `json:"ccSize,omitempty"` // "", "large", "xl"
 	CCBack string `json:"ccBack,omitempty"` // "", "clear" (no box behind captions)
-	Score  string `json:"score,omitempty"`  // "", "off" (the score bar during games, score.go)
+	Score  string `json:"score,omitempty"`  // "" (ad breaks and taps), "always", "off": the score bar (score-bar.js)
 	// WarmNext: keep the next favorite ready on a free tuner (ready_api.go).
 	WarmNext bool `json:"warmNext,omitempty"`
 }
 
-var displayValues = map[string][]string{"tvText": {"", "large"}, "ccSize": {"", "large", "xl"}, "ccBack": {"", "clear"}, "score": {"", "off"}}
+var displayValues = map[string][]string{"tvText": {"", "large"}, "ccSize": {"", "large", "xl"}, "ccBack": {"", "clear"}, "score": {"", "always", "off"}}
 
 func registerDisplay(mux *http.ServeMux, st *store) {
 	mux.HandleFunc("GET /api/display", func(w http.ResponseWriter, _ *http.Request) {

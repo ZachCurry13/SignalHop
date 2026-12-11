@@ -180,5 +180,5 @@ function showViewers(status) {
   $('#viewers').hidden = !t;
   if (t) $('#viewers').textContent = `👁 ${t.shared} watching`;
   const on = !tv.rec && current && (guideData[current] || [])[0];
-  scoreWatch(on ? current : '', on && on.title, window.scoreOff);
+  scoreWatch(on ? current : '', on && on.title, window.scoreMode);
 }

@@ -2,7 +2,7 @@
 // Text size for this device, and the household's TV text size and caption look
 // (display.go). The classes on <html> are styled in style.css and tv.css.
 function applyDisplay(d, text) {
-  window.scoreOff = d.score === 'off';
+  window.scoreMode = d.score || '';
   const html = document.documentElement;
   html.classList.toggle('text-large', text === 'large');
   html.classList.toggle('cc-large', d.ccSize === 'large');

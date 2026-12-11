@@ -6,7 +6,7 @@ var $ = function (id) { return document.getElementById(id); };
 var video = $('video');
 var logos = {}, channels = [], guide = {}, dvr = { jobs: [] }, session = null, current = null, hls = null;
 var live = { playlist: '', keep: 0, delay: 0, pausedAt: 0, rec: false, offset: 0, since: 0, shift: 0 };
-var toastTimer = null, bannerTimer = null, scoreOff = false;
+var toastTimer = null, bannerTimer = null, scoreModeTV = '';
 var bootVersion = null, updated = false; // after an update, the next channel change reloads the app
 var pin = '', pinFor = null; // PIN lock (lock.go): typed with the number buttons, kept until the app closes; pinFor tries again
 
@@ -180,7 +180,7 @@ setInterval(function () {
     var t = (st.tuners || []).filter(function (x) { return x.channel === current && x.shared; })[0];
     $('b-viewers').textContent = t && !live.rec ? '👁 ' + t.shared + ' watching · ' : '';
     var on = !live.rec && current && (guide[current] || [])[0];
-    scoreWatch(on ? current : '', on && on.title, scoreOff);
+    scoreWatch(on ? current : '', on && on.title, scoreModeTV);
   }).catch(function () {});
 }, 30000);
 setInterval(function () { api('/api/guide').then(function (g) { guide = g || {}; refreshList(); }).catch(function () {}); }, 5 * 60000);
@@ -202,7 +202,7 @@ function boot() {
       if (d.tvText === 'large') c.add('text-large');
       if (d.ccSize) c.add('cc-' + d.ccSize);
       if (d.ccBack === 'clear') c.add('cc-clear');
-      scoreOff = d.score === 'off';
+      scoreModeTV = d.score || '';
     }).catch(function () {});
   })
     .catch(function (e) { toast('Could not load channels: ' + e.message, true); });

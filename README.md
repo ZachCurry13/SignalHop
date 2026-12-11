@@ -123,11 +123,18 @@ first one found is used, and the others are offered in **⚙ Settings → Tuner 
 - **Reminders:** about 10 minutes before a show with a reminder starts, every open
   SignalHop page and TV says so (pages with a **Watch** button).
 - **Score bar:** while an NFL, college football, NBA, WNBA, college basketball, NHL or
-  MLB game is on, a small score bar shows over the picture, on the page and on TVs, and
-  stays during commercials. It comes from ESPN's public scoreboard (`site.api.espn.com`):
+  MLB game is on, a small score bar can show over the picture, on the page and on TVs.
+  By default it shows during what looks like an ad break, and for 10 seconds after a tap
+  on the picture (**Info** on a TV remote). The break is a guess: broadcasts put a short
+  black, silent moment around each ad, so the bar shows at one and hides about a minute
+  after the last, once the game is back. It can miss a break, or show briefly after a
+  fade to black in the game. The guess only listens to a channel already being watched
+  or recorded (never takes a tuner), stops when nobody watches, and uses a small part
+  of one processor core. **⚙ Settings → Playback** can show it for the whole game
+  instead, or turn it off. The score comes from ESPN's public scoreboard (`site.api.espn.com`):
   the server asks for the league's scoreboard every 30 seconds while someone watches the
   game, and sends nothing else. It is unofficial: if ESPN changes or blocks it, the bar
-  just doesn't show. Turn it off in **⚙ Settings → Playback**.
+  just doesn't show.
 - **Multiview** shows several channels side by side: two on a two-tuner model, up to four
   on a four-tuner model, in one column on phones. Tap 🔊 on a picture to hear it (the others
   go silent), **CC** for its captions, **⤢** to go back to one channel, **✕** to close it.
@@ -580,7 +587,7 @@ menus differ a little between TrueNAS versions.
 | `POST /api/cast` | `{session}`: a 12-hour link to that stream for a TV, under `/cast/<token>/` (no sign-in) |
 | `GET /tv` | TV remote mode |
 | `GET /api/guide/search?kind=` | Shows of one kind (`Movies`, `Sports`, `News` or `Kids`) in the next two days |
-| `GET /api/score?channel=` | The score of the game on that channel now, from ESPN's public scoreboard (cached 30 seconds) |
+| `GET /api/score?channel=` | The score of the game on that channel now, from ESPN's public scoreboard (cached 30 seconds), and `break`: whether the channel seems to be in an ad break |
 | `GET`/`POST /api/reminders` | Upcoming reminders; add `{channel, start}` or remove (`remove: true`) |
 | `GET`/`POST /api/display` | Household display choices: `{tvText, ccSize, ccBack, score, warmNext}` |
 | `GET`/`POST /api/profiles` | People and their favorites and hidden channels; `{name, favs, hidden}` or `{name, remove}` |
