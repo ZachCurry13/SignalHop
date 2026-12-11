@@ -111,7 +111,8 @@ first one found is used, and the others are offered in **⚙ Settings → Tuner 
   button. On wide screens the list and the open page sit side by side.
 - **Buttons over the picture** fade after about 4 seconds of playing; a tap on the
   picture (the first tap only brings them back), a mouse move or a key shows them again.
-  They stay while paused or while a menu from them is open; **Skip ad** always stays.
+  They stay while paused, while a menu from them is open, or while a mouse pointer rests on
+  them; **Skip ad** always stays.
 - **After an update**, a page left open says so once, with a **Reload** button; the TV app
   reloads itself at the next channel change.
 - **Guide** shows three hours on every channel, with a line at the current time; **Now**,
