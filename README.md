@@ -16,7 +16,8 @@ home network or over a VPN.
   last channel reopens.
 - Captions (CC) and a choice of audio track (for example Spanish or described video).
 - Type a channel number, keyboard and swipe channel changes, previous channel, sleep
-  timer, picture-in-picture, full screen, and an icon for the phone home screen.
+  timer, picture-in-picture, full screen, and an icon for the phone home screen. On phones the
+  main places sit in a bottom bar (Watch, Guide, Recordings, More).
 - Reconnects by itself when a stream drops, and offers Mobile quality when the
   connection is too slow for High.
 - Dark and light themes.
@@ -304,6 +305,9 @@ only when its button is pressed.
     to the Whisper server, and the captions are saved in that same file, where Plex, Jellyfin and
     Emby find them.
   - **CC** shows a recording's captions over the picture, on the page and on the TV.
+  - **Make captions** on a saved recording without captions makes them on request.
+  - **Search what was said** above the Recordings list finds words in every recording's
+    captions (broadcast or AI); a result opens the recording just before the line.
 - The AI jobs share the GPU, so SignalHop runs one at a time.
 - The TV page has the same: **✨ Ask** among the list's buttons (the TV's on-screen keyboard
   opens), tonight's picks above the guide grid, and **CC** for a recording's captions.
@@ -431,6 +435,7 @@ panel on phones) and in the first lines of the log. Images built by hand show `d
 | `POST /api/dvr/rules`, `PUT`/`DELETE /api/dvr/rules/<id>` | Add a rule (`{kind: "series", seriesId, newOnly, channel, keep}` or `{kind: "time", channel, title, start, minutes, repeat}`; either may add `before`, `after`), change one, or remove one and its planned recordings |
 | `POST /api/dvr/jobs/<id>/cancel`, `/retry`, `/position` | Stop or skip a recording, convert a failed one again, remember where playback stopped |
 | `DELETE /api/dvr/jobs/<id>` | Delete a recording and its file |
+| `GET /api/dvr/said?q=` | Caption lines of saved recordings containing the words (3 to 100 letters) |
 | `GET /api/dvr/folders?path=` | Folders inside the recordings folder, with how many videos each holds |
 | `POST /api/dvr/folders` | `{tv, movies}`: where finished recordings go, inside the recordings folder |
 | `POST /api/dvr/settings` | `{format, cutAds, keepOriginal, padBefore, padAfter, lowSpaceGB, cleanLow, cleanWatched}` |

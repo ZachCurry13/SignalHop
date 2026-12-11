@@ -80,6 +80,8 @@ function jobLine(j) {
   else if (j.length) parts.push(fmtTime(j.length));
   if (j.size) parts.push(gb(j.size));
   if (j.ads && j.ads.length) parts.push(`${j.ads.length} ad break${j.ads.length > 1 ? 's' : ''} found`);
+  if (dvr.cc && dvr.cc[j.id]) parts.push('captions');
+  else if (j.captions && j.captions !== 'made') parts.push({ waiting: 'captions waiting', making: 'making captions…', failed: 'captions failed' }[j.captions] || '');
   if (j.position > 30 && j.status === 'done') parts.push('watched to ' + fmtTime(j.position));
   return parts.join(' · ');
 }
@@ -100,6 +102,8 @@ function item(j, actions) {
 function renderRecordings() {
   for (const b of recDlg.querySelectorAll('[role=tab]')) b.setAttribute('aria-selected', b.dataset.tab === recTab ? 'true' : 'false');
   $('#rec-rules').hidden = recTab !== 'rules';
+  $('#said-q').hidden = recTab !== 'recorded';
+  if (recTab === 'recorded' && $('#said-q').value.trim().length >= 3) return; // search results are showing (said.js)
   $('#rec-disk').textContent = `${gb(dvr.free)} free in the recordings folder · recordings use ${gb(dvr.used)}`;
   const list = $('#rec-list');
   const jobs = dvr.jobs;
@@ -109,6 +113,8 @@ function renderRecordings() {
     rows = done.map((j) => item(j, [
       ...(j.status === 'failed' ? [btn('Try again', async () => { dvr = await postJSON(`/api/dvr/jobs/${j.id}/retry`, {}); renderRecordings(); })] : []),
       ...(j.status !== 'failed' ? [btn(j.position > 30 && j.status === 'done' ? 'Resume' : 'Watch', () => playRecording(j, j.status === 'done' ? Math.max(0, j.position - 5) : 0))] : []),
+      ...(j.status === 'done' && !(dvr.cc && dvr.cc[j.id]) && aiState.captions && !['waiting', 'making'].includes(j.captions)
+        ? [btn('Make captions', async () => { try { dvr = await postJSON(`/api/dvr/jobs/${j.id}/captions`, {}); } catch (e) { msg(e.message); } renderRecordings(); })] : []),
       j.status === 'recording'
         ? btn('Stop', async () => { dvr = await postJSON(`/api/dvr/jobs/${j.id}/cancel`, {}); renderRecordings(); })
         : btn('Delete', async () => {
@@ -149,6 +155,7 @@ function msg(text) { $('#rec-msg').hidden = !text; $('#rec-msg').textContent = t
 
 function openRecordings() {
   msg('');
+  api('/api/ai').then((v) => { aiState = v; renderRecordings(); }).catch(() => {}); // for Make captions
   recDlg.showModal();
   loadDVR();
 }

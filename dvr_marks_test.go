@@ -87,3 +87,20 @@ func TestAudioPrintFFmpeg(t *testing.T) {
 		t.Fatalf("got %d frames, %v; want about 3 s worth", len(p), err)
 	}
 }
+
+func TestSaidSearch(t *testing.T) {
+	d := &dvr{dir: ramDir(t)}
+	d.store = openDVRStore(filepath.Join(d.dir, "dvr.json"))
+	d.store.update(func(db *dvrDB) {
+		db.Jobs = []*job{{ID: "a", Status: "done", File: "News.mkv"}, {ID: "b", Status: "done", File: "Other.mkv"}}
+		db.Jobs[0].Title = "News"
+	})
+	os.WriteFile(filepath.Join(d.dir, "News.en.srt"), []byte("1\n00:01:05,000 --> 00:01:08,000\nThe city declared a Snow Emergency.\n\n2\n00:02:00,000 --> 00:02:02,000\nWeather next.\n"), 0o600)
+	hits := d.said("snow emergency")
+	if len(hits) != 1 || hits[0].ID != "a" || hits[0].At != 65 {
+		t.Fatalf("hits: %+v", hits)
+	}
+	if cc := d.captioned([]job{*d.store.db.Jobs[0], *d.store.db.Jobs[1]}); !cc["a"] || cc["b"] {
+		t.Fatalf("captioned: %v", cc)
+	}
+}

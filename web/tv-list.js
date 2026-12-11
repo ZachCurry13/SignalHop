@@ -81,11 +81,13 @@ function sideKey(k) {
   if (k === 'back') { if (side.view !== 'channels') openSide('channels'); else closeSide(); return; }
   if (k === 'ok') { var t = targets()[side.at]; if (t) t.click(); return; }
   if (side.zone === 'bar') {
-    if (k === 'left') side.at--;
-    if (k === 'right') side.at++;
-    if (k === 'down') { side.zone = 'list'; side.at = 0; }
+    // the buttons are a rail beside the list (tv.css)
+    if (k === 'up') side.at--;
+    if (k === 'down') side.at++;
+    if (k === 'right') { side.zone = 'list'; side.at = 0; }
   } else {
-    if (k === 'up' && side.at === 0) { side.zone = 'bar'; side.at = 0; } else if (k === 'up') side.at--;
+    if (k === 'left') { side.zone = 'bar'; side.at = 0; }
+    if (k === 'up') side.at--;
     if (k === 'down') side.at++;
     if (k === 'chup') side.at -= 6; // CH/PAGE pages through the list
     if (k === 'chdown') side.at += 6;

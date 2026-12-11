@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="/panels.css">
   <link rel="stylesheet" href="/dvr.css">
   <link rel="stylesheet" href="/help.css">
+  <link rel="stylesheet" href="/phone.css">
 </head>
 <body>
   <header class="bar">
@@ -220,6 +221,24 @@
     </div>
   </dialog>
 
+  <nav class="bottom-nav" aria-label="Main">
+    <button type="button" data-go="watch" aria-current="page"><i aria-hidden="true">📺</i>Watch</button>
+    <button type="button" data-go="guide-btn"><i aria-hidden="true">☰</i>Guide</button>
+    <button type="button" data-go="rec-btn"><i aria-hidden="true">●</i>Recordings</button>
+    <button type="button" data-go="more"><i aria-hidden="true">⋯</i>More</button>
+  </nav>
+  <dialog id="more" class="dialog more-sheet" aria-labelledby="more-title">
+    <h2 id="more-title">More</h2>
+    <div class="more-list">
+      <button type="button" class="icon-btn" data-go="mv-btn">Multiview</button>
+      <button type="button" class="icon-btn" data-go="antenna-btn">Antenna and signal</button>
+      <button type="button" class="icon-btn" data-go="tuner-btn">Settings: tuner, playback, AI, other apps</button>
+      <button type="button" class="icon-btn" data-go="rec-rules">Recording settings</button>
+      <button type="button" class="icon-btn" data-go="help-btn">Help</button>
+      <button type="button" class="icon-btn" data-go="install-btn">⬇ Install app</button>
+    </div>
+    <form method="dialog"><button class="icon-btn close">Close</button></form>
+  </dialog>
   <dialog id="install" class="dialog" aria-labelledby="inst-title">
     <h2 id="inst-title">Install SignalHop on this device</h2>
     <div id="inst-apple"><p>In Safari, tap <b>Share</b> (the square with an arrow), then <b>Add to Home Screen</b>.</p></div>
@@ -254,6 +273,7 @@
       <button type="button" role="tab" data-tab="rules" aria-selected="false">Rules and settings</button>
     </div>
     <p class="hint" id="rec-disk"></p>
+    <input type="search" id="said-q" class="said-q" placeholder="🔍 Search what was said…" aria-label="Search what was said in recordings" maxlength="100">
     <div class="rec-list" id="rec-list"></div>
     <section id="rec-rules" hidden>
       <form id="time-form" class="time-form">
@@ -323,6 +343,7 @@
   <script src="/guide.js"></script>
   <script src="/rewind.js"></script>
   <script src="/recordings.js"></script>
+  <script src="/said.js"></script>
   <script src="/search.js"></script>
   <script src="/multiview.js"></script>
   <script src="/iptv.js"></script>
@@ -335,5 +356,6 @@
   <script src="/helptext.js"></script>
   <script src="/help.js"></script>
   <script src="/install.js"></script>
+  <script src="/nav.js"></script>
 </body>
 </html>
