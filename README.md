@@ -141,7 +141,7 @@ first one found is used, and the others are offered in **⚙ Settings → Tuner 
     tuner busy.
   - **Lock channels with a PIN** (4 to 8 digits): locked channels ask for it on every
     page and TV (on a TV, type it with the number buttons, then OK). After 5 wrong
-    PINs, it waits a minute. Links for other apps (IPTV, the Plex tuner) are not locked.
+    PINs, it waits a minute. Recordings of locked channels ask too; the Antenna screen does not (it shows no picture). Links for other apps (IPTV, the Plex tuner) are not locked.
   - **Back up or restore settings:** one file with favorites, people, display choices,
     recording rules and recording settings. The library key, alert address, AI settings
     and the channel lock are not in it.
@@ -614,6 +614,8 @@ mkdir -p config-tmp && HLS_DIR=./hls-tmp CONFIG_DIR=./config-tmp go run .
 
 The page loads `web/vendor/hls.min.js`; the Docker build downloads it (checksum-pinned).
 For local runs, place the same file there by hand. Without it, only Safari can play.
+The main page is put together at start-up from `web/index.html` and the dialogs in
+`web/parts/` (`page.go`); a missing part stops start-up.
 Colors and fonts live in `web/themes/` (see the README there).
 
 ## License

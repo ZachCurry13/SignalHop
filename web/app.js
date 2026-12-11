@@ -85,15 +85,21 @@ async function play(num, audioIndex = 0) {
     if (token !== playToken) return;
     stopRewind(); // nothing is playing, so the last channel's rewind bar goes too
     showOverlay({ message: e.message });
-    if (/locked|wrong PIN/i.test(e.message)) { // PIN lock (lock.go): remembered until this tab closes
-      const pin = prompt(`${e.message[0].toUpperCase() + e.message.slice(1)}. PIN for channel ${num}:`);
-      if (pin) { sessionStorage.setItem('signalhop.pin', pin); play(num); }
-    }
+    askPin(e, () => play(num));
     if (/busy/i.test(e.message)) { // show who has each tuner, with its Stop or Free button, at once
       toast('busy', 'All tuners are in use: stop one below to watch this channel.', 'warning', ['Try again', () => play(num)]);
       openTuner();
     }
   }
+}
+
+// askPin asks for the PIN after a locked channel or recording was refused (lock.go),
+// then tries again; the PIN is remembered until this tab closes.
+function askPin(e, retry) {
+  if (!/locked|wrong PIN/i.test(e.message)) return false;
+  const pin = prompt(`${e.message[0].toUpperCase() + e.message.slice(1)}. PIN:`);
+  if (pin) { sessionStorage.setItem('signalhop.pin', pin); retry(); }
+  return true;
 }
 
 function stop(id) {

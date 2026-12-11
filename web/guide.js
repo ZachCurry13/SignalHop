@@ -133,4 +133,6 @@ async function openGuide() {
 $('#guide-btn').addEventListener('click', openGuide);
 $('#guide-done').addEventListener('click', () => guideDlg.close());
 guideDlg.addEventListener('close', () => { guideFrom = 0; ahead = null; });
-setInterval(() => checkReminders((text, ch) => toast('remind', text, 'info', ['Watch', () => play(ch)])), 60000);
+const remindNow = () => checkReminders((text, ch) => toast('remind', text, 'info', ['Watch', () => play(ch)]));
+setTimeout(remindNow, 3000); // soon after the page opens, then every minute
+setInterval(remindNow, 60000);

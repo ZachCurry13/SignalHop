@@ -7,7 +7,7 @@ var video = $('video');
 var logos = {}, channels = [], guide = {}, dvr = { jobs: [] }, session = null, current = null, hls = null;
 var live = { playlist: '', keep: 0, delay: 0, pausedAt: 0, rec: false, offset: 0, since: 0, shift: 0 };
 var toastTimer = null, bannerTimer = null, scoreOff = false;
-var pin = '', pinFor = null; // PIN lock (lock.go): typed with the number buttons, kept until the app closes
+var pin = '', pinFor = null; // PIN lock (lock.go): typed with the number buttons, kept until the app closes; pinFor tries again
 
 function api(path, body) {
   var opts = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' } : { credentials: 'same-origin' };
@@ -76,7 +76,7 @@ function start(body, label, rec) { // rec: the recording played, or false for li
   body.session = session;
   body.quality = 'high';
   body.audio = 0;
-  if (body.channel) body.pin = pin;
+  body.pin = pin;
   return api('/api/play', body).then(function (res) {
     session = res.session;
     live = { playlist: res.playlist, keep: res.rewind || 0, delay: 0, pausedAt: 0, rec: rec, offset: body.offset || 0, since: Date.now(), shift: 0 };
@@ -84,7 +84,7 @@ function start(body, label, rec) { // rec: the recording played, or false for li
     if (rec) attach(res.playlist); else relive(0);
     toast('');
   }).catch(function (e) {
-    if (body.channel && /locked|wrong PIN/i.test(e.message)) { pinFor = body.channel; pin = ''; toast(e.message + ' · type the PIN, then OK', true); return; }
+    if (/locked|wrong PIN/i.test(e.message)) { pinFor = function () { start(body, label, rec); }; pin = ''; toast(e.message + ' · type the PIN, then OK', true); return; }
     toast(e.message, true);
   });
 }

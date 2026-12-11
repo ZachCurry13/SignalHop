@@ -16,9 +16,9 @@ function typeDigit(ch) {
 }
 function pinKey(d, k) { // a locked channel's PIN, typed with the number buttons
   if (d >= 0) { pin += d; toast('PIN ' + new Array(pin.length + 1).join('•'), true); return; }
-  var ch = pinFor;
+  var retry = pinFor;
   pinFor = null;
-  if (k === 'ok') play(ch); else { pin = ''; toast(''); }
+  if (k === 'ok') retry(); else { pin = ''; toast(''); }
 }
 function tuneDigits() { clearTimeout(digitTimer); var n = digits; digits = ''; if (n) play(n); }
 

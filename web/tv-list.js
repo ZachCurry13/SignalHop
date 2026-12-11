@@ -109,10 +109,20 @@ $('t-help').addEventListener('click', function () { closeSide(); $('help').hidde
 $('t-exit').addEventListener('click', function () { localStorage.setItem('signalhop.tv', '0'); location.href = '/'; });
 
 // Reminders set on a phone or computer (remind.js): announced here too.
-setInterval(function () {
+function remindTV() {
   checkReminders(function (text, ch) {
     var t = text + ' · type ' + ch + ' to watch';
     toast(t, true);
     setTimeout(function () { if ($('toast').textContent === t) toast(''); }, 60000);
   });
-}, 60000);
+}
+setTimeout(remindTV, 5000); // soon after the TV app opens, then every minute
+setInterval(remindTV, 60000);
+
+// Where a recording stopped, so Recordings and the page can resume it (every 15 seconds while playing).
+setInterval(function () {
+  if (!live.rec || video.paused || !session) return;
+  var p = live.offset + (video.currentTime || 0);
+  if (live.rec.length) p = Math.min(p, live.rec.length);
+  api('/api/dvr/jobs/' + live.rec.id + '/position', { position: Math.round(p) }).catch(function () {});
+}, 15000);

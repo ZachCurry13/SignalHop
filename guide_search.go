@@ -89,3 +89,17 @@ func (g *guide) registerSearch(mux *http.ServeMux) {
 		writeJSON(w, http.StatusOK, searchGuide(g.upcoming(), q, time.Now()))
 	})
 }
+
+// aheadOnly drops shows that have ended and sorts each channel by start.
+func aheadOnly(all map[string][]program, now int64) map[string][]program {
+	out := map[string][]program{}
+	for num, list := range all {
+		for _, p := range list {
+			if p.End > now {
+				out[num] = append(out[num], p)
+			}
+		}
+		sort.Slice(out[num], func(i, j int) bool { return out[num][i].Start < out[num][j].Start })
+	}
+	return out
+}

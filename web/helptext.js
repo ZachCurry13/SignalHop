@@ -50,7 +50,7 @@ const HELP = [
     <p><b>Scan for channels</b> (in the same panel) looks for channels again after moving the antenna. It takes every tuner for a few minutes.</p>
     <p><b>Stop</b> ends SignalHop's use of a tuner. <b>Free tuner</b> takes a tuner back from another device; that device's picture stops.</p>`],
   ['🏈 Score, lock, backup', `<p>During an NFL, college, NBA, WNBA, NHL or MLB game, a <b>score bar</b> stays over the picture, also through the commercials. Turn it off in <b>⚙ Settings → Tuner and playback</b>.</p>
-    <p><b>🔒 Lock channels with a PIN</b> (same place) asks for the PIN before those channels play, on every device. On a TV, type it with the number buttons, then OK.</p>
+    <p><b>🔒 Lock channels with a PIN</b> (same place) asks for the PIN before those channels or their recordings play, on every device. On a TV, type it with the number buttons, then OK.</p>
     <p><b>💾 Back up or restore settings</b> saves favorites, people, display choices and recording rules in one file.</p>`],
 ];
 

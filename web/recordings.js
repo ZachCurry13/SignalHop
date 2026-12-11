@@ -57,7 +57,7 @@ async function playRecording(rec, offset = 0) {
   recDlg.close();
   showOverlay({ spinner: true, hint: 'Opening ' + rec.title + '…' });
   try {
-    const res = await postJSON('/api/play', { session, recording: rec.id, offset, quality, audio: 0 });
+    const res = await postJSON('/api/play', { session, recording: rec.id, offset, quality, audio: 0, pin: sessionStorage.getItem('signalhop.pin') || '' });
     if (token !== playToken) { stop(res.session); return; }
     session = res.session;
     tracks = [];
@@ -69,7 +69,7 @@ async function playRecording(rec, offset = 0) {
     renderRecordButton();
     attach(res.playlist);
   } catch (e) {
-    if (token === playToken) showOverlay({ message: e.message });
+    if (token === playToken) { showOverlay({ message: e.message }); askPin(e, () => playRecording(rec, offset)); }
   }
 }
 

@@ -108,6 +108,9 @@ func main() {
 	enc.register(mux)
 	g.register(mux)
 	g.registerSearch(mux)
+	if err := registerPage(mux, web); err != nil {
+		log.Fatalf("the page could not be put together: %v", err)
+	}
 	mux.Handle("GET /", http.FileServerFS(web))
 	mux.HandleFunc("GET /tv", func(w http.ResponseWriter, r *http.Request) { http.ServeFileFS(w, r, web, "tv.html") }) // TV remote mode
 	mux.HandleFunc("GET /tv-setup.sh", serveTVSetup)                                                                   // LG TV setup over SSH (tvsetup.go)
