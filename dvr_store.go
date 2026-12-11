@@ -20,6 +20,7 @@ type show struct {
 	Airdate       int64    `json:"airdate,omitempty"` // unix seconds of the original air date
 	First         bool     `json:"first,omitempty"`   // a new episode
 	Filter        []string `json:"filter,omitempty"`  // e.g. Movies, Sports, News
+	Image         string   `json:"image,omitempty"`   // the guide's picture (guideImage)
 }
 
 func (s show) movie() bool {

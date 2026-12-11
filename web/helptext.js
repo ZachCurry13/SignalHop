@@ -28,7 +28,7 @@ const HELP = [
     <p><b>Edit</b> on a rule changes it: the channel, time, how many episodes to keep, or how early to start and how late to end.</p>
     <p>Recordings are saved in the recordings folder in the layout Plex, Jellyfin and Emby read, and by default shrunk to AV1. <b>Skip ad</b> appears where an ad break was guessed; it is not always right. <b>Skip intro</b> and <b>Skip credits</b> appear once two recordings of a show exist: their theme and end music are compared. <b>Rules and settings → Library folders</b> picks where shows and movies go.</p>
     <p>A recording takes a tuner when it needs one. A minute before, anyone watching the channel it will stop sees a warning.</p>`],
-  ['🧹 Cleanup, library refresh and alerts', `<p>All three are in <b>Recordings → Rules and settings</b> and are off until turned on.</p>
+  ['🧹 Cleanup, library refresh and alerts', `<p>All three are in <b>Recordings → Rules and settings</b> and are off until turned on. Library refresh is also <b>⚙ Settings → Plex, Jellyfin or Emby</b>; the steps for finding a Plex token are next to it.</p>
     <p><b>Cleanup</b> deletes the oldest recordings when free space is low, and recordings watched to the end 30 days later. What it deleted is listed under <b>Recorded → Cleaned up</b>.</p>
     <p><b>Library refresh</b> tells Plex, Jellyfin or Emby about each new recording, so it shows up there within a minute. <b>Test</b> checks the address and key.</p>
     <p><b>Alerts</b> send a message to your phone (with the free ntfy app) when a recording fails or is missed, or the disk is nearly full.</p>`],
@@ -42,8 +42,9 @@ const HELP = [
     <p><b>AI captions</b> use the built-in Whisper (download its speech model once in ⚙ Settings → AI) or a Whisper server: recordings saved without captions get them (or press <b>Make captions</b>), <b>CC</b> shows them, and <b>Search what was said</b> in Recordings finds words in them. On a live channel without captions, <b>CC</b> shows AI captions about 10 seconds behind the picture. On the TV, <b>✨ Ask</b> is among the list's buttons.</p>`],
   ['📡 Antenna and signal', `<p><b>Antenna</b> is for aiming the antenna with a phone in your hand. Pick a station, turn the antenna slowly, and watch <b>Quality</b>: aim for above 80%. <b>Tone</b> beeps higher as it improves.</p>
     <p><b>Check all stations</b> scores the spot you are in; save each spot to compare them in <b>Best spots</b>.</p>`],
-  ['🎛️ Tuners: who is using them', `<p>The badge at the top shows how many tuners are in use. The <b>Tuner</b> panel says what each one is doing: this browser, another viewer, a recording, Plex, or another device such as a TV.</p>
-    <p>Everyone watching the same channel in SignalHop shares one tuner. <b>“All tuners are busy”</b> means every tuner is showing a different channel.</p>
+  ['🎛️ Tuners: who is using them', `<p>The badge at the top shows how many tuners are in use. <b>⚙ Settings → Tuner and playback</b> says what each one is doing: this browser, another viewer, a recording, Plex, or another device such as a TV.</p>
+    <p>Everyone watching the same channel in SignalHop shares one tuner, and <b>👁 2 watching</b> on the picture says how many are. <b>“All tuners are busy”</b> means every tuner is showing a different channel.</p>
+    <p><b>Scan for channels</b> (in the same panel) looks for channels again after moving the antenna. It takes every tuner for a few minutes.</p>
     <p><b>Stop</b> ends SignalHop's use of a tuner. <b>Free tuner</b> takes a tuner back from another device; that device's picture stops.</p>`],
 ];
 

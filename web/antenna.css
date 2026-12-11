@@ -47,3 +47,4 @@ table.scan { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .namebox input { flex: 1; min-width: 0; padding: 8px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; }
 .spots tr.best td { background: var(--card-selected); }
 #spots-box .icon-btn { margin-top: 8px; }
+#scan-fill { background: var(--main-button); }

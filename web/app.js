@@ -136,6 +136,7 @@ async function pollTuners() {
     badge.className = 'badge' + (inUse === 0 ? '' : inUse >= total ? ' full' : ' busy');
     showSignal(status);
     renderUsage(status);
+    showViewers(status);
     warnRecording(status);
   } catch {
     badge.textContent = 'Tuner offline';
@@ -152,3 +153,10 @@ document.addEventListener('visibilitychange', pollTuners);
 setQuality(quality);
 pollTuners();
 setInterval(pollTuners, 5000);
+
+// How many SignalHop viewers (this one included) and Plex streams share the channel's tuner.
+function showViewers(status) {
+  const t = !tv.rec && (status.tuners || []).find((x) => x.channel === current && x.shared);
+  $('#viewers').hidden = !t;
+  if (t) $('#viewers').textContent = `👁 ${t.shared} watching`;
+}

@@ -4,7 +4,7 @@
 // tv-list.js has the channel list, tv-guide.js the guide grid, tv-keys.js the remote.
 var $ = function (id) { return document.getElementById(id); };
 var video = $('video');
-var channels = [], guide = {}, dvr = { jobs: [] }, session = null, current = null, hls = null;
+var logos = {}, channels = [], guide = {}, dvr = { jobs: [] }, session = null, current = null, hls = null;
 var live = { playlist: '', keep: 0, delay: 0, pausedAt: 0, rec: false, offset: 0, since: 0, shift: 0 };
 var toastTimer = null, bannerTimer = null;
 
@@ -163,7 +163,10 @@ window.addEventListener('pagehide', function () { // keeps the channel ready bri
 });
 // Keep-alive and tuner labels; a paused viewer keeps its place, as on the full page.
 setInterval(function () {
-  if (session) api('/api/status?me=' + session + (video.paused ? '&paused=' + session : '')).catch(function () {});
+  if (session) api('/api/status?me=' + session + (video.paused ? '&paused=' + session : '')).then(function (st) {
+    var t = (st.tuners || []).filter(function (x) { return x.channel === current && x.shared; })[0];
+    $('b-viewers').textContent = t && !live.rec ? '👁 ' + t.shared + ' watching · ' : '';
+  }).catch(function () {});
 }, 30000);
 setInterval(function () { api('/api/guide').then(function (g) { guide = g || {}; refreshList(); }).catch(function () {}); }, 5 * 60000);
 
@@ -176,7 +179,10 @@ function boot() {
     if ((!last || !channel(last)) && shown().length) play(shown()[0].GuideNumber); // first visit, or the last channel is gone
     refreshList();
     return api('/api/guide');
-  }).then(function (g) { guide = g || {}; refreshList(); banner(!$('banner').hidden); })
+  }).then(function (g) {
+    guide = g || {}; refreshList(); banner(!$('banner').hidden);
+    api('/api/guide/logos').then(function (l) { logos = l || {}; }).catch(function () {});
+  })
     .catch(function (e) { toast('Could not load channels: ' + e.message, true); });
   api('/api/dvr').then(function (d) { dvr = d; }).catch(function () {});
 }

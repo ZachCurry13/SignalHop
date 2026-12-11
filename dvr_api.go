@@ -17,8 +17,9 @@ type dvrView struct {
 	Jobs     []job           `json:"jobs"`
 	Rules    []rule          `json:"rules"`
 	Soon     *soonNotice     `json:"soon,omitempty"`
-	CC       map[string]bool `json:"cc"`            // saved recordings that have captions
-	Off      string          `json:"off,omitempty"` // why recording is off
+	CC       map[string]bool `json:"cc"`              // saved recordings that have captions
+	Off      string          `json:"off,omitempty"`   // why recording is off
+	Found    []string        `json:"found,omitempty"` // other mounted folders it could record in (dvr_folder.go)
 }
 
 // dvrOff says why recording is off (openDVR), for the page.
@@ -59,7 +60,7 @@ func userText(s string) string {
 func registerDVR(mux *http.ServeMux, d *dvr) {
 	mux.HandleFunc("GET /api/dvr", func(w http.ResponseWriter, _ *http.Request) {
 		if d == nil {
-			writeJSON(w, http.StatusOK, dvrView{Off: dvrOff})
+			writeJSON(w, http.StatusOK, dvrView{Off: dvrOff, Found: foundFolders()})
 			return
 		}
 		writeJSON(w, http.StatusOK, d.view())

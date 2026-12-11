@@ -35,6 +35,8 @@ function foundCard(f) {
     }
   }
   head.append(name, acts);
+  const img = (f.airings.find((a) => a.image) || {}).image;
+  if (img) head.prepend(pic(img, 'show-pic'));
   card.append(head);
   const now = Date.now() / 1000;
   const rows = f.airings.map((a) => {

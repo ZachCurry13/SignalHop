@@ -10,7 +10,15 @@ home network or over a VPN.
   antenna spot an overall score and ranks the best spots.
 - Signal pill for the channel being watched, a notice when the signal turns weak, and
   what each tuner is doing; any tuner can be freed, even one another device holds.
-- Shares tuners: everyone watching (or recording) the same channel uses one tuner.
+- Shares tuners: everyone watching (or recording) the same channel uses one tuner. The
+  picture shows **👁 2 watching** when more than one SignalHop viewer (or Plex stream) is
+  on the channel; the TV shows it in the channel banner.
+- **Scan for channels** (Antenna or Cable) in **⚙ Settings → Tuner and playback**, with
+  progress; the channel list reloads when it ends. A scan takes every tuner for a few
+  minutes and does not start while something records.
+- Channel logos in the channel list and the TV guide, and show pictures in Guide search
+  results and the TV guide's details, from the guide's own pictures (SiliconDust's image
+  server; other addresses are ignored).
 - **Multiview:** several channels side by side, one with sound, captions per picture.
 - Favorites, hidden channels, search, what's on now and next, a 3-hour guide, and the
   last channel reopens.
@@ -118,7 +126,10 @@ first one found is used, and the others are offered in **⚙ Settings → Tuner 
 ## Recording and rewind
 
 Recording turns on when a writable folder is mounted at `/recordings` (or at the path in
-`RECORDINGS_DIR`). Two ways to use it:
+`RECORDINGS_DIR`). If nothing is there but another writable folder is mounted (for example
+at `/media` by mistake), **⚙ Settings → Recording** offers **Record in /media**. The choice
+is saved in `/config` and SignalHop restarts itself in a few seconds; `RECORDINGS_DIR`,
+when set, still wins. Two ways to use it:
 
 - **A whole media library** (recommended): mount the library's top folder, the one that
   holds its TV and movies folders. Then, in **Recordings → Rules and settings → Library
@@ -189,7 +200,10 @@ schedule unless that `.signalhop` folder is moved along.
   and an episode cleaned up is not recorded again by an "every episode" rule.
 - **Library refresh (optional):** with Plex, Jellyfin or Emby set in **Rules and
   settings** (address and Plex token or API key), each saved recording asks that server
-  to look for new files. **Test** checks the address and key.
+  to look for new files, so it shows up at once. **Test** checks the address and key.
+  Also reachable as **⚙ Settings → Plex, Jellyfin or Emby**. The page has the steps for
+  finding a Plex token (Plex's **Get Info → View XML**, or `PlexOnlineToken` in Plex's
+  `Preferences.xml`). Use plain `http://` and port 32400 for Plex on the same network.
 - **Alerts (optional):** an [ntfy](https://ntfy.sh) topic or any address that accepts a
   POST gets a short message when a recording fails or is missed, when free space is low
   (at most once a day), or for each recording saved, as chosen. Anyone who knows an ntfy
@@ -444,6 +458,9 @@ on phones) and in the first lines of the log. Images built by hand show `dev`.
 | `GET /api/dvr/folders?path=` | Folders inside the recordings folder, with how many videos each holds |
 | `POST /api/dvr/folders` | `{tv, movies}`: where finished recordings go, inside the recordings folder |
 | `POST /api/dvr/settings` | `{format, cutAds, keepOriginal, padBefore, padAfter, lowSpaceGB, cleanLow, cleanWatched}` |
+| `GET`/`POST /api/tuner/scan` | Scan progress `{scanning, progress, found}`; start with `{source: "Antenna" or "Cable"}` or stop with `{source: "abort"}` |
+| `GET /api/guide/logos` | Channel logos from the guide |
+| `POST /api/dvr/folder` | When recording is off: record in a mounted folder SignalHop found (`{path}`), then restart |
 | `GET /api/outside`, `POST /api/outside/library`, `POST /api/outside/alerts` | Library refresh and alert settings (`{kind, url, key}`; `{url, clear, failed, missed, lowSpace, saved}`); a blank key or address keeps the saved one |
 | `POST /api/outside/library/test`, `POST /api/outside/alerts/test` | Check the media server, send a test alert |
 | `GET /api/iptv`, `POST /api/iptv` | Links for other apps (`{on, renew}`) |

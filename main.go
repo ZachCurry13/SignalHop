@@ -52,7 +52,12 @@ func main() {
 	go tuner.startup(ctx)
 	g := &guide{dev: dev, url: guideURL}
 	out := newOutside(st)
-	rec := openDVR(envOr("RECORDINGS_DIR", "/recordings"), dev, streams, g)
+	recDir := envOr("RECORDINGS_DIR", st.get().RecordingsDir)
+	if recDir == "" {
+		recDir = "/recordings"
+	}
+	folderSkip = []string{filepath.Clean(envOr("CONFIG_DIR", "/config")), filepath.Clean(hlsDir), filepath.Clean(recDir)}
+	rec := openDVR(recDir, dev, streams, g)
 	if rec != nil {
 		rec.out = out
 		go rec.loop(ctx)
@@ -77,6 +82,9 @@ func main() {
 	go enc.detect()
 	registerAPI(mux, dev, streams, enc, rec)
 	registerDVR(mux, rec)
+	if rec == nil {
+		registerFolderChoice(mux, st, streams)
+	}
 	registerOutside(mux, out)
 	brain := newAI(st, g)
 	registerAI(mux, brain, rec)
@@ -87,6 +95,7 @@ func main() {
 	}
 	registerIPTV(mux, st, dev, g, streams.hub)
 	registerUsage(mux, streams)
+	registerScan(mux, dev, streams, rec)
 	registerFree(mux, streams, rec)
 	tuner.register(mux)
 	enc.register(mux)

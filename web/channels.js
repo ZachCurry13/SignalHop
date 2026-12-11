@@ -4,6 +4,15 @@
 const list = $('#channels');
 let channels = [];
 let guideData = {};
+let logos = {}; // GuideNumber -> channel logo (guide.go)
+
+// pic makes a guide picture; it closes up if the picture fails to load.
+function pic(src, cls) {
+  const i = document.createElement('img');
+  i.className = cls; i.src = src; i.alt = ''; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer';
+  i.addEventListener('error', () => i.remove());
+  return i;
+}
 let showHidden = false;
 let search = '';      // text typed in the search box
 const favs = new Set(JSON.parse(localStorage.getItem('signalhop.favs') || '[]'));
@@ -60,7 +69,7 @@ function channelItem(c) {
     line.textContent = `${now.title} · until ${clock(now.end)}`;
     info.append(line);
   }
-  b.append(n, info);
+  b.append(n, ...(logos[num] ? [pic(logos[num], 'logo')] : []), info);
   b.addEventListener('click', () => play(num));
   b.addEventListener('contextmenu', (e) => { e.preventDefault(); toggleHidden(c); });
   let press; // press and hold on phones, where there is no right-click
@@ -107,7 +116,7 @@ function toggleHidden(c) {
 
 function renderChannels() {
   if (!channels.length) {
-    list.innerHTML = '<p class="empty">No channels. Run a channel scan on the tuner, then press Refresh channels in ⚙ Settings → Tuner and playback.</p>';
+    list.innerHTML = '<p class="empty">No channels yet. Run a scan in ⚙ Settings → Tuner and playback → Scan for channels.</p>';
     return;
   }
   const shown = orderedChannels();
@@ -171,6 +180,7 @@ async function loadChannels(refresh) {
 async function loadGuide() {
   try {
     guideData = (await api('/api/guide')) || {};
+    logos = (await api('/api/guide/logos').catch(() => null)) || {};
     renderChannels();
   } catch { /* the guide is optional */ }
 }
