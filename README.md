@@ -372,23 +372,29 @@ All settings are optional.
   example compose file allows 1 GB, and only what is used counts.
 - `/recordings` (optional host folder: a media library's top folder, or its TV folder):
   recordings and their work files (see [Recording and rewind](#recording-and-rewind)).
-- `/config` (optional host folder): holds `settings.json` with the tuner picked in the
-  page, the hardware-encoding switch, hashes of current sign-ins, the library-refresh
-  key and alert address (never sent back to the page), and the key in the links for
-  other apps. Without it,
+- `/config` (host folder, recommended): holds `settings.json` with the tuner picked in the
+  page, the hardware-encoding switch, AI settings, the recordings folder chosen in the
+  page, hashes of current sign-ins, the library-refresh key and alert address (never sent
+  back to the page), and the key in the links for other apps; and `models/` with the
+  built-in Whisper's speech model (about 466 MB, only once downloaded). Without it,
   SignalHop finds the tuner again at every start, and these are forgotten on restart.
   A damaged `settings.json` is never overwritten; the log says so, and deleting the file
   fixes it.
 
 ## Run with Docker Compose
 
-1. Build and start:
+1. In `docker-compose.yml`, set the two folders (`/recordings` and `/config`) and the time
+   zone, and pin a version from the Releases page (`SIGNALHOP_VERSION`).
+2. Start:
 
    ```bash
-   docker compose up -d --build
+   docker compose up -d
    ```
 
-2. Open `http://<docker-host>:8080`.
+3. Open `http://<docker-host>:8080`.
+
+To build from this folder instead, swap `image:` for `build: .` and run
+`docker compose up -d --build`.
 
 The image runs as UID/GID `1000:1000` by default. Any UID/GID works; set it with
 `user:` in the compose file (TrueNAS uses `568:568`, the `apps` user). If `/tmp/hls` or
@@ -409,6 +415,36 @@ The running version shows next to the name at the top of the page (and in **⚙ 
 on phones) and in the first lines of the log. Images built by hand show `dev`.
 
 `/healthz` answers `ok` for health checks and needs no sign-in.
+
+### TrueNAS SCALE
+
+Use **Apps → Discover Apps → Custom App** (the form, not "Install via YAML"). Names of
+menus differ a little between TrueNAS versions.
+
+1. **Datasets first.** Create one for SignalHop's own files, such as
+   `<pool>/apps/signalhop`, and give user and group `apps` (568) permission to modify it
+   and the media library SignalHop records into.
+2. **Image:** repository `ghcr.io/zachcurry13/signalhop`, tag the newest version number
+   from the Releases page (such as `1.2.3`), not `latest`.
+3. **Environment:** `TZ` (your time zone, such as `America/Chicago`); optionally
+   `SIGNALHOP_USERNAME` and `SIGNALHOP_PASSWORD` for a sign-in.
+4. **Network:** a free host port (such as `30880`) to container port `8080`.
+5. **Storage**, all as **Host Path** (not ixVolume, which hides the files inside the apps
+   dataset):
+   - `/mnt/<pool>/apps/signalhop` → Mount Path **`/config`**
+   - the media library's top folder, such as `/mnt/<pool>/media` → Mount Path
+     **`/recordings`** (exactly; a folder mounted elsewhere, such as `/media`, is offered
+     in **⚙ Settings → Recording** instead of being used)
+   - optional: **tmpfs** at `/tmp/hls`, if the form offers it
+6. **User and Group:** `568` and `568`.
+7. **GPU (optional):** pass the Intel or AMD GPU through, for hardware encoding and the
+   built-in Whisper.
+8. Save. After it starts, check:
+   - **Logs:** no `WARNING` or `Recording is off` lines. Each names the folder and the
+     user ID if something is not writable.
+   - The page opens at `http://<nas>:<port>`, and **⚙ Settings → Recording** shows
+     library folders (not "Recording is off").
+   - To update later, edit the app and change only the image tag.
 
 ## Network checklist
 

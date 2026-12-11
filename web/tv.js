@@ -56,7 +56,7 @@ function attach(url) {
   }
   loadHls(function () {
     if (!window.Hls || !Hls.isSupported()) { toast('This TV cannot play live streams.', true); return; }
-    hls = new Hls({ liveSyncDurationCount: 2 });
+    hls = new Hls({ liveSyncDurationCount: 3 });
     hls.loadSource(url);
     hls.attachMedia(video);
     video.play();
@@ -79,7 +79,7 @@ function start(body, label, rec) { // rec: the recording played, or false for li
     session = res.session;
     live = { playlist: res.playlist, keep: res.rewind || 0, delay: 0, pausedAt: 0, rec: rec, offset: body.offset || 0, since: Date.now(), shift: 0 };
     loadCues(rec);
-    attach(res.playlist);
+    if (rec) attach(res.playlist); else relive(0);
     toast('');
   }).catch(function (e) { toast(e.message, true); });
 }
@@ -105,9 +105,13 @@ function step(dir) { // CH+ goes up in channel number, CH− down
 }
 
 // Live TV rewinds by asking for the playlist moved back `delay` seconds, as the full page does.
+// "Live" on the TV sits LIVE_MARGIN seconds behind the newest chunk: the TV's own player
+// keeps only ~3 s of 1 s chunks, so at the very edge any hiccup stalls the picture.
+var LIVE_MARGIN = 6;
 function relive(delay) {
   live.delay = Math.max(0, Math.min(live.keep, delay));
-  attach(live.playlist + '?delay=' + Math.round(live.delay));
+  var margin = live.keep >= LIVE_MARGIN ? LIVE_MARGIN : 0;
+  attach(live.playlist + '?delay=' + Math.round(live.delay + margin));
 }
 function togglePause(want) {
   if (!live.playlist || (want === 'play' && !video.paused) || (want === 'pause' && video.paused)) return;
