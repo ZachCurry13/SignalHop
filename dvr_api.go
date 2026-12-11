@@ -10,13 +10,14 @@ import (
 
 // dvrView is what the Recordings screen shows.
 type dvrView struct {
-	Enabled  bool        `json:"enabled"`
-	Free     int64       `json:"free"`
-	Used     int64       `json:"used"`
-	Settings dvrSettings `json:"settings"`
-	Jobs     []job       `json:"jobs"`
-	Rules    []rule      `json:"rules"`
-	Soon     *soonNotice `json:"soon,omitempty"`
+	Enabled  bool            `json:"enabled"`
+	Free     int64           `json:"free"`
+	Used     int64           `json:"used"`
+	Settings dvrSettings     `json:"settings"`
+	Jobs     []job           `json:"jobs"`
+	Rules    []rule          `json:"rules"`
+	Soon     *soonNotice     `json:"soon,omitempty"`
+	CC       map[string]bool `json:"cc"` // saved recordings that have captions
 }
 
 func (d *dvr) view() dvrView {
@@ -33,6 +34,7 @@ func (d *dvr) view() dvrView {
 	})
 	sort.Slice(v.Jobs, func(a, b int) bool { return v.Jobs[a].Start < v.Jobs[b].Start })
 	v.Soon = d.notice()
+	v.CC = d.captioned(v.Jobs)
 	return v
 }
 
@@ -69,6 +71,7 @@ func registerDVR(mux *http.ServeMux, d *dvr) {
 		writeJSON(w, http.StatusOK, d.view())
 	}
 	registerLibrary(mux, d)
+	registerSaid(mux, d)
 
 	// Record one show from the guide, or the show on now. Details come from the guide, not the page.
 	mux.HandleFunc("POST /api/dvr/record", func(w http.ResponseWriter, r *http.Request) {

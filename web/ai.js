@@ -9,26 +9,49 @@ function showAI(v) {
   $('#ai-captions').checked = !!v.captions;
   if (document.activeElement !== $('#ai-ollama')) $('#ai-ollama').value = v.ollama || '';
   if (document.activeElement !== $('#ai-whisper')) $('#ai-whisper').value = v.whisper || '';
+  showSpeech(v);
   $('#ai-note').textContent = v.picking ? (v.note || 'Testing the models…')
     : v.guide ? (v.model ? `Using ${v.model}. ` : 'No model picked yet. ') + (v.note && !v.note.startsWith('Picked') ? v.note : '') : '';
   clearTimeout(aiPoll);
   if (v.picking) aiPoll = setTimeout(() => api('/api/ai').then(showAI).catch(() => {}), 3000);
 }
+// Speech to text: the built-in Whisper (x86-64 images) or a Whisper server.
+function showSpeech(v) {
+  const b = v.builtin || {};
+  const local = $('#ai-engine').querySelector('[value=local]');
+  local.disabled = !b.available;
+  local.textContent = b.available ? 'Built into SignalHop' : 'Built into SignalHop (not in this copy)';
+  $('#ai-engine').value = v.local ? 'local' : 'server';
+  $('#ai-local-row').hidden = !v.local;
+  $('#ai-server-row').hidden = !!v.local;
+  $('#ai-model').disabled = b.model || b.fetching || b.saves === false;
+  $('#ai-model').textContent = b.model ? 'Speech model ready ✓' : `Download the speech model (${b.modelMB || 466} MB)`;
+  $('#ai-wnote').textContent = v.local && b.saves === false ? 'The built-in Whisper keeps its model in /config, which SignalHop cannot write to. Mount a writable /config folder first.'
+    : v.local && b.note ? b.note : '';
+  clearTimeout(showSpeech.poll);
+  if (b.fetching) showSpeech.poll = setTimeout(() => api('/api/ai').then(showAI).catch(() => {}), 2000);
+}
 async function saveAI() {
-  const body = { guide: $('#ai-guide').checked, ollama: $('#ai-ollama').value.trim(), captions: $('#ai-captions').checked, whisper: $('#ai-whisper').value.trim() };
+  const body = { guide: $('#ai-guide').checked, ollama: $('#ai-ollama').value.trim(), captions: $('#ai-captions').checked,
+    whisper: $('#ai-whisper').value.trim(), local: $('#ai-engine').value === 'local' };
   $('#ai-note').textContent = body.guide && !body.ollama ? 'Looking for Ollama…' : 'Saving…';
   try { showAI(await postJSON('/api/ai', body)); } catch (e) { $('#ai-note').textContent = e.message; api('/api/ai').then((v) => { aiState = v; }).catch(() => {}); }
 }
-for (const id of ['#ai-guide', '#ai-captions', '#ai-ollama', '#ai-whisper']) $(id).addEventListener('change', saveAI);
+for (const id of ['#ai-guide', '#ai-captions', '#ai-ollama', '#ai-whisper', '#ai-engine']) $(id).addEventListener('change', saveAI);
+$('#ai-model').addEventListener('click', async () => {
+  try { showAI(await postJSON('/api/ai/whisper/model', {})); } catch (e) { $('#ai-wnote').textContent = e.message; }
+});
 $('#ai-pick').addEventListener('click', async () => {
   try { showAI(await postJSON('/api/ai/pick', {})); } catch (e) { $('#ai-note').textContent = e.message; }
 });
 $('#ai-wtest').addEventListener('click', async () => {
-  $('#ai-note').textContent = 'Asking the Whisper server…';
+  const local = $('#ai-engine').value === 'local';
+  $('#ai-wnote').textContent = local ? 'Running the built-in Whisper on a second of silence…' : 'Asking the Whisper server…';
   try {
     const r = await postJSON('/api/ai/whisper/test', {});
-    $('#ai-note').textContent = `The Whisper server answered in ${r.seconds.toFixed(1)} s.`;
-  } catch (e) { $('#ai-note').textContent = e.message; }
+    $('#ai-wnote').textContent = local ? `Built-in Whisper works, on the ${r.gpu ? 'GPU' : 'processor (slower)'}: ${r.seconds.toFixed(1)} s.`
+      : `The Whisper server answered in ${r.seconds.toFixed(1)} s.`;
+  } catch (e) { $('#ai-wnote').textContent = e.message; }
 });
 $('#tuner-btn').addEventListener('click', () => api('/api/ai').then(showAI).catch(() => {}));
 

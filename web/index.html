@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="/panels.css">
   <link rel="stylesheet" href="/dvr.css">
   <link rel="stylesheet" href="/help.css">
+  <link rel="stylesheet" href="/phone.css">
 </head>
 <body>
   <header class="bar">
@@ -40,6 +41,7 @@
     <button type="button" class="icon-btn" id="rec-btn" hidden>Recordings</button>
     <button type="button" class="icon-btn" id="antenna-btn">Antenna</button>
     <button type="button" class="icon-btn" id="tuner-btn">Tuner</button>
+    <button type="button" class="icon-btn" id="install-btn" hidden>⬇ Install app</button>
     <button type="button" class="icon-btn" id="help-btn" title="Help and quick keys (?)" aria-label="Help">?<span class="label"> Help</span></button>
   </header>
 
@@ -117,9 +119,13 @@
       <label class="check"><input type="checkbox" id="ai-guide"> Smart guide: ask the Guide in plain words (Ollama)</label>
       <div class="copy-row"><input id="ai-ollama" placeholder="Found by itself, or http://nas:11434" aria-label="Ollama address" maxlength="300"><button type="button" class="icon-btn" id="ai-pick">Test models</button></div>
       <p class="hint" id="ai-note"></p>
-      <label class="check"><input type="checkbox" id="ai-captions"> AI captions for recordings saved without any (Whisper server)</label>
-      <div class="copy-row"><input id="ai-whisper" placeholder="http://nas:8080" aria-label="Whisper server address" maxlength="300"><button type="button" class="icon-btn" id="ai-wtest">Test</button></div>
-      <p class="hint">Everything stays on your network; no model is ever downloaded. Both share the GPU, so SignalHop sends one AI job at a time.</p>
+      <label class="check"><input type="checkbox" id="ai-captions"> AI captions for recordings saved without any</label>
+      <label>Speech to text <select id="ai-engine"><option value="local">Built into SignalHop</option><option value="server">A Whisper server on the network</option></select></label>
+      <div class="copy-row" id="ai-local-row"><button type="button" class="icon-btn" id="ai-model">Download the speech model</button></div>
+      <div class="copy-row" id="ai-server-row"><input id="ai-whisper" placeholder="http://nas:8080" aria-label="Whisper server address" maxlength="300"></div>
+      <div class="copy-row"><button type="button" class="icon-btn" id="ai-wtest">Test speech to text</button></div>
+      <p class="hint" id="ai-wnote"></p>
+      <p class="hint">Everything stays on your network. The built-in speech model downloads only when its button is pressed. The AI jobs share the GPU, so SignalHop runs one at a time.</p>
     </div>
     <div class="set-group" id="iptv">
       <label class="check"><input type="checkbox" id="iptv-on"> Watch in other apps (VLC, Kodi, TiviMate…)</label>
@@ -215,6 +221,41 @@
     </div>
   </dialog>
 
+  <nav class="bottom-nav" aria-label="Main">
+    <button type="button" data-go="watch" aria-current="page"><i aria-hidden="true">📺</i>Watch</button>
+    <button type="button" data-go="guide-btn"><i aria-hidden="true">☰</i>Guide</button>
+    <button type="button" data-go="rec-btn"><i aria-hidden="true">●</i>Recordings</button>
+    <button type="button" data-go="more"><i aria-hidden="true">⋯</i>More</button>
+  </nav>
+  <dialog id="more" class="dialog more-sheet" aria-labelledby="more-title">
+    <h2 id="more-title">More</h2>
+    <div class="more-list">
+      <button type="button" class="icon-btn" data-go="mv-btn">Multiview</button>
+      <button type="button" class="icon-btn" data-go="antenna-btn">Antenna and signal</button>
+      <button type="button" class="icon-btn" data-go="tuner-btn">Settings: tuner, playback, AI, other apps</button>
+      <button type="button" class="icon-btn" data-go="rec-rules">Recording settings</button>
+      <button type="button" class="icon-btn" data-go="help-btn">Help</button>
+      <button type="button" class="icon-btn" data-go="install-btn">⬇ Install app</button>
+    </div>
+    <form method="dialog"><button class="icon-btn close">Close</button></form>
+  </dialog>
+  <dialog id="install" class="dialog" aria-labelledby="inst-title">
+    <h2 id="inst-title">Install SignalHop on this device</h2>
+    <div id="inst-apple"><p>In Safari, tap <b>Share</b> (the square with an arrow), then <b>Add to Home Screen</b>.</p></div>
+    <div id="inst-menu"><p>Open the browser's menu (⋮) and choose <b>Install app</b> or <b>Add to Home screen</b>.</p></div>
+    <div id="inst-http">
+      <p>Chrome installs apps only from https addresses. A Chrome setting lets this one address count. It takes about a minute, once:</p>
+      <ol class="steps">
+        <li>Copy this address: <span class="copy-row"><input id="inst-addr" readonly><button type="button" class="chip" id="inst-copy-addr">Copy</button></span></li>
+        <li>Copy this, paste it into Chrome's address bar and open it: <span class="copy-row"><input id="inst-flag" readonly value="chrome://flags/#unsafely-treat-insecure-origin-as-secure"><button type="button" class="chip" id="inst-copy-flag">Copy</button></span></li>
+        <li>Paste the address into the box there, set it to <b>Enabled</b>, and tap <b>Relaunch</b>.</li>
+        <li>Come back here and tap <b>⬇ Install app</b> again: it installs in one tap.</li>
+      </ol>
+      <p class="hint">This Chrome setting applies only to the address you paste. Other browsers: use their menu's <b>Add to Home screen</b>.</p>
+    </div>
+    <p class="hint" id="inst-state" role="status"></p>
+    <form method="dialog"><button class="icon-btn close">Close</button></form>
+  </dialog>
   <dialog id="help" class="dialog help-dialog" aria-labelledby="help-title">
     <div class="ant-head"><h2 id="help-title">Help</h2><button type="button" class="icon-btn" id="help-done">Close</button></div>
     <input type="search" class="help-search" id="help-search" placeholder="Search help (for example: hide, record, captions)" aria-label="Search help">
@@ -232,6 +273,7 @@
       <button type="button" role="tab" data-tab="rules" aria-selected="false">Rules and settings</button>
     </div>
     <p class="hint" id="rec-disk"></p>
+    <input type="search" id="said-q" class="said-q" placeholder="🔍 Search what was said…" aria-label="Search what was said in recordings" maxlength="100">
     <div class="rec-list" id="rec-list"></div>
     <section id="rec-rules" hidden>
       <form id="time-form" class="time-form">
@@ -301,6 +343,7 @@
   <script src="/guide.js"></script>
   <script src="/rewind.js"></script>
   <script src="/recordings.js"></script>
+  <script src="/said.js"></script>
   <script src="/search.js"></script>
   <script src="/multiview.js"></script>
   <script src="/iptv.js"></script>
@@ -312,5 +355,7 @@
   <script src="/folders.js"></script>
   <script src="/helptext.js"></script>
   <script src="/help.js"></script>
+  <script src="/install.js"></script>
+  <script src="/nav.js"></script>
 </body>
 </html>

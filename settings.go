@@ -60,6 +60,13 @@ func openStore(dir string) *store {
 	return s
 }
 
+// saves says whether changes outlive a restart (a writable /config).
+func (s *store) saves() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.usable
+}
+
 func (s *store) get() settings {
 	s.mu.Lock()
 	defer s.mu.Unlock()

@@ -138,6 +138,16 @@ function record(num, startAt, label) {
     tell('● Recording set: ' + label + ', ' + when + ' on ' + num + '. A red dot marks it in the guide.');
   }).catch(function (e) { tell('Not recorded: ' + e.message); });
 }
+// An LG app that differs from this SignalHop: say how to update it, once per version.
+(function () {
+  var m = /[?&]app=([0-9]+\.[0-9]+\.[0-9]+)/.exec(location.search);
+  if (!m) return;
+  api('/api/version').then(function (v) {
+    if (!/^[0-9]+\.[0-9]+\.[0-9]+$/.test(v.version) || v.version === m[1] || localStorage.getItem('signalhop.appnote') === v.version) return;
+    localStorage.setItem('signalhop.appnote', v.version);
+    tell('The SignalHop TV app ' + v.version + ' is ready. TVs set up with the setup command update by themselves at the next TV start; otherwise run the setup command again (Help → TVs on the phone page).');
+  }).catch(function () {});
+})();
 function captions() {
   if (live.rec && cues.length) { cuesOn = !cuesOn; toast('Captions ' + (cuesOn ? 'on' : 'off')); return; }
   var t = video.textTracks && video.textTracks[0];

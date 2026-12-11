@@ -26,6 +26,7 @@ type aiConf struct {
 	Model    string `json:"model,omitempty"`    // picked by test (ai_pick.go)
 	Captions bool   `json:"captions,omitempty"` // captions for new recordings
 	Whisper  string `json:"whisper,omitempty"`  // speech-to-text server address
+	Local    bool   `json:"local,omitempty"`    // use the built-in Whisper (whisper_local.go) instead of a server
 }
 
 type ai struct {
@@ -37,11 +38,17 @@ type ai struct {
 	picking   atomic.Bool
 	pickNote  atomic.Value // string: the last model test's result
 	tonightC  tonightCache
+
+	fetching  atomic.Bool  // the speech model is downloading
+	got       atomic.Int64 // bytes of it so far
+	localNote atomic.Value // string: the built-in Whisper's last news
+	noGPU     atomic.Bool  // the built-in Whisper failed on the GPU: use the processor
 }
 
 func newAI(st *store, g *guide) *ai {
 	a := &ai{st: st, g: g, client: &http.Client{}, turn: make(chan struct{}, 1)}
 	a.pickNote.Store("")
+	a.localNote.Store("")
 	return a
 }
 
