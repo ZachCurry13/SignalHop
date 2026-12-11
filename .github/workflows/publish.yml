@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # all tags, to tell whether this is the newest release
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -30,6 +32,13 @@ jobs:
 
       - name: Image name (registry names must be lowercase)
         run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      # "latest" goes only to the highest version, so a fix to an older line
+      # (v1.9.1 after v1.10.0) never takes it.
+      - name: Is this the newest release?
+        run: |
+          newest=$(git tag --list 'v*.*.*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1)
+          if [ "${GITHUB_REF_NAME}" = "$newest" ]; then echo "LATEST=true"; else echo "LATEST=false"; fi >> "$GITHUB_ENV"
 
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
@@ -46,7 +55,8 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.IMAGE }}
-          # v1.2.3 -> 1.2.3, 1.2 and latest
+          # v1.2.3 -> 1.2.3, 1.2, and latest when it is the highest version
+          flavor: latest=${{ env.LATEST == 'true' }}
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
