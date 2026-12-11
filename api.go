@@ -52,6 +52,7 @@ func readBody(w http.ResponseWriter, r *http.Request, v any) bool {
 }
 
 func registerAPI(mux *http.ServeMux, dev *device, m *manager, enc *encoder, d *dvr) {
+	m.registerStats(mux)
 	mux.HandleFunc("GET /api/channels", func(w http.ResponseWriter, r *http.Request) {
 		list, err := dev.channels(r.URL.Query().Get("refresh") == "1")
 		if err != nil && list == nil {

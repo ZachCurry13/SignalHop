@@ -57,4 +57,4 @@ function savedNote() {
   savedTimer = setTimeout(() => { n.hidden = true; }, 1800);
 }
 document.addEventListener('saved', savedNote);
-for (const id of ['#theme', '#text-size']) $(id).addEventListener('change', savedNote); // kept in this browser
+for (const id of ['#theme', '#text-size', '#stats-on']) $(id).addEventListener('change', savedNote); // kept in this browser

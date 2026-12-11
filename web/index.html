@@ -47,6 +47,7 @@
     <button type="button" class="icon-btn" id="help-btn" title="Help and quick keys (?)" aria-label="Help">?<span class="label"> Help</span></button>
   </header>
 
+  <div class="offline" id="offline" role="alert" hidden></div>
   <main class="layout">
     <section class="stage" id="stage">
       <video id="video" controls playsinline></video>
@@ -58,6 +59,7 @@
       <div class="jump" id="jump" aria-live="polite" hidden></div>
       <div class="cues" id="cues" hidden></div>
       <div class="score" id="score" aria-live="off" hidden></div>
+      <div class="stats" id="stats" aria-live="off" hidden></div>
       <div class="controls" id="controls">
         <span class="chip playing-title" id="playing-title" hidden></span>
         <span class="chip" id="viewers" title="SignalHop viewers on this channel, this one included" hidden></span>
@@ -66,6 +68,7 @@
         <button type="button" class="chip" id="prev-btn" title="Previous channel (Backspace)" hidden></button>
         <button type="button" class="chip" id="cc-btn" aria-pressed="false" hidden>CC</button>
         <button type="button" class="chip" id="audio-btn" aria-haspopup="true" aria-expanded="false" hidden>Audio</button>
+        <button type="button" class="chip" id="people-btn" hidden>Who's in it</button>
         <button type="button" class="chip" id="sleep-btn" title="Stop playback after a while">Sleep: off</button>
         <button type="button" class="chip" id="pip-btn" hidden>PiP</button>
         <button type="button" class="chip" id="cast-btn" aria-haspopup="true" aria-expanded="false" hidden>Cast</button>
@@ -159,6 +162,7 @@
   </dialog>
 
   <!--include parts/recordings.html-->
+  <!--include parts/people.html-->
 
   <script src="/vendor/hls.min.js"></script>
   <script src="/score-bar.js"></script>
@@ -193,6 +197,9 @@
   <script src="/lock-ui.js"></script>
   <script src="/profiles.js"></script>
   <script src="/backup.js"></script>
+  <script src="/stats.js"></script>
+  <script src="/people.js"></script>
+  <script src="/offline.js"></script>
   <script src="/autohide.js"></script>
   <script src="/settings.js"></script>
   <script src="/nav.js"></script>

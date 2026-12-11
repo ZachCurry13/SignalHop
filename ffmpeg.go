@@ -120,9 +120,11 @@ func trackLabel(n int, lang string, line string) string {
 
 // scanFFmpeg reads ffmpeg's log: it collects the input's audio tracks and passes
 // only warnings and errors on to the container log.
-func scanFFmpeg(r io.Reader, prefix string, found func([]audioTrack)) {
+// found gets the audio tracks and the input's stream lines (for stats.go).
+func scanFFmpeg(r io.Reader, prefix string, found func([]audioTrack, []string)) {
 	sc := bufio.NewScanner(r)
 	var tracks []audioTrack
+	var lines []string
 	inInput := false
 	for sc.Scan() {
 		line := sc.Text()
@@ -131,8 +133,11 @@ func scanFFmpeg(r io.Reader, prefix string, found func([]audioTrack)) {
 			inInput = true
 		case strings.Contains(line, "Output #0") && inInput:
 			inInput = false
-			found(tracks)
+			found(tracks, lines)
 		case inInput:
+			if strings.Contains(line, "Stream #0:") && len(lines) < 20 {
+				lines = append(lines, line)
+			}
 			if m := audioLineRe.FindStringSubmatch(line); m != nil {
 				tracks = append(tracks, audioTrack{Index: len(tracks), Label: trackLabel(len(tracks), m[1], line)})
 			}
