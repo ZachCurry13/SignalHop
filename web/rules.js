@@ -1,5 +1,5 @@
 'use strict';
-// Editing a recording rule in place, in Recordings → Rules and settings.
+// Editing a recording rule in place, in Recordings → Rules.
 
 function field(label, input) { const l = el('label', null, label); l.append(input); return l; }
 function select(options, value) {

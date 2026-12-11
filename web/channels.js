@@ -125,7 +125,7 @@ function toggleHidden(c) {
 
 function renderChannels() {
   if (!channels.length) {
-    list.innerHTML = '<p class="empty">No channels yet. Run a scan in ⚙ Settings → Tuner and playback → Scan for channels.</p>';
+    list.innerHTML = '<p class="empty">No channels yet. Run a scan in ⚙ Settings → Tuner and channels → Scan for channels.</p>';
     return;
   }
   const shown = orderedChannels();

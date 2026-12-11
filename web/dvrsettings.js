@@ -1,8 +1,8 @@
 'use strict';
-// Recordings → Rules and settings: recording and cleanup settings, library refresh, alerts.
+// Settings pages Recording, Cleanup, Alerts, and Plex/Jellyfin/Emby. Each saves on change.
 
 function fillSettings(s) {
-  if (recDlg.contains(document.activeElement) && document.activeElement.closest('#dvr-settings')) return; // don't fight typing
+  if (document.activeElement && document.activeElement.closest('.ds-form')) return; // don't fight typing
   $('#ds-format').value = s.format;
   $('#ds-cut').checked = s.cutAds;
   $('#ds-keep').checked = s.keepOriginal;
@@ -14,15 +14,14 @@ function fillSettings(s) {
   showFolders(s);
 }
 
-$('#dvr-settings').addEventListener('change', async () => {
+for (const f of document.querySelectorAll('.ds-form')) f.addEventListener('change', async () => {
   try {
     dvr = await postJSON('/api/dvr/settings', {
       format: $('#ds-format').value, cutAds: $('#ds-cut').checked, keepOriginal: $('#ds-keep').checked,
       padBefore: Number($('#ds-before').value), padAfter: Number($('#ds-after').value),
       lowSpaceGB: Number($('#ds-low').value), cleanLow: $('#ds-clean-low').checked, cleanWatched: $('#ds-clean-watched').checked,
     });
-    msg('Saved.');
-  } catch (err) { msg(err.message); }
+  } catch (err) { $('#set-saved').hidden = false; $('#set-saved').textContent = err.message; clearTimeout(savedTimer); }
 });
 
 function fillOutside(o) {
@@ -75,4 +74,9 @@ $('#alert-test').addEventListener('click', async () => {
   try { await postJSON('/api/outside/alerts/test', {}); state('#alert-state', '✓ Sent. Check your phone.'); } catch (err) { state('#alert-state', 'Not sent: ' + err.message); }
 });
 
-for (const b of recDlg.querySelectorAll('[role=tab][data-tab=rules]')) b.addEventListener('click', loadOutside);
+// Fill both pages before any change, so a save never sends empty boxes.
+for (const p of ['recording', 'cleanup']) onPage(p, () => { if (dvr.settings) fillSettings(dvr.settings); });
+onPage('library', loadOutside);
+onPage('alerts', loadOutside);
+// No Save buttons: a change saves (text boxes when left). The key and address are only sent when typed.
+for (const f of ['#lib-form', '#alert-form']) $(f).addEventListener('change', () => $(f).requestSubmit());

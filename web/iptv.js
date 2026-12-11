@@ -23,4 +23,4 @@ for (const b of document.querySelectorAll('[data-copy]')) {
     setTimeout(() => { b.textContent = 'Copy'; }, 1500);
   });
 }
-$('#tuner-btn').addEventListener('click', () => api('/api/iptv').then(showIPTV).catch(() => {}));
+onPage('apps', () => api('/api/iptv').then(showIPTV).catch(() => {}));

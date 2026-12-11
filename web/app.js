@@ -22,9 +22,13 @@ async function api(path, opts) {
   return body;
 }
 
-function postJSON(path, data) {
-  return api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+async function postJSON(path, data) {
+  const r = await api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  if (!path.endsWith('/test')) document.dispatchEvent(new Event('saved')); // Settings shows "Saved" (settings.js)
+  return r;
 }
+// onPage runs fn each time that Settings page opens (settings.js), to show fresh values.
+const onPage = (name, fn) => document.addEventListener('setpage', (e) => { if (e.detail === name) fn(); });
 
 function showOverlay({ spinner = false, hint = '', message = '', warning = false }) {
   $('#spinner').hidden = !spinner;
