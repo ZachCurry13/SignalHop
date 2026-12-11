@@ -57,9 +57,9 @@ Nothing needs to be set. At start, SignalHop:
    the LAN when the container uses host networking).
 
 Every address found is checked by asking it for `/discover.json` before it is used. If
-nothing is found, SignalHop keeps trying every 30 seconds, and the **Tuner** button in the
+nothing is found, SignalHop keeps trying every 30 seconds, and **⚙ Settings → Tuner and playback** in the
 page can search again or take an address typed in by hand. With more than one tuner, the
-first one found is used, and the others are offered in the **Tuner** panel.
+first one found is used, and the others are offered in **⚙ Settings → Tuner and playback**.
 
 ## Using it
 
@@ -98,7 +98,7 @@ first one found is used, and the others are offered in the **Tuner** panel.
   go silent), **CC** for its captions, **⤢** to go back to one channel, **✕** to close it.
   Channels picked from the list go to the picture with sound. Pictures use Mobile quality,
   since each one is converted by the server at the same time.
-- **Tuner panel** shows what each tuner is doing: this browser, another SignalHop viewer,
+- **Tuner and playback** (under ⚙ Settings) shows what each tuner is doing: this browser, another SignalHop viewer,
   a recording, Plex (through SignalHop), or another device such as a TV, the HDHomeRun app
   or another recorder. **Stop** ends SignalHop's use of a tuner (everyone sharing it).
   **Free tuner** makes the tuner drop whatever another device is watching, after asking:
@@ -203,7 +203,7 @@ Set `TUNER_PORT` (for example `5004`) and publish that port, and SignalHop also 
 like an HDHomeRun tuner on it. In Plex, Jellyfin or Emby, add a tuner by address:
 `<docker-host>:<TUNER_PORT>`. Their live TV then goes through SignalHop and shares its
 tuners: Plex watching a channel that is already open in SignalHop needs no extra tuner, and
-the Tuner panel shows Plex's use. When every tuner is busy, the media server gets the same
+**⚙ Settings → Tuner and playback** shows Plex's use. When every tuner is busy, the media server gets the same
 "no tuner available" answer a real tuner gives. Plex keeps using its own guide data.
 
 - Streams are the broadcast as is (MPEG-2 or H.264 with AC-3 audio), as from the tuner.
@@ -270,7 +270,7 @@ the Tuner panel shows Plex's use. When every tuner is busy, the media server get
 
 ## AI on your NAS (optional)
 
-Off until switched on in the **Tuner** panel, under **AI on this NAS**. Everything stays on the
+Off until switched on in **⚙ Settings → AI**. Everything stays on the
 home network. The only model SignalHop ever downloads is the built-in speech model below, and
 only when its button is pressed.
 
@@ -306,6 +306,10 @@ only when its button is pressed.
     Emby find them.
   - **CC** shows a recording's captions over the picture, on the page and on the TV.
   - **Make captions** on a saved recording without captions makes them on request.
+  - **Live TV:** on a channel that sends no captions, **CC** shows AI captions, about 10
+    seconds behind the picture (on the page and on the TV). Every 5 seconds the newest sound
+    goes to Whisper. They follow the live point, not a rewound picture, wait while Whisper is
+    busy with a recording, and stop by themselves if Whisper here is slower than live TV.
   - **Search what was said** above the Recordings list finds words in every recording's
     captions (broadcast or AI); a result opens the recording just before the line.
 - The AI jobs share the GPU, so SignalHop runs one at a time.
@@ -317,7 +321,7 @@ only when its button is pressed.
 Software encoding is heavy: in testing, one High stream kept about one and a half desktop
 CPU cores busy (a NAS CPU may need more). With an Intel or AMD GPU passed to the app, SignalHop can encode on the GPU instead. At start it looks for
 `/dev/dri/renderD128` and runs a one-second test encode. Only if that works does a switch
-appear in the Tuner panel; it is **off** until switched on. If a stream fails on the GPU,
+appear in **⚙ Settings → Tuner and playback**; it is **off** until switched on. If a stream fails on the GPU,
 that stream starts again in software, so a bad driver never stops playback.
 
 To pass the GPU in Docker Compose, add the device and the group that owns it (find its
@@ -387,8 +391,8 @@ building, replace `build: .` and `image:` in `docker-compose.yml` with that imag
 
 The container never updates itself. To update, pull a newer version tag. Pin an exact
 version (such as `1.2.3`) rather than `latest`; TrueNAS may not re-pull a `latest` tag.
-The running version shows next to the name at the top of the page (and in the **Tuner**
-panel on phones) and in the first lines of the log. Images built by hand show `dev`.
+The running version shows next to the name at the top of the page (and in **⚙ Settings → Tuner and playback**
+on phones) and in the first lines of the log. Images built by hand show `dev`.
 
 `/healthz` answers `ok` for health checks and needs no sign-in.
 
@@ -435,6 +439,7 @@ panel on phones) and in the first lines of the log. Images built by hand show `d
 | `POST /api/dvr/rules`, `PUT`/`DELETE /api/dvr/rules/<id>` | Add a rule (`{kind: "series", seriesId, newOnly, channel, keep}` or `{kind: "time", channel, title, start, minutes, repeat}`; either may add `before`, `after`), change one, or remove one and its planned recordings |
 | `POST /api/dvr/jobs/<id>/cancel`, `/retry`, `/position` | Stop or skip a recording, convert a failed one again, remember where playback stopped |
 | `DELETE /api/dvr/jobs/<id>` | Delete a recording and its file |
+| `GET /api/live/captions?session=` | AI captions of the live channel being watched: the newest lines, or a note |
 | `GET /api/dvr/said?q=` | Caption lines of saved recordings containing the words (3 to 100 letters) |
 | `GET /api/dvr/folders?path=` | Folders inside the recordings folder, with how many videos each holds |
 | `POST /api/dvr/folders` | `{tv, movies}`: where finished recordings go, inside the recordings folder |

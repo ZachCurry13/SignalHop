@@ -49,6 +49,8 @@ function foundCard(f) {
       const s = el('span', 'hint', 'Scheduled');
       s.prepend(el('span', 'rec-dot'));
       side.append(s);
+    } else if (!dvr.enabled) {
+      side.append(el('span', 'hint', 'Recording is off'));
     } else if (dvr.enabled) {
       side.append(btn('Record', run(async () => {
         dvr = await postJSON('/api/dvr/record', { channel: a.channel, start: a.start });
@@ -79,9 +81,10 @@ async function runSearch() {
   try {
     const [found] = await Promise.all([api('/api/guide/search?q=' + encodeURIComponent(q)), loadDVR()]);
     if (token !== searchToken) return;
-    $('#search-note').textContent = found.length
+    $('#search-note').textContent = (found.length
       ? `${found.length} show${found.length > 1 ? 's' : ''} found in the next two days`
-      : 'Nothing found in the next two days. The free guide reaches about two days ahead.';
+      : 'Nothing found in the next two days. The free guide reaches about two days ahead.')
+      + (dvr.enabled ? '' : '. ' + (dvr.off || 'Recording is off.'));
     $('#search-results').replaceChildren(...found.map(foundCard));
   } catch (e) {
     if (token === searchToken) $('#search-note').textContent = e.message;

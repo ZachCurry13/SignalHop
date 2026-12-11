@@ -80,6 +80,7 @@ func main() {
 	registerOutside(mux, out)
 	brain := newAI(st, g)
 	registerAI(mux, brain, rec)
+	registerLiveCaptions(mux, brain, streams)
 	if rec != nil {
 		rec.capQ = make(chan string, 200)
 		go rec.captionWorker(ctx)

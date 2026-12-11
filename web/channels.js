@@ -107,7 +107,7 @@ function toggleHidden(c) {
 
 function renderChannels() {
   if (!channels.length) {
-    list.innerHTML = '<p class="empty">No channels. Run a channel scan on the tuner, then press Refresh channels in the Tuner panel.</p>';
+    list.innerHTML = '<p class="empty">No channels. Run a channel scan on the tuner, then press Refresh channels in ⚙ Settings → Tuner and playback.</p>';
     return;
   }
   const shown = orderedChannels();

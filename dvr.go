@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"os"
 	"os/exec"
@@ -52,6 +53,7 @@ func newJobID() string { return newID()[:16] }
 func openDVR(dir string, dev *device, m *manager, g *guide) *dvr {
 	work := filepath.Join(dir, ".signalhop")
 	if err := writable(filepath.Join(work, "raw")); err != nil {
+		dvrOff = fmt.Sprintf("Recording is off: SignalHop (user %d) cannot save in %s. Mount a folder it can write to there, then restart.", os.Getuid(), dir)
 		log.Printf("Recording is off: %s is not writable by uid %d gid %d (%v). Mount a folder there to record and to rewind live TV beyond 10 minutes.",
 			dir, os.Getuid(), os.Getgid(), err)
 		return nil

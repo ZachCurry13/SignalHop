@@ -11,6 +11,7 @@ async function loadCues(rec) {
 }
 
 setInterval(() => {
+  if (ccOn && typeof liveCC === 'function' && liveCC()) return; // livecc.js draws them
   const box = $('#cues');
   if (!recCues.length || !ccOn || !tv.rec || video.paused) { box.hidden = true; return; }
   const t = position();

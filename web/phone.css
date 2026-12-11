@@ -1,9 +1,15 @@
 /* Phones (Material Design 3 for small screens): main places in a bottom bar within
    thumb reach, 48 px touch targets, a one-column channel list with full names, and
    panels that fill the screen. Layout only: colors come from themes/<name>.css. */
-.bottom-nav, #more { display: none; }
+/* Settings lists everything; the top bar keeps only what is used while watching. */
+.bar #antenna-btn, .bar #tuner-btn, .bar #install-btn { display: none; }
+.more-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.more-list button { text-align: left; }
+.more-list button[hidden] { display: none; }
+.more-list small { display: block; color: var(--text-muted); font-size: .8rem; margin-top: 2px; }
+.bottom-nav { display: none; }
 @media (max-width: 600px) {
-  .bar #guide-btn, .bar #mv-btn, .bar #rec-btn, .bar #antenna-btn, .bar #tuner-btn, .bar #install-btn, .bar #help-btn { display: none; }
+  .bar #guide-btn, .bar #mv-btn, .bar #rec-btn, .bar #settings-btn, .bar #help-btn { display: none; }
   body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
   .bottom-nav {
     display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
@@ -18,10 +24,6 @@
   .bottom-nav i { font-style: normal; font-size: 1.2rem; padding: 2px 16px; border-radius: 14px; }
   .bottom-nav button[aria-current="page"] { color: var(--text); font-weight: 600; }
   .bottom-nav button[aria-current="page"] i { background: var(--card-selected); }
-  #more[open] { display: block; }
-  .more-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
-  .more-list button { text-align: left; }
-  .more-list button[hidden] { display: none; }
 
   .icon-btn, .toggle button { min-height: 44px; }
   .dialog .icon-btn, .dialog .chip, .dialog select, .dialog input { min-height: 48px; }
