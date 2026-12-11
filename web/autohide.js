@@ -1,12 +1,16 @@
 'use strict';
 // The buttons and rewind bar over the picture fade out after a few seconds of playing,
 // and come back on a tap, a mouse move or a key. They stay while paused, while a menu
-// from them is open, and while the pointer is on them. Skip ad always stays.
+// from them is open, and while a mouse pointer is on them. Skip ad always stays.
 const stage = $('#stage');
 let idleTimer = 0;
 
+// Phones keep :hover on the last spot touched, so "the pointer is on them" counts only
+// with a real mouse; otherwise a tap near the buttons would keep them up for good.
+const mouse = matchMedia('(hover: hover) and (pointer: fine)');
 function busy() {
-  return video.paused || !!stage.querySelector('[aria-expanded="true"]') || stage.querySelector('.controls:hover, .rewind:hover');
+  return video.paused || !!stage.querySelector('.menu:not([hidden])') ||
+    (mouse.matches && !!stage.querySelector('.controls:hover, .rewind:hover'));
 }
 function wake() {
   stage.classList.remove('idle');
