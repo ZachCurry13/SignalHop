@@ -7,6 +7,7 @@ var video = $('video');
 var logos = {}, channels = [], guide = {}, dvr = { jobs: [] }, session = null, current = null, hls = null;
 var live = { playlist: '', keep: 0, delay: 0, pausedAt: 0, rec: false, offset: 0, since: 0, shift: 0 };
 var toastTimer = null, bannerTimer = null, scoreOff = false;
+var bootVersion = null, updated = false; // after an update, the next channel change reloads the app
 var pin = '', pinFor = null; // PIN lock (lock.go): typed with the number buttons, kept until the app closes; pinFor tries again
 
 function api(path, body) {
@@ -91,6 +92,7 @@ function start(body, label, rec) { // rec: the recording played, or false for li
 function play(num) {
   var c = channel(num);
   if (channels.length && !c) { toast('No channel ' + num); return; }
+  if (updated) { localStorage.setItem('signalhop.last', num); location.reload(); return; } // opens on this channel, new version
   current = num;
   localStorage.setItem('signalhop.last', num);
   refreshList();
@@ -173,6 +175,8 @@ window.addEventListener('pagehide', function () { // keeps the channel ready bri
 // Keep-alive and tuner labels; a paused viewer keeps its place, as on the full page.
 setInterval(function () {
   if (session) api('/api/status?me=' + session + (video.paused ? '&paused=' + session : '')).then(function (st) {
+    if (st.version && bootVersion === null) bootVersion = st.version;
+    else if (st.version && st.version !== bootVersion) updated = true;
     var t = (st.tuners || []).filter(function (x) { return x.channel === current && x.shared; })[0];
     $('b-viewers').textContent = t && !live.rec ? '👁 ' + t.shared + ' watching · ' : '';
     var on = !live.rec && current && (guide[current] || [])[0];

@@ -87,6 +87,16 @@ api('/api/version').then(({ version, newer }) => {
     ? `. Version ${newer} is out: in TrueNAS, edit the app and change the image tag to ${newer} (or pull it with Docker). The release page says what changed.` : '');
 }).catch(() => {});
 
+// After an update, a page left open still runs the old version: say so once, with Reload.
+let pageVersion = null, updateSaid = false;
+function checkVersion(v) {
+  if (!v) return;
+  if (pageVersion === null) { pageVersion = v; return; }
+  if (v === pageVersion || updateSaid) return;
+  updateSaid = true;
+  toast('update', `SignalHop was updated to ${/^[0-9]/.test(v) ? 'v' + v : v}. Reload this page to use it.`, 'info', ['Reload', () => location.reload()]);
+}
+
 // Theme: follow the device, or pin dark or light in this browser.
 function applyTheme(v) {
   $('#light-theme').media = v === 'light' ? 'all' : v === 'dark' ? 'not all' : '(prefers-color-scheme: light)';

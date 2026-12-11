@@ -77,6 +77,7 @@ func registerAPI(mux *http.ServeMux, dev *device, m *manager, enc *encoder, d *d
 			jsonError(w, http.StatusBadGateway, err.Error())
 			return
 		}
+		rep.Version = version
 		if signalLog != nil {
 			for _, t := range rep.Tuners {
 				signalLog.add(t.Channel, t.Strength, t.Quality, time.Now())

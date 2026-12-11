@@ -105,6 +105,11 @@ first one found is used, and the others are offered in **⚙ Settings → Tuner 
 - **Sleep** stops playback and frees the tuner after 30, 60 or 90 minutes, or when the
   show ends (each tap moves to the next choice).
 - **PiP** (picture-in-picture) appears where the browser supports it.
+- **Buttons over the picture** fade after about 4 seconds of playing; a tap on the
+  picture (the first tap only brings them back), a mouse move or a key shows them again.
+  They stay while paused or while a menu from them is open; **Skip ad** always stays.
+- **After an update**, a page left open says so once, with a **Reload** button; the TV app
+  reloads itself at the next channel change.
 - **Guide** shows three hours on every channel, with a line at the current time; **Now**,
   **Tonight** and **Tomorrow** buttons move it up to about two days ahead. Tapping a show
   shows its picture and description and offers watching, recording, or a **reminder**.
@@ -199,6 +204,8 @@ schedule unless that `.signalhop` folder is moved along.
   rule can set its own.
 - **After a crash or restart:** a show still on the air carries on recording into the
   same file within about 15 seconds of SignalHop starting again, with a note saying so.
+  Watching that channel meanwhile still joins at the live point, not where the recording
+  began.
   The time it was down is missing from the recording, and the finished file simply
   plays on past it. One that ended meanwhile is kept, marked as maybe incomplete, and
   converted as usual. This needs the container to restart by itself
