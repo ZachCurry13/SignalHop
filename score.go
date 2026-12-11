@@ -33,6 +33,7 @@ type score struct {
 	Home  side   `json:"home"`
 	State string `json:"state"` // pre, in or post
 	Clock string `json:"clock"` // e.g. "3rd 4:12"
+	Break bool   `json:"break"` // the channel seems to be in an ad break (breaks.go)
 }
 
 type espnBoard struct {
@@ -163,6 +164,7 @@ func (g *guide) registerScore(mux *http.ServeMux) {
 			jsonError(w, http.StatusNotFound, "this game is not on the scoreboard")
 			return
 		}
+		sc.Break = liveBreaks != nil && liveBreaks.inBreak(ch)
 		writeJSON(w, http.StatusOK, sc)
 	})
 }

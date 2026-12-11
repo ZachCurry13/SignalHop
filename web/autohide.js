@@ -18,7 +18,7 @@ function wake() {
 }
 // A tap on a faded picture only brings the buttons back; it does not also press one.
 let revealing = false;
-stage.addEventListener('pointerdown', () => { revealing = stage.classList.contains('idle'); wake(); }, true);
+stage.addEventListener('pointerdown', () => { revealing = stage.classList.contains('idle'); wake(); scoreShowNow(); }, true);
 stage.addEventListener('click', (e) => {
   if (revealing) { e.stopPropagation(); e.preventDefault(); revealing = false; }
 }, true);

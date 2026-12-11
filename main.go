@@ -45,6 +45,7 @@ func main() {
 
 	dev := &device{client: &http.Client{Timeout: 5 * time.Second}}
 	streams := newManager(hlsDir, dev, idleTimeout)
+	liveBreaks = newBreakWatch(streams.hub)
 	tuner := &tunerControl{dev: dev, streams: streams, store: st, fixed: fixed, cloudURL: cloudDiscoverURL}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

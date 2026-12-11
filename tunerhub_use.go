@@ -111,3 +111,40 @@ func (h *hub) httpConnect(ctx context.Context, channel string) (io.ReadCloser, e
 	}
 	return resp.Body, nil
 }
+
+// join reads a channel's feed only if one is already running: it never takes a tuner.
+func (h *hub) join(channel, kind string) *tap {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	f := h.feeds[channel]
+	if f == nil {
+		return nil
+	}
+	select {
+	case <-f.ready:
+	default:
+		return nil
+	}
+	if f.err != nil {
+		return nil
+	}
+	t := &tap{h: h, f: f, kind: kind, data: make(chan []byte, 1024), done: make(chan struct{})}
+	f.taps[t] = true
+	return t
+}
+
+// othersOn says whether anything besides readers of this kind uses the channel's feed.
+func (h *hub) othersOn(channel, kind string) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	f := h.feeds[channel]
+	if f == nil {
+		return false
+	}
+	for t := range f.taps {
+		if t.kind != kind {
+			return true
+		}
+	}
+	return false
+}
