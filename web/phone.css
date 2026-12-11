@@ -1,12 +1,8 @@
 /* Phones (Material Design 3 for small screens): main places in a bottom bar within
    thumb reach, 48 px touch targets, a one-column channel list with full names, and
    panels that fill the screen. Layout only: colors come from themes/<name>.css. */
-/* Settings lists everything; the top bar keeps only what is used while watching. */
+/* Settings holds these; the top bar keeps only what is used while watching. */
 .bar #antenna-btn, .bar #tuner-btn, .bar #install-btn { display: none; }
-.more-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
-.more-list button { text-align: left; }
-.more-list button[hidden] { display: none; }
-.more-list small { display: block; color: var(--text-muted); font-size: .8rem; margin-top: 2px; }
 .bottom-nav { display: none; }
 @media (max-width: 600px) {
   .bar #guide-btn, .bar #mv-btn, .bar #rec-btn, .bar #settings-btn, .bar #help-btn { display: none; }

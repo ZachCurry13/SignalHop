@@ -1,6 +1,6 @@
 'use strict';
 // Tuner panel: shows the HDHomeRun in use, lets the viewer search again or pick another.
-const dialog = $('#tuner-dialog');
+const dialog = $('#settings'); // the tuner is a Settings page (parts/settings.html)
 
 function tunerLabel(t) {
   return `${t.name || 'HDHomeRun'} ${t.model ? '(' + t.model + ') ' : ''}at ${t.host}`;
@@ -142,10 +142,10 @@ async function chooseTuner(host) {
   }
 }
 
-// openTuner shows the panel; with no tuner yet it searches right away.
-async function openTuner() {
-  if (!dialog.open) dialog.showModal();
-  loadEncoder();
+// The Tuner page; with no tuner yet it searches right away.
+const openTuner = () => openSettings('tuner');
+onPage('playback', () => loadEncoder());
+onPage('tuner', async () => {
   pollTuners();
   const s = await refreshTuner(false);
   if (s && !s.current && !s.fixed) {
@@ -155,7 +155,7 @@ async function openTuner() {
       loadChannels(false);
     }
   }
-}
+});
 
 async function loadEncoder() {
   try {

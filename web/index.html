@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="/panels.css">
   <link rel="stylesheet" href="/dvr.css">
   <link rel="stylesheet" href="/help.css">
+  <link rel="stylesheet" href="/settings.css">
   <link rel="stylesheet" href="/phone.css">
 </head>
 <body>
@@ -95,7 +96,7 @@
     </div>
   </main>
 
-  <!--include parts/tuner.html-->
+  <!--include parts/settings.html-->
 
   <!--include parts/antenna.html-->
 
@@ -131,22 +132,6 @@
     <button type="button" data-go="rec-btn"><i aria-hidden="true">●</i>Recordings</button>
     <button type="button" data-go="settings"><i aria-hidden="true">⚙</i>Settings</button>
   </nav>
-  <dialog id="settings" class="dialog" aria-labelledby="settings-title">
-    <h2 id="settings-title">Settings</h2>
-    <div class="more-list">
-      <button type="button" class="icon-btn" data-go="tuner-btn"><b>📡 Tuner and playback</b><small id="set-tuner">Tuner, theme, hardware encoding</small></button>
-      <button type="button" class="icon-btn" data-go="rec-rules"><b>● Recording</b><small id="set-rec">Library folders, padding, ad cutting, space</small></button>
-      <div class="found-folders" id="set-found" hidden></div>
-      <button type="button" class="icon-btn" data-go="ai-set"><b>✨ AI</b><small>Smart guide, captions, speech to text</small></button>
-      <button type="button" class="icon-btn" data-go="iptv"><b>🔗 Other apps</b><small>VLC, Kodi, TiviMate, Plex links</small></button>
-      <button type="button" class="icon-btn" data-go="lib-form"><b>📚 Plex, Jellyfin or Emby</b><small id="set-lib">Show new recordings in the library at once</small></button>
-      <button type="button" class="icon-btn" data-go="antenna-btn"><b>📶 Antenna and signal</b><small>Aim the antenna, signal per channel</small></button>
-      <button type="button" class="icon-btn" data-go="mv-btn"><b>⊞ Multiview</b><small>Watch channels side by side</small></button>
-      <button type="button" class="icon-btn" data-go="install-btn"><b>⬇ Install app</b><small>Add SignalHop to the home screen</small></button>
-      <button type="button" class="icon-btn" data-go="help-btn"><b>? Help</b></button>
-    </div>
-    <form method="dialog"><button class="icon-btn close">Close</button></form>
-  </dialog>
   <dialog id="install" class="dialog" aria-labelledby="inst-title">
     <h2 id="inst-title">Install SignalHop on this device</h2>
     <div id="inst-apple"><p>In Safari, tap <b>Share</b> (the square with an arrow), then <b>Add to Home Screen</b>.</p></div>
@@ -209,6 +194,7 @@
   <script src="/profiles.js"></script>
   <script src="/backup.js"></script>
   <script src="/autohide.js"></script>
+  <script src="/settings.js"></script>
   <script src="/nav.js"></script>
   <script src="/scan-ui.js"></script>
 </body>

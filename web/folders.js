@@ -1,5 +1,5 @@
 'use strict';
-// Recordings → Rules and settings → Library folders: browse the recordings folder
+// ⚙ Settings → Recording → Library folders: browse the recordings folder
 // and pick where TV shows and movies go.
 
 const lib = { tv: '.', movies: 'Movies', pick: '', at: '.' };

@@ -15,7 +15,7 @@ func TestPageParts(t *testing.T) {
 	if bytes.Contains(page, []byte("<!--include")) {
 		t.Fatal("a part was left out")
 	}
-	for _, id := range []string{`id="tuner-dialog"`, `id="antenna"`, `id="recordings"`, `id="guide"`, `id="lock-set"`} {
+	for _, id := range []string{`id="settings"`, `data-page="tuner"`, `id="antenna"`, `id="recordings"`, `id="guide"`, `id="lock-list"`} {
 		if !bytes.Contains(page, []byte(id)) {
 			t.Fatalf("page has no %s", id)
 		}

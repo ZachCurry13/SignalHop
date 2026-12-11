@@ -1,5 +1,5 @@
 'use strict';
-// ⚙ Settings → Tuner and playback → Scan for channels (scan.go). The channel list
+// ⚙ Settings → Tuner and channels → Scan for channels (scan.go). The channel list
 // reloads by itself when the scan ends.
 let scanTimer = 0;
 
@@ -32,4 +32,4 @@ $('#scan-go').addEventListener('click', async () => {
     setTimeout(scanState, 1500);
   } catch (e) { $('#scan-note').textContent = e.message; }
 });
-$('#tuner-btn').addEventListener('click', scanState);
+onPage('tuner', scanState);

@@ -1,0 +1,217 @@
+  <dialog id="settings" class="dialog set-dialog" aria-labelledby="settings-title">
+    <div class="set-wrap">
+      <nav class="set-home" aria-labelledby="settings-title">
+        <div class="set-top"><h2 id="settings-title">Settings</h2><form method="dialog"><button class="icon-btn">Close</button></form></div>
+        <div class="set-status" id="set-status" role="status"></div>
+        <p class="set-group-name">Watching</p>
+        <button type="button" class="set-row" data-page="look"><i aria-hidden="true">◐</i><span><b>Look and text</b><small>Theme, text size, captions</small></span></button>
+        <button type="button" class="set-row" data-page="playback"><i aria-hidden="true">▶</i><span><b>Playback</b><small>Score bar, quick channel changes, GPU</small></span></button>
+        <button type="button" class="set-row" data-page="people"><i aria-hidden="true">☺</i><span><b>Who's watching</b><small id="set-people"></small></span></button>
+        <button type="button" class="set-row" data-page="lock"><i aria-hidden="true">🔒</i><span><b>Channel lock</b><small id="set-lock"></small></span></button>
+        <p class="set-group-name">Recording</p>
+        <div id="set-rec-off" hidden><p class="hint" id="set-rec"></p><div class="found-folders" id="set-found" hidden></div></div>
+        <div id="set-rec-on">
+        <button type="button" class="set-row" data-page="recording"><i aria-hidden="true">●</i><span><b>Recording</b><small id="set-rec-sub"></small></span></button>
+        <button type="button" class="set-row" data-page="cleanup"><i aria-hidden="true">🗑</i><span><b>Cleanup and space</b><small>Delete old recordings when space is low</small></span></button>
+        <button type="button" class="set-row" data-page="alerts"><i aria-hidden="true">🔔</i><span><b>Alerts</b><small>A phone alert when something goes wrong</small></span></button>
+        </div>
+        <p class="set-group-name">Connections</p>
+        <button type="button" class="set-row" data-page="tuner"><i aria-hidden="true">📡</i><span><b>Tuner and channels</b><small id="set-tuner"></small></span></button>
+        <button type="button" class="set-row" data-page="ai"><i aria-hidden="true">✨</i><span><b>AI</b><small>Smart guide, captions, speech to text</small></span></button>
+        <button type="button" class="set-row" data-page="library"><i aria-hidden="true">📚</i><span><b>Plex, Jellyfin or Emby</b><small id="set-lib">Show new recordings in the library at once</small></span></button>
+        <button type="button" class="set-row" data-page="apps"><i aria-hidden="true">🔗</i><span><b>Other apps</b><small>VLC, Kodi, TiviMate links</small></span></button>
+        <p class="set-group-name">SignalHop</p>
+        <button type="button" class="set-row" data-page="backup"><i aria-hidden="true">💾</i><span><b>Back up or restore</b></span></button>
+        <button type="button" class="set-row" data-go="install-btn"><i aria-hidden="true">⬇</i><span><b>Install as an app</b><small>Add SignalHop to the home screen</small></span></button>
+        <button type="button" class="set-row" data-go="help-btn"><i aria-hidden="true">?</i><span><b>Help</b></span></button>
+        <button type="button" class="set-row" data-page="about"><i aria-hidden="true">i</i><span><b>About</b><small id="set-about"></small></span></button>
+      </nav>
+      <div class="set-pages">
+      <section class="set-page" data-page="look" hidden aria-labelledby="sp-look">
+        <div class="set-head"><button type="button" class="set-back" aria-label="Back to Settings">‹ Settings</button><h3 id="sp-look">Look and text</h3></div>
+        <p class="set-group-name">This device</p>
+      <label class="check">Theme
+        <select id="theme"><option value="auto">Same as this device</option><option value="dark">Dark</option><option value="light">Light</option></select>
+      </label>
+      <label class="check">Text size on this device
+        <select id="text-size"><option value="">Normal</option><option value="large">Large</option></select>
+      </label>
+        <p class="set-group-name">TVs</p>
+      <label class="check">Text size on TVs
+        <select id="tv-text"><option value="">Normal</option><option value="large">Large</option></select>
+      </label>
+        <p class="set-group-name">Captions</p>
+      <label class="check">Caption size
+        <select id="cc-size"><option value="">Normal</option><option value="large">Large</option><option value="xl">Extra large</option></select>
+      </label>
+      <label class="check">Behind captions
+        <select id="cc-back"><option value="">A dark box</option><option value="clear">Nothing</option></select>
+      </label>
+      <p class="hint">Captions are turned on and off with CC while watching.</p>
+      </section>
+      <section class="set-page" data-page="playback" hidden aria-labelledby="sp-playback">
+        <div class="set-head"><button type="button" class="set-back" aria-label="Back to Settings">‹ Settings</button><h3 id="sp-playback">Playback</h3></div>
+      <label class="check"><input type="checkbox" id="warm-next"> Keep the next favorite ready for quick changes (all devices; uses a free tuner, which other apps then cannot get)</label>
+      <label class="check">Score bar during games (all devices)
+        <select id="score-on"><option value="">On</option><option value="off">Off</option></select>
+      </label>
+      <label class="check" id="hw-row" hidden><input type="checkbox" id="hw-on"> Hardware encoding (uses the GPU)</label>
+      <p class="hint" id="hw-note"></p>
+      </section>
+      <section class="set-page" data-page="people" hidden aria-labelledby="sp-people">
+        <div class="set-head"><button type="button" class="set-back" aria-label="Back to Settings">‹ Settings</button><h3 id="sp-people">Who's watching</h3></div>
+        <p class="hint">Each person keeps their own favorites, hidden channels and where they stopped in recordings. "Just this device" keeps them in this browser only.</p>
+      <label class="check">Who's watching
+        <select id="profile"></select>
+        <button type="button" class="chip" id="profile-del" hidden>Remove</button>
+      </label>
+      </section>
+      <section class="set-page" data-page="lock" hidden aria-labelledby="sp-lock">
+        <div class="set-head"><button type="button" class="set-back" aria-label="Back to Settings">‹ Settings</button><h3 id="sp-lock">Channel lock</h3></div>
+        <p class="hint" id="lock-state"></p>
+        <p class="hint">Locked channels and their recordings ask for the PIN on every phone, computer and TV (not the Antenna screen, which shows no picture). Links for other apps (IPTV, the Plex tuner) are not locked.</p>
+        <label class="check" id="lock-old-row" hidden>Current PIN <input type="password" inputmode="numeric" id="lock-old" maxlength="8" autocomplete="off"></label>
+        <label class="check"><span id="lock-new-label">PIN (4 to 8 digits)</span> <input type="password" inputmode="numeric" id="lock-new" maxlength="8" autocomplete="off"></label>
+        <div class="lock-list" id="lock-list"></div>
+        <p><button type="button" class="main-btn" id="lock-save">Save</button> <button type="button" class="chip" id="lock-off" hidden>Turn the lock off</button></p>
+        <p class="hint" id="lock-note"></p>
+      </section>
+      <section class="set-page" data-page="recording" hidden aria-labelledby="sp-recording">
+        <div class="set-head"><button type="button" class="set-back" aria-label="Back to Settings">‹ Settings</button><h3 id="sp-recording">Recording</h3></div>
+      <div class="set-group" id="lib-folders">
+        <b>Library folders</b>
+        <p class="hint">Where finished recordings go, inside the folder mounted for recordings. Recordings already made stay where they are.</p>
+        <p>TV shows: <code id="lf-tv">/</code> <button type="button" class="chip" data-pick="tv">Browse…</button></p>
+        <p>Movies: <code id="lf-movies">Movies</code> <button type="button" class="chip" data-pick="movies">Browse…</button></p>
+        <div id="lf-browse" hidden>
+          <p><b id="lf-title"></b> <code id="lf-path"></code></p>
+          <ul class="folder-list" id="lf-list"></ul>
+          <p><button type="button" class="chip" id="lf-up">⬑ Up</button> <button type="button" class="main-btn" id="lf-use">Use this folder</button> <button type="button" class="chip" id="lf-cancel">Cancel</button></p>
+        </div>
+        <p class="hint" id="lf-state"></p>
+      </div>
+      <form id="dvr-settings" class="time-form set-group ds-form">
+        <b>Recording</b>
+        <label class="span">Save recordings as<select id="ds-format"><option value="av1">AV1 (about a third of the size, converted after recording)</option><option value="original">As broadcast (no conversion, larger)</option></select></label>
+        <label class="check span"><input type="checkbox" id="ds-cut"> Remove detected ads from the saved file (AV1 only; detection can be wrong)</label>
+        <label class="check span"><input type="checkbox" id="ds-keep"> Keep the broadcast file after converting</label>
+        <label>Start early (minutes)<input type="number" id="ds-before" min="0" max="30"></label>
+        <label>End late (minutes)<input type="number" id="ds-after" min="0" max="60"></label>
+      </form>
+        <p class="hint">Recording at a set time, series and team rules are in Recordings → Rules.</p>
+      </section>
+      <section class="set-page" data-page="cleanup" hidden aria-labelledby="sp-cleanup">
+        <div class="set-head"><button type="button" class="set-back" aria-label="Back to Settings">‹ Settings</button><h3 id="sp-cleanup">Cleanup and space</h3></div>
+      <form id="dvr-cleanup" class="time-form set-group ds-form">
+        <b>Cleanup</b>
+        <label class="check span"><input type="checkbox" id="ds-clean-low"> Delete the oldest recordings while free space is low</label>
+        <label>Low means below (GB)<input type="number" id="ds-low" min="1" max="100000"></label>
+        <label class="check span"><input type="checkbox" id="ds-clean-watched"> Delete a recording 30 days after it was watched to the end</label>
+        <p class="hint span">Never deletes a recording that is recording or converting. A series can also keep only its newest episodes: Edit on its rule. Deleted recordings are listed under Recorded → Cleaned up.</p>
+      </form>
+      </section>
+      <section class="set-page" data-page="alerts" hidden aria-labelledby="sp-alerts">
+        <div class="set-head"><button type="button" class="set-back" aria-label="Back to Settings">‹ Settings</button><h3 id="sp-alerts">Alerts</h3></div>
+      <form id="alert-form" class="time-form set-group">
+        <b>Alerts</b>
+        <label class="span">Send to<input id="alert-url" maxlength="300" autocomplete="off" placeholder="https://ntfy.sh/a-long-secret-topic"></label>
+        <p class="hint span">An ntfy topic (a free phone app), or any address that accepts a POST. Pick a long, hard-to-guess topic: anyone who knows it can read the alerts.</p>
+        <label class="check"><input type="checkbox" id="al-failed"> A recording failed</label>
+        <label class="check"><input type="checkbox" id="al-missed"> A recording was missed</label>
+        <label class="check"><input type="checkbox" id="al-low"> Free space is low</label>
+        <label class="check"><input type="checkbox" id="al-saved"> Each recording saved</label>
+        <div class="acts span"><span class="hint" id="alert-state" role="status"></span><button type="button" class="icon-btn" id="alert-clear" hidden>Remove address</button><button type="button" class="icon-btn" id="alert-test">Send a test alert</button></div>
+      </form>
+      </section>
+      <section class="set-page" data-page="tuner" hidden aria-labelledby="sp-tuner">
+        <div class="set-head"><button type="button" class="set-back" aria-label="Back to Settings">‹ Settings</button><h3 id="sp-tuner">Tuner and channels</h3></div>
+      <p id="tuner-current"></p>
+      <p class="hint" id="tuner-note"></p>
+      <div class="usage" id="usage"></div>
+      <div class="found" id="tuner-found"></div>
+      <div class="btnrow">
+        <button type="button" class="icon-btn" id="tuner-search">Search again</button>
+        <button type="button" class="icon-btn" id="refresh">Refresh channels</button>
+      </div>
+      <div class="set-group" id="scan-set">
+        <b>Scan for channels</b>
+        <label>Signal from <select id="scan-src"><option>Antenna</option><option>Cable</option></select></label>
+        <p class="hint">A scan takes every tuner for a few minutes: watching stops, and it cannot start while something records. Favorites and hidden channels stay.</p>
+        <div class="meter" id="scan-meter" hidden><div class="fill" id="scan-fill"></div></div>
+        <p class="hint" id="scan-note" role="status"></p>
+        <div class="btnrow"><button type="button" class="icon-btn" id="scan-go">Start scan</button></div>
+      </div>
+      <form id="tuner-manual" class="manual">
+        <label for="tuner-host">Or enter its address</label>
+        <div class="row">
+          <input id="tuner-host" placeholder="192.0.2.10" autocomplete="off" spellcheck="false">
+          <button type="submit" class="main-btn">Use</button>
+        </div>
+      </form>
+      <p class="message" id="tuner-msg" role="status" hidden></p>
+        <p class="set-group-name">Tools</p>
+        <button type="button" class="set-row" data-go="antenna-btn"><i aria-hidden="true">📶</i><span><b>Antenna and signal</b><small>Aim the antenna, signal per channel</small></span></button>
+      </section>
+      <section class="set-page" data-page="ai" hidden aria-labelledby="sp-ai">
+        <div class="set-head"><button type="button" class="set-back" aria-label="Back to Settings">‹ Settings</button><h3 id="sp-ai">AI</h3></div>
+      <div class="set-group" id="ai-set">
+        <b>AI on this NAS</b>
+        <label class="check"><input type="checkbox" id="ai-guide"> Smart guide: ask the Guide in plain words (Ollama)</label>
+        <div class="copy-row"><input id="ai-ollama" placeholder="Found by itself, or http://nas:11434" aria-label="Ollama address" maxlength="300"><button type="button" class="icon-btn" id="ai-pick">Test models</button></div>
+        <p class="hint" id="ai-note"></p>
+        <label class="check"><input type="checkbox" id="ai-captions"> AI captions for recordings saved without any</label>
+        <label>Speech to text <select id="ai-engine"><option value="local">Built into SignalHop</option><option value="server">A Whisper server on the network</option></select></label>
+        <div class="copy-row" id="ai-local-row"><button type="button" class="icon-btn" id="ai-model">Download the speech model</button></div>
+        <div class="copy-row" id="ai-server-row"><input id="ai-whisper" placeholder="http://nas:8080" aria-label="Whisper server address" maxlength="300"></div>
+        <div class="copy-row"><button type="button" class="icon-btn" id="ai-wtest">Test speech to text</button></div>
+        <p class="hint" id="ai-wnote"></p>
+        <p class="hint">Everything stays on your network. The built-in speech model downloads only when its button is pressed. The AI jobs share the GPU, so SignalHop runs one at a time.</p>
+      </div>
+      </section>
+      <section class="set-page" data-page="library" hidden aria-labelledby="sp-library">
+        <div class="set-head"><button type="button" class="set-back" aria-label="Back to Settings">‹ Settings</button><h3 id="sp-library">Plex, Jellyfin or Emby</h3></div>
+      <form id="lib-form" class="time-form set-group">
+        <b>Library refresh</b>
+        <label>Server<select id="lib-kind"><option value="">Off</option><option value="plex">Plex</option><option value="jellyfin">Jellyfin</option><option value="emby">Emby</option></select></label>
+        <label>Address<input id="lib-url" placeholder="http://nas.local:32400" maxlength="300"></label>
+        <label class="span">Key (Plex token, or Jellyfin/Emby API key)<input type="password" id="lib-key" maxlength="200" autocomplete="off"></label>
+        <p class="hint span">After each recording is saved, the server is asked to look for new files, so it shows up at once. Use plain <code>http://</code> with port 32400 for Plex on the same network.</p>
+        <details class="hint span"><summary>How to find the Plex token</summary>
+          <ol class="steps">
+            <li>Open Plex in a browser at <code>http://</code><i>your-nas</i><code>:32400/web</code> and sign in.</li>
+            <li>Open any movie or episode, then <b>⋯ → Get Info → View XML</b>.</li>
+            <li>In the new tab's address, copy what follows <code>X-Plex-Token=</code>.</li>
+          </ol>
+          <p>Or, in the Plex app's shell, it is <code>PlexOnlineToken</code> in Plex's <code>Preferences.xml</code>. Keep it private: it works like a password to the Plex account.</p>
+        </details>
+        <div class="acts span"><span class="hint" id="lib-state" role="status"></span><button type="button" class="icon-btn" id="lib-test">Test</button></div>
+      </form>
+      </section>
+      <section class="set-page" data-page="apps" hidden aria-labelledby="sp-apps">
+        <div class="set-head"><button type="button" class="set-back" aria-label="Back to Settings">‹ Settings</button><h3 id="sp-apps">Other apps</h3></div>
+      <div class="set-group" id="iptv">
+        <label class="check"><input type="checkbox" id="iptv-on"> Watch in other apps (VLC, Kodi, TiviMate…)</label>
+        <div id="iptv-links" hidden>
+          <p class="hint">Paste these into the app's “playlist” or “M3U” and “EPG” or “XMLTV” boxes.</p>
+          <div class="copy-row"><input readonly id="iptv-m3u" aria-label="Channel list link"><button type="button" class="icon-btn" data-copy="iptv-m3u">Copy</button></div>
+          <div class="copy-row"><input readonly id="iptv-xml" aria-label="Guide link"><button type="button" class="icon-btn" data-copy="iptv-xml">Copy</button></div>
+          <p class="hint">Anyone with these links can watch without signing in, so share them only inside your home. Other apps share tuners like the page does; the guide reaches about 2 days ahead.</p>
+          <button type="button" class="icon-btn" id="iptv-renew">Make new links</button>
+        </div>
+      </div>
+      </section>
+      <section class="set-page" data-page="backup" hidden aria-labelledby="sp-backup">
+        <div class="set-head"><button type="button" class="set-back" aria-label="Back to Settings">‹ Settings</button><h3 id="sp-backup">Back up or restore</h3></div>
+        <p class="hint">One file with favorites, people, display choices, recording rules and recording settings. The library key, alert address, AI settings and the channel lock are not in it: SignalHop never sends them to the page.</p>
+        <p><button type="button" class="chip" id="backup-save">Download a backup</button>
+          <label class="chip">Restore from a file… <input type="file" id="backup-load" accept="application/json,.json" hidden></label></p>
+        <p class="hint" id="backup-note"></p>
+      </section>
+      <section class="set-page" data-page="about" hidden aria-labelledby="sp-about">
+        <div class="set-head"><button type="button" class="set-back" aria-label="Back to Settings">‹ Settings</button><h3 id="sp-about">About</h3></div>
+      <p class="hint" id="about"></p>
+      </section>
+      </div>
+    </div>
+    <p class="set-saved" id="set-saved" role="status" hidden>✓ Saved</p>
+  </dialog>

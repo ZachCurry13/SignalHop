@@ -13,7 +13,7 @@ home network or over a VPN.
 - Shares tuners: everyone watching (or recording) the same channel uses one tuner. The
   picture shows **👁 2 watching** when more than one SignalHop viewer (or Plex stream) is
   on the channel; the TV shows it in the channel banner.
-- **Scan for channels** (Antenna or Cable) in **⚙ Settings → Tuner and playback**, with
+- **Scan for channels** (Antenna or Cable) in **⚙ Settings → Tuner and channels**, with
   progress; the channel list reloads when it ends. A scan takes every tuner for a few
   minutes and does not start while something records.
 - Channel logos in the channel list and the TV guide, and show pictures in Guide search
@@ -69,9 +69,9 @@ Nothing needs to be set. At start, SignalHop:
    the LAN when the container uses host networking).
 
 Every address found is checked by asking it for `/discover.json` before it is used. If
-nothing is found, SignalHop keeps trying every 30 seconds, and **⚙ Settings → Tuner and playback** in the
+nothing is found, SignalHop keeps trying every 30 seconds, and **⚙ Settings → Tuner and channels** in the
 page can search again or take an address typed in by hand. With more than one tuner, the
-first one found is used, and the others are offered in **⚙ Settings → Tuner and playback**.
+first one found is used, and the others are offered in **⚙ Settings → Tuner and channels**.
 
 ## Using it
 
@@ -105,6 +105,10 @@ first one found is used, and the others are offered in **⚙ Settings → Tuner 
 - **Sleep** stops playback and frees the tuner after 30, 60 or 90 minutes, or when the
   show ends (each tap moves to the next choice).
 - **PiP** (picture-in-picture) appears where the browser supports it.
+- **⚙ Settings** opens on a short list of topics (Look and text, Playback, Who's watching,
+  Channel lock, Recording, Cleanup and space, Alerts, Tuner and channels, AI, Plex/Jellyfin/Emby,
+  Other apps, Back up, About). Each opens its own page; changes save at once, with no Save
+  button. On wide screens the list and the open page sit side by side.
 - **Buttons over the picture** fade after about 4 seconds of playing; a tap on the
   picture (the first tap only brings them back), a mouse move or a key shows them again.
   They stay while paused or while a menu from them is open; **Skip ad** always stays.
@@ -123,13 +127,13 @@ first one found is used, and the others are offered in **⚙ Settings → Tuner 
   stays during commercials. It comes from ESPN's public scoreboard (`site.api.espn.com`):
   the server asks for the league's scoreboard every 30 seconds while someone watches the
   game, and sends nothing else. It is unofficial: if ESPN changes or blocks it, the bar
-  just doesn't show. Turn it off in **⚙ Settings → Tuner and playback**.
+  just doesn't show. Turn it off in **⚙ Settings → Playback**.
 - **Multiview** shows several channels side by side: two on a two-tuner model, up to four
   on a four-tuner model, in one column on phones. Tap 🔊 on a picture to hear it (the others
   go silent), **CC** for its captions, **⤢** to go back to one channel, **✕** to close it.
   Channels picked from the list go to the picture with sound. Pictures use Mobile quality,
   since each one is converted by the server at the same time.
-- **Tuner and playback** (under ⚙ Settings) shows what each tuner is doing: this browser, another SignalHop viewer,
+- **Tuner and channels** (under ⚙ Settings) shows what each tuner is doing: this browser, another SignalHop viewer,
   a recording, Plex (through SignalHop), or another device such as a TV, the HDHomeRun app
   or another recorder. **Stop** ends SignalHop's use of a tuner (everyone sharing it).
   **Free tuner** makes the tuner drop whatever another device is watching, after asking:
@@ -176,7 +180,7 @@ is saved in `/config` and SignalHop restarts itself in a few seconds; `RECORDING
 when set, still wins. Two ways to use it:
 
 - **A whole media library** (recommended): mount the library's top folder, the one that
-  holds its TV and movies folders. Then, in **Recordings → Rules and settings → Library
+  holds its TV and movies folders. Then, in **⚙ Settings → Recording → Library
   folders**, **Browse…** to pick the TV shows folder and the movies folder. The browser shows
   only folders, with how many videos each holds, and cannot leave the mounted folder;
   anyone who can open SignalHop can see those folder names.
@@ -189,11 +193,11 @@ schedule unless that `.signalhop` folder is moved along.
 
 - **Record:** the Record button records the show on now until it ends. Tapping a show in
   the Guide offers recording that show, or the series (new episodes only, or every episode
-  once). **Recordings → Rules and settings** records a channel at a set time, once, daily,
+  once). **Recordings → Rules** records a channel at a set time, once, daily,
   on weekdays or weekly. The guide reaches about two days ahead, so series recordings are
   planned that far ahead and topped up as the guide moves on. **Edit** on a rule changes
   it in place and plans its upcoming recordings again; recordings already made stay.
-- **Follow a team, or record by words:** in **Rules and settings**, words such as a team's
+- **Follow a team, or record by words:** in **Recordings → Rules**, words such as a team's
   name record every show whose title or episode title has them, on any channel. "Sports
   only" limits them to games (the guide names the teams there, e.g. "Vikings at Bears");
   "Every show" catches anything, such as "Christmas".
@@ -256,16 +260,16 @@ schedule unless that `.signalhop` folder is moved along.
 - **Disk use:** a broadcast takes about 1 GB per hour for a standard-definition
   channel and up to about 8 GB per hour for HD while it is recorded and converted; keep a
   few times that free.
-- **Cleanup (off by default):** a series rule can keep only its newest N recordings;
+- **Cleanup (off by default, in ⚙ Settings → Cleanup and space):** a series rule can keep only its newest N recordings;
   **Delete the oldest recordings while free space is low** removes the oldest finished
   recordings until free space is back above the low-space level (50 GB by default); and
   recordings watched to the end can be deleted 30 days later. Nothing recording or
   converting is touched. Deleted recordings are listed under **Recorded → Cleaned up**,
   and an episode cleaned up is not recorded again by an "every episode" rule.
-- **Library refresh (optional):** with Plex, Jellyfin or Emby set in **Rules and
-  settings** (address and Plex token or API key), each saved recording asks that server
+- **Library refresh (optional):** with Plex, Jellyfin or Emby set in **⚙ Settings →
+  Plex, Jellyfin or Emby** (address and Plex token or API key), each saved recording asks that server
   to look for new files, so it shows up at once. **Test** checks the address and key.
-  Also reachable as **⚙ Settings → Plex, Jellyfin or Emby**. The page has the steps for
+  The page has the steps for
   finding a Plex token (Plex's **Get Info → View XML**, or `PlexOnlineToken` in Plex's
   `Preferences.xml`). Use plain `http://` and port 32400 for Plex on the same network.
 - **Alerts (optional):** an [ntfy](https://ntfy.sh) topic or any address that accepts a
@@ -281,7 +285,7 @@ Set `TUNER_PORT` (for example `5004`) and publish that port, and SignalHop also 
 like an HDHomeRun tuner on it. In Plex, Jellyfin or Emby, add a tuner by address:
 `<docker-host>:<TUNER_PORT>`. Their live TV then goes through SignalHop and shares its
 tuners: Plex watching a channel that is already open in SignalHop needs no extra tuner, and
-**⚙ Settings → Tuner and playback** shows Plex's use. When every tuner is busy, the media server gets the same
+**⚙ Settings → Tuner and channels** shows Plex's use. When every tuner is busy, the media server gets the same
 "no tuner available" answer a real tuner gives. Plex keeps using its own guide data.
 
 - Streams are the broadcast as is (MPEG-2 or H.264 with AC-3 audio), as from the tuner.
@@ -333,7 +337,7 @@ tuners: Plex watching a channel that is already open in SignalHop needs no extra
     TV page says once that a matching app is ready.
   - To change the address, run the setup command again, or launch the app with
     `{"setup": true}`.
-- **Watch in other apps (off by default):** **Tuner → Watch in other apps** gives a
+- **Watch in other apps (off by default):** **⚙ Settings → Other apps** gives a
   channel-list link (M3U) and a guide link (XMLTV) for apps such as VLC, Kodi,
   TiviMate or Jellyfin's Live TV. Each link carries a secret key, because those apps
   cannot sign in: anyone with the links can watch, so keep them inside your home.
@@ -399,7 +403,7 @@ only when its button is pressed.
 Software encoding is heavy: in testing, one High stream kept about one and a half desktop
 CPU cores busy (a NAS CPU may need more). With an Intel or AMD GPU passed to the app, SignalHop can encode on the GPU instead. At start it looks for
 `/dev/dri/renderD128` and runs a one-second test encode. Only if that works does a switch
-appear in **⚙ Settings → Tuner and playback**; it is **off** until switched on. If a stream fails on the GPU,
+appear in **⚙ Settings → Playback**; it is **off** until switched on. If a stream fails on the GPU,
 that stream starts again in software, so a bad driver never stops playback.
 
 To pass the GPU in Docker Compose, add the device and the group that owns it (find its
@@ -478,9 +482,9 @@ building, replace `build: .` and `image:` in `docker-compose.yml` with that imag
 
 The container never updates itself. Once a day it asks GitHub for the newest release;
 when one is out, the page shows it next to the version (**v1.2.3 · v1.2.4 is out**) and
-**⚙ Settings → Tuner and playback** says how to update. To update, pull a newer version tag. Pin an exact
+**⚙ Settings → About** says how to update. To update, pull a newer version tag. Pin an exact
 version (such as `1.2.3`) rather than `latest`; TrueNAS may not re-pull a `latest` tag.
-The running version shows next to the name at the top of the page (and in **⚙ Settings → Tuner and playback**
+The running version shows next to the name at the top of the page (and in **⚙ Settings → About**
 on phones) and in the first lines of the log. Images built by hand show `dev`.
 
 `/healthz` answers `ok` for health checks and needs no sign-in.

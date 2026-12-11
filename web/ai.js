@@ -53,7 +53,7 @@ $('#ai-wtest').addEventListener('click', async () => {
       : `The Whisper server answered in ${r.seconds.toFixed(1)} s.`;
   } catch (e) { $('#ai-wnote').textContent = e.message; }
 });
-$('#tuner-btn').addEventListener('click', () => api('/api/ai').then(showAI).catch(() => {}));
+onPage('ai', () => api('/api/ai').then(showAI).catch(() => {}));
 
 // --- asking the Guide ---
 const smart = () => aiState.guide && aiState.model;

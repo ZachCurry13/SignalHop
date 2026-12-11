@@ -3,7 +3,7 @@
 let lockState = { on: false, channels: [] };
 
 function renderLock() {
-  $('#lock-state').textContent = lockState.on ? `· on for ${lockState.channels.length} channel${lockState.channels.length === 1 ? '' : 's'}` : '· off';
+  $('#lock-state').textContent = lockState.on ? `The lock is on for ${lockState.channels.length} channel${lockState.channels.length === 1 ? '' : 's'}.` : 'The lock is off. Pick channels and a PIN to turn it on.';
   $('#lock-old-row').hidden = !lockState.on;
   $('#lock-off').hidden = !lockState.on;
   $('#lock-new-label').textContent = lockState.on ? 'New PIN (leave empty to keep it)' : 'PIN (4 to 8 digits)';
@@ -32,8 +32,7 @@ async function saveLock(off) {
   } catch (e) { $('#lock-note').textContent = e.message; }
 }
 
-$('#lock-set').addEventListener('toggle', async () => {
-  if (!$('#lock-set').open) return;
+onPage('lock', async () => {
   try { lockState = await api('/api/lock'); } catch { /* shown as off */ }
   lockState.channels = lockState.channels || [];
   renderLock();
