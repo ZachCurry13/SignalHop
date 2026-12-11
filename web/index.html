@@ -42,6 +42,7 @@
     <button type="button" class="icon-btn" id="antenna-btn">Antenna</button>
     <button type="button" class="icon-btn" id="tuner-btn">Tuner</button>
     <button type="button" class="icon-btn" id="install-btn" hidden>⬇ Install app</button>
+    <button type="button" class="icon-btn" id="settings-btn" data-go="settings">⚙ Settings</button>
     <button type="button" class="icon-btn" id="help-btn" title="Help and quick keys (?)" aria-label="Help">?<span class="label"> Help</span></button>
   </header>
 
@@ -225,17 +226,19 @@
     <button type="button" data-go="watch" aria-current="page"><i aria-hidden="true">📺</i>Watch</button>
     <button type="button" data-go="guide-btn"><i aria-hidden="true">☰</i>Guide</button>
     <button type="button" data-go="rec-btn"><i aria-hidden="true">●</i>Recordings</button>
-    <button type="button" data-go="more"><i aria-hidden="true">⋯</i>More</button>
+    <button type="button" data-go="settings"><i aria-hidden="true">⚙</i>Settings</button>
   </nav>
-  <dialog id="more" class="dialog more-sheet" aria-labelledby="more-title">
-    <h2 id="more-title">More</h2>
+  <dialog id="settings" class="dialog" aria-labelledby="settings-title">
+    <h2 id="settings-title">Settings</h2>
     <div class="more-list">
-      <button type="button" class="icon-btn" data-go="mv-btn">Multiview</button>
-      <button type="button" class="icon-btn" data-go="antenna-btn">Antenna and signal</button>
-      <button type="button" class="icon-btn" data-go="tuner-btn">Settings: tuner, playback, AI, other apps</button>
-      <button type="button" class="icon-btn" data-go="rec-rules">Recording settings</button>
-      <button type="button" class="icon-btn" data-go="help-btn">Help</button>
-      <button type="button" class="icon-btn" data-go="install-btn">⬇ Install app</button>
+      <button type="button" class="icon-btn" data-go="tuner-btn"><b>📡 Tuner and playback</b><small id="set-tuner">Tuner, theme, hardware encoding</small></button>
+      <button type="button" class="icon-btn" data-go="rec-rules"><b>● Recording</b><small id="set-rec">Library folders, padding, ad cutting, space</small></button>
+      <button type="button" class="icon-btn" data-go="ai-set"><b>✨ AI</b><small>Smart guide, captions, speech to text</small></button>
+      <button type="button" class="icon-btn" data-go="iptv"><b>🔗 Other apps</b><small>VLC, Kodi, TiviMate, Plex links</small></button>
+      <button type="button" class="icon-btn" data-go="antenna-btn"><b>📶 Antenna and signal</b><small>Aim the antenna, signal per channel</small></button>
+      <button type="button" class="icon-btn" data-go="mv-btn"><b>⊞ Multiview</b><small>Watch channels side by side</small></button>
+      <button type="button" class="icon-btn" data-go="install-btn"><b>⬇ Install app</b><small>Add SignalHop to the home screen</small></button>
+      <button type="button" class="icon-btn" data-go="help-btn"><b>? Help</b></button>
     </div>
     <form method="dialog"><button class="icon-btn close">Close</button></form>
   </dialog>
@@ -349,6 +352,7 @@
   <script src="/iptv.js"></script>
   <script src="/cast.js"></script>
   <script src="/ai.js"></script>
+  <script src="/livecc.js"></script>
   <script src="/cues.js"></script>
   <script src="/rules.js"></script>
   <script src="/dvrsettings.js"></script>

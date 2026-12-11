@@ -8,7 +8,7 @@ api('/api/ai').then(function (v) { aiState = v; $('t-ask').hidden = !smart(); })
 
 // --- ✨ Ask: the TV's on-screen keyboard opens on the text box ---
 function openAsk() {
-  if (!smart()) { toast('The smart guide is off. Switch it on in the Tuner panel on a phone or computer.'); return; }
+  if (!smart()) { toast('The smart guide is off. Switch it on in ⚙ Settings → AI on a phone or computer.'); return; }
   closeSide();
   closeGuide();
   $('ask').hidden = false;
@@ -85,6 +85,7 @@ setInterval(function () {
   if (m) $('skip').textContent = m[2] + ' ▸▸  OK';
 }, 500);
 setInterval(function () {
+  if (cuesOn && liveCCOK()) return; // tv-livecc.js draws them
   var box = $('cues');
   if (!cues.length || !cuesOn || !live.rec || video.paused) { box.hidden = true; return; }
   var t = recTime();

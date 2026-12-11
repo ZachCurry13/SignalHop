@@ -151,7 +151,8 @@ function record(num, startAt, label) {
 function captions() {
   if (live.rec && cues.length) { cuesOn = !cuesOn; toast('Captions ' + (cuesOn ? 'on' : 'off')); return; }
   var t = video.textTracks && video.textTracks[0];
-  if (!t) { toast('No captions from this TV\'s player.'); return; }
+  if (!t && liveCCOK()) { cuesOn = !cuesOn; localStorage.setItem('signalhop.cc', cuesOn ? '1' : '0'); $('cues').hidden = true; toast('AI captions ' + (cuesOn ? 'on: about 10 seconds behind' : 'off')); return; }
+  if (!t) { toast('No captions on this channel. AI captions can make them: ⚙ Settings → AI on a phone or computer.'); return; }
   t.mode = t.mode === 'showing' ? 'hidden' : 'showing';
   toast('Captions ' + (t.mode === 'showing' ? 'on' : 'off'));
 }
