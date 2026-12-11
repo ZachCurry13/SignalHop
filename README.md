@@ -135,6 +135,17 @@ first one found is used, and the others are offered in **⚙ Settings → Tuner 
   the server asks for the league's scoreboard every 30 seconds while someone watches the
   game, and sends nothing else. It is unofficial: if ESPN changes or blocks it, the bar
   just doesn't show.
+- **Who's in it** (button over the picture): the cast of the show on now, with guest stars
+  of the episode when the guide gives its season and number, and what else each person
+  has been in. TV shows come from [TVmaze](https://www.tvmaze.com), movies from
+  [Wikidata](https://www.wikidata.org); both are free and need no account. The server
+  sends only the show's title (and season and episode) and keeps answers a day; pictures
+  load straight from those sites in the viewer's browser. Live sports, news and local
+  shows usually have no cast list, and a show sharing another's name can be mixed up.
+- **Stats for nerds** (⚙ Settings → Playback, per device): a box over the picture with the
+  broadcast's resolution, frame rate, video and sound format and incoming bitrate, the
+  signal, the quality and whether the GPU converts, and what this device plays (size,
+  network speed, buffer, dropped frames).
 - **Multiview** shows several channels side by side: two on a two-tuner model, up to four
   on a four-tuner model, in one column on phones. Tap 🔊 on a picture to hear it (the others
   go silent), **CC** for its captions, **⤢** to go back to one channel, **✕** to close it.
@@ -177,6 +188,12 @@ first one found is used, and the others are offered in **⚙ Settings → Tuner 
   setting, reach SignalHop over `https`: for example Tailscale's HTTPS certificates with
   `tailscale serve --bg <port>` on the NAS give an `https://<name>.<tailnet>.ts.net`
   address (each phone then needs Tailscale on), or a reverse proxy with its own domain.
+- **When SignalHop is down:** an installed app (one installed over `https` or with the
+  Chrome setting) keeps a copy of the page, the channel list and the tuner's address. If
+  SignalHop stops answering, it still opens and offers each channel as a link that plays
+  straight from the tuner in the free **VLC** app (browsers can't play the broadcast
+  format; VLC can). The copy is used only when SignalHop doesn't answer, so updates show
+  at once. Recordings, the guide and rewind come back with SignalHop.
 
 ## Recording and rewind
 
@@ -588,6 +605,9 @@ menus differ a little between TrueNAS versions.
 | `GET /tv` | TV remote mode |
 | `GET /api/guide/search?kind=` | Shows of one kind (`Movies`, `Sports`, `News` or `Kids`) in the next two days |
 | `GET /api/score?channel=` | The score of the game on that channel now, from ESPN's public scoreboard (cached 30 seconds), and `break`: whether the channel seems to be in an ad break |
+| `GET /api/cast?channel=` | Cast of the show on that channel now (TVmaze or Wikidata, kept a day) |
+| `GET /api/cast/person?source=&id=` | What else a cast member has been in |
+| `GET /api/stats?session=` | Stats for nerds: the broadcast's video and sound, quality, GPU, bytes read from the tuner |
 | `GET`/`POST /api/reminders` | Upcoming reminders; add `{channel, start}` or remove (`remove: true`) |
 | `GET`/`POST /api/display` | Household display choices: `{tvText, ccSize, ccBack, score, warmNext}` |
 | `GET`/`POST /api/profiles` | People and their favorites and hidden channels; `{name, favs, hidden}` or `{name, remove}` |

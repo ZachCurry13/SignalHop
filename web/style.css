@@ -172,3 +172,6 @@ html.cc-clear .cues { background: none; text-shadow: 0 0 4px var(--video-backdro
 #stage .controls, #stage .rewind { transition: opacity .3s; }
 #stage.idle .controls > :not(#skip-ad), #stage.idle .rewind { opacity: 0; pointer-events: none; }
 #stage.idle { cursor: none; }
+.stats { position: absolute; left: 12px; top: 10px; max-width: min(560px, 70%); padding: 8px 10px; border-radius: 8px; background: var(--panel); border: 1px solid var(--border); color: var(--text); font-family: var(--font-numbers); font-size: .75rem; line-height: 1.5; opacity: .9; pointer-events: none; }
+.stats b { color: var(--text-muted); font-weight: 600; }
+@media (max-width: 600px) { .stats { font-size: .65rem; max-width: 80%; } }

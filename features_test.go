@@ -39,7 +39,7 @@ func TestScanFFmpegAudioTracks(t *testing.T) {
 [info]   Stream #0:1: Audio: aac
 `
 	var got []audioTrack
-	scanFFmpeg(strings.NewReader(log), "test", func(tr []audioTrack) { got = tr })
+	scanFFmpeg(strings.NewReader(log), "test", func(tr []audioTrack, _ []string) { got = tr })
 	want := []string{"English", "Spanish", "English (described video)"}
 	if len(got) != 3 {
 		t.Fatalf("tracks = %+v", got)

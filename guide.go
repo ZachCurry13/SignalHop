@@ -195,6 +195,7 @@ func (g *guide) register(mux *http.ServeMux) {
 	})
 	g.registerLogos(mux)
 	g.registerScore(mux)
+	g.registerCredits(mux)
 	// About two days ahead, for the TV guide grid; the same pages scheduling uses.
 	mux.HandleFunc("GET /api/guide/ahead", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, aheadOnly(g.upcoming(), time.Now().Unix()))

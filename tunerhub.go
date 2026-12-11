@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -38,6 +39,7 @@ type feed struct {
 	ready, gone chan struct{} // connected (or failed); connection closed
 	err         error         // why connecting failed, set before ready closes
 	taps        map[*tap]bool
+	bytes       atomic.Int64 // read from the tuner so far (stats.go)
 }
 
 // tap is one reader of a feed. Close it when done; the last Close frees the tuner.
@@ -112,6 +114,7 @@ func (h *hub) run(ctx context.Context, f *feed) {
 		n, err := body.Read(b)
 		if n > 0 {
 			stall.Reset(15 * time.Second)
+			f.bytes.Add(int64(n))
 			h.send(f, b[:n])
 		}
 		if err != nil {

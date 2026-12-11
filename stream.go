@@ -26,6 +26,8 @@ type session struct {
 
 	mu     sync.Mutex
 	tracks []audioTrack // the broadcast's audio tracks, once ffmpeg has read them
+	source []string     // ffmpeg's lines about the input streams (stats.go)
+	opts   encodeOpts
 
 	file   bool        // plays a recording, so it holds no tuner
 	device string      // the kind of device watching, from its browser (usage.go); guarded by manager.mu
@@ -117,10 +119,10 @@ func (m *manager) start(channel string, o encodeOpts) (*session, error) {
 		return nil, fmt.Errorf("cannot start ffmpeg: %w", err)
 	}
 	s := &session{id: id, dir: dir, channel: channel, started: time.Now(), cancel: cancel, done: make(chan struct{}),
-		file: o.File != "", keep: o.Keep, readyKey: readyKey(channel, o)}
-	go scanFFmpeg(logR, "stream "+id[:8]+":", func(t []audioTrack) {
+		file: o.File != "", keep: o.Keep, readyKey: readyKey(channel, o), opts: o}
+	go scanFFmpeg(logR, "stream "+id[:8]+":", func(t []audioTrack, src []string) {
 		s.mu.Lock()
-		s.tracks = t
+		s.tracks, s.source = t, src
 		s.mu.Unlock()
 	})
 	s.touch()
