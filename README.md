@@ -270,7 +270,8 @@ the Tuner panel shows Plex's use. When every tuner is busy, the media server get
 ## AI on your NAS (optional)
 
 Off until switched on in the **Tuner** panel, under **AI on this NAS**. Everything stays on the
-home network, and SignalHop never downloads a model.
+home network. The only model SignalHop ever downloads is the built-in speech model below, and
+only when its button is pressed.
 
 - **Smart guide** uses an [Ollama](https://ollama.com) server already running on the network.
   - Switching it on looks for Ollama on this machine and on the host running the container,
@@ -286,14 +287,24 @@ home network, and SignalHop never downloads a model.
   - **✨ Tonight** above the guide: three picks from the favorite channels (or the first
     channels), made once an hour. The model only picks; the label (movie, sports, new
     episode) comes from the guide.
-- **AI captions** use a speech-to-text server on the network, for example whisper.cpp's
-  `whisper-server` or another Whisper server with an OpenAI-style API.
+- **AI captions** turn a recording's speech into captions, with either:
+  - **Built into SignalHop** (x86-64 images): whisper.cpp's command-line program is part of
+    the image. **Download the speech model** fetches whisper.cpp's small English model (about
+    466 MB) once from Hugging Face, checks it against its published SHA-1 and keeps it in
+    `/config/models`, so a writable `/config` is needed. It runs on the GPU through Vulkan
+    (Intel or AMD; give the container `/dev/dri` as for hardware encoding) and falls back to the
+    processor, several times slower, if the GPU fails. **Test speech to text** says which one
+    it used. It is updated along with SignalHop; the model only changes if a later release
+    says so.
+  - **A Whisper server on the network:** whisper.cpp's `whisper-server`, or another Whisper
+    server with an OpenAI-style API (`/v1/audio/transcriptions`). Home Assistant's Wyoming
+    speech servers (such as TrueNAS's Faster Whisper app) speak another protocol and do not work.
   - Recordings already keep the broadcast's own captions as `<name>.en.srt`. A recording
     saved without any (the broadcast sent none, or ad cutting left them out) has its sound sent
     to the Whisper server, and the captions are saved in that same file, where Plex, Jellyfin and
     Emby find them.
   - **CC** shows a recording's captions over the picture, on the page and on the TV.
-- Both share the GPU, so SignalHop sends one AI job at a time.
+- The AI jobs share the GPU, so SignalHop runs one at a time.
 - The TV page has the same: **✨ Ask** among the list's buttons (the TV's on-screen keyboard
   opens), tonight's picks above the guide grid, and **CC** for a recording's captions.
 
@@ -402,11 +413,12 @@ panel on phones) and in the first lines of the log. Images built by hand show `d
 | `POST /api/tuner` | `{host}`: switch to the tuner at that address (refused when `HDHR_IP` is set) |
 | `GET /api/guide` | Shows of the next three hours per channel (at least now and next) |
 | `GET /api/guide/ahead` | Shows of about the next two days per channel, for the TV guide grid |
-| `GET`/`POST /api/ai` | AI settings: `{guide, ollama, captions, whisper}`; turning the smart guide on finds Ollama and tests its models |
+| `GET`/`POST /api/ai` | AI settings: `{guide, ollama, captions, whisper, local}`; turning the smart guide on finds Ollama and tests its models |
+| `POST /api/ai/whisper/model` | Download the built-in speech model (about 466 MB) into `/config/models` |
 | `POST /api/ai/pick` | Test Ollama's models again and keep the best |
 | `GET /api/ai/ask?q=` | A question in plain words: the search made of it, and the shows found |
 | `GET /api/ai/tonight?ch=` | Three picks for tonight from those channels (comma-separated) |
-| `POST /api/ai/whisper/test` | Send a second of silence to the Whisper server |
+| `POST /api/ai/whisper/test` | Run a second of silence through the built-in Whisper or the Whisper server |
 | `POST /api/dvr/jobs/<id>/captions`, `GET …/cues` | Make AI captions for a recording; a recording's captions as timed lines |
 | `GET /tv-setup.sh` | The LG TV setup script, for this version (no sign-in: a TV's shell cannot sign in) |
 | `POST /api/tuner/stop` | `{stream}`: stop SignalHop's use of a tuner (everyone sharing it), by the tag `/api/status` gives |

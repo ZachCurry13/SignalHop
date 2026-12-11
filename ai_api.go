@@ -1,9 +1,7 @@
 package main
 
 import (
-	"bytes"
 	"context"
-	"encoding/binary"
 	"errors"
 	"net/http"
 	"os"
@@ -14,12 +12,13 @@ import (
 
 type aiView struct {
 	aiConf
-	Picking bool   `json:"picking"`
-	Note    string `json:"note"`
+	Picking bool           `json:"picking"`
+	Note    string         `json:"note"`
+	Builtin map[string]any `json:"builtin"` // the built-in Whisper (whisper_local.go)
 }
 
 func (a *ai) view() aiView {
-	return aiView{aiConf: a.st.get().AI, Picking: a.picking.Load(), Note: a.pickNote.Load().(string)}
+	return aiView{aiConf: a.st.get().AI, Picking: a.picking.Load(), Note: a.pickNote.Load().(string), Builtin: a.localState()}
 }
 
 func registerAI(mux *http.ServeMux, a *ai, d *dvr) {
@@ -51,7 +50,7 @@ func registerAI(mux *http.ServeMux, a *ai, d *dvr) {
 				return
 			}
 		}
-		if req.Captions && req.Whisper == "" {
+		if req.Captions && req.Whisper == "" && !req.Local {
 			jsonError(w, http.StatusBadRequest, "Enter the Whisper server's address first.")
 			return
 		}
@@ -122,32 +121,7 @@ func registerAI(mux *http.ServeMux, a *ai, d *dvr) {
 		writeJSON(w, http.StatusOK, map[string]any{"picks": picks})
 	})
 
-	// A second of silence shows whether the Whisper server answers.
-	mux.HandleFunc("POST /api/ai/whisper/test", func(w http.ResponseWriter, r *http.Request) {
-		addr := a.st.get().AI.Whisper
-		if addr == "" {
-			jsonError(w, http.StatusBadRequest, "No Whisper address set")
-			return
-		}
-		tmp, err := os.CreateTemp("", "silence-*.wav")
-		if err != nil {
-			jsonError(w, http.StatusInternalServerError, err.Error())
-			return
-		}
-		defer os.Remove(tmp.Name())
-		tmp.Write(silentWAV(16000))
-		tmp.Close()
-		began := time.Now()
-		_, err = a.upload(r.Context(), addr+"/inference", tmp.Name(), 30*time.Second)
-		if err != nil && strings.Contains(err.Error(), "404") {
-			_, err = a.upload(r.Context(), addr+"/v1/audio/transcriptions", tmp.Name(), 30*time.Second)
-		}
-		if err != nil {
-			jsonError(w, http.StatusBadGateway, "Whisper server: "+err.Error())
-			return
-		}
-		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "seconds": time.Since(began).Seconds()})
-	})
+	registerLocalWhisper(mux, a)
 
 	if d == nil {
 		return
@@ -194,24 +168,4 @@ func readSmall(path string, limit int64) ([]byte, error) {
 		return nil, errors.New("too big")
 	}
 	return os.ReadFile(path)
-}
-
-// silentWAV is n samples of 16 kHz mono silence with a WAV header.
-func silentWAV(n int) []byte {
-	var b bytes.Buffer
-	le := func(v any) { binary.Write(&b, binary.LittleEndian, v) }
-	b.WriteString("RIFF")
-	le(uint32(36 + n*2))
-	b.WriteString("WAVEfmt ")
-	le(uint32(16))
-	le(uint16(1))
-	le(uint16(1))
-	le(uint32(16000))
-	le(uint32(32000))
-	le(uint16(2))
-	le(uint16(16))
-	b.WriteString("data")
-	le(uint32(n * 2))
-	b.Write(make([]byte, n*2))
-	return b.Bytes()
 }

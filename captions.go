@@ -84,8 +84,8 @@ func (d *dvr) makeCaptions(ctx context.Context, id string) error {
 	if j.File == "" {
 		return errors.New("the recording is gone")
 	}
-	addr := d.ai.st.get().AI.Whisper
-	if addr == "" {
+	conf := d.ai.st.get().AI
+	if conf.Whisper == "" && !conf.Local {
 		return errors.New("no Whisper server set")
 	}
 	// 16 kHz mono sound is what Whisper reads: about 2 MB a minute.
@@ -104,7 +104,13 @@ func (d *dvr) makeCaptions(ctx context.Context, id string) error {
 	}
 	defer done()
 	// Whisper on a GPU works several times faster than real time; allow real time plus 10 minutes.
-	srt, err := d.ai.transcribe(ctx, addr, wav, time.Duration(j.Length)*time.Second+10*time.Minute)
+	wait := time.Duration(j.Length)*time.Second + 10*time.Minute
+	var srt []byte
+	if conf.Local {
+		srt, _, err = d.ai.transcribeLocal(ctx, wav, 3*wait) // on a processor it can take longer than the show
+	} else {
+		srt, err = d.ai.transcribe(ctx, conf.Whisper, wav, wait)
+	}
 	if err != nil {
 		return err
 	}

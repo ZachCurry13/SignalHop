@@ -118,9 +118,13 @@
       <label class="check"><input type="checkbox" id="ai-guide"> Smart guide: ask the Guide in plain words (Ollama)</label>
       <div class="copy-row"><input id="ai-ollama" placeholder="Found by itself, or http://nas:11434" aria-label="Ollama address" maxlength="300"><button type="button" class="icon-btn" id="ai-pick">Test models</button></div>
       <p class="hint" id="ai-note"></p>
-      <label class="check"><input type="checkbox" id="ai-captions"> AI captions for recordings saved without any (Whisper server)</label>
-      <div class="copy-row"><input id="ai-whisper" placeholder="http://nas:8080" aria-label="Whisper server address" maxlength="300"><button type="button" class="icon-btn" id="ai-wtest">Test</button></div>
-      <p class="hint">Everything stays on your network; no model is ever downloaded. Both share the GPU, so SignalHop sends one AI job at a time.</p>
+      <label class="check"><input type="checkbox" id="ai-captions"> AI captions for recordings saved without any</label>
+      <label>Speech to text <select id="ai-engine"><option value="local">Built into SignalHop</option><option value="server">A Whisper server on the network</option></select></label>
+      <div class="copy-row" id="ai-local-row"><button type="button" class="icon-btn" id="ai-model">Download the speech model</button></div>
+      <div class="copy-row" id="ai-server-row"><input id="ai-whisper" placeholder="http://nas:8080" aria-label="Whisper server address" maxlength="300"></div>
+      <div class="copy-row"><button type="button" class="icon-btn" id="ai-wtest">Test speech to text</button></div>
+      <p class="hint" id="ai-wnote"></p>
+      <p class="hint">Everything stays on your network. The built-in speech model downloads only when its button is pressed. The AI jobs share the GPU, so SignalHop runs one at a time.</p>
     </div>
     <div class="set-group" id="iptv">
       <label class="check"><input type="checkbox" id="iptv-on"> Watch in other apps (VLC, Kodi, TiviMate…)</label>
