@@ -168,3 +168,7 @@ html.cc-xl .cues { font-size: 2rem; }
 html.cc-clear .cues { background: none; text-shadow: 0 0 4px var(--video-backdrop), 0 0 2px var(--video-backdrop); }
 /* Score bar during games (score-bar.js) */
 .score { position: absolute; left: 12px; bottom: 64px; padding: 6px 12px; border-radius: 8px; background: var(--panel); border: 1px solid var(--border); color: var(--text); font-family: var(--font-numbers); font-weight: 700; pointer-events: none; }
+/* Overlays fade while playing (autohide.js) */
+#stage .controls, #stage .rewind { transition: opacity .3s; }
+#stage.idle .controls > :not(#skip-ad), #stage.idle .rewind { opacity: 0; pointer-events: none; }
+#stage.idle { cursor: none; }

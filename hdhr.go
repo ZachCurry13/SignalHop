@@ -106,7 +106,9 @@ type tunerReport struct {
 	InUse  int           `json:"inUse"`
 	Total  int           `json:"total"`
 	Tuners []tunerStatus `json:"tuners"`
-	Soon   *soonNotice   `json:"soon,omitempty"` // a recording about to take a tuner
+	// Version of the running SignalHop, so an open page can tell it was updated.
+	Version string      `json:"version,omitempty"`
+	Soon    *soonNotice `json:"soon,omitempty"` // a recording about to take a tuner
 }
 
 // status reads which tuners are busy and how good their signal is.

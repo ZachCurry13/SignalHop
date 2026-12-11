@@ -152,6 +152,7 @@ async function pollTuners() {
     showSignal(status);
     renderUsage(status);
     showViewers(status);
+    checkVersion(status.version);
     warnRecording(status);
   } catch {
     badge.textContent = 'Tuner offline';

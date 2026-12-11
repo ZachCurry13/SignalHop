@@ -13,17 +13,20 @@ import (
 
 // recording is one show being saved, straight from the tuner, as broadcast.
 type recording struct {
-	channel, path string
-	began         atomic.Int64 // unix seconds of the first bytes
-	cancel        context.CancelFunc
-	done          chan struct{}
+	id, channel, path string
+	began             atomic.Int64 // unix seconds of the first bytes
+	cancel            context.CancelFunc
+	done              chan struct{}
 }
 
 // startRecording begins saving a job now; it ends at the job's padded end.
 func (d *dvr) startRecording(j job, padAfter int) {
 	raw := filepath.Join("raw", j.ID+".ts")
 	ctx, cancel := context.WithDeadline(context.Background(), time.Unix(j.End+int64(padAfter)*60, 0))
-	r := &recording{channel: j.Channel, path: filepath.Join(d.work, raw), cancel: cancel, done: make(chan struct{})}
+	r := &recording{id: j.ID, channel: j.Channel, path: filepath.Join(d.work, raw), cancel: cancel, done: make(chan struct{})}
+	// Carrying on after a restart: the file already starts at the first bytes saved
+	// then, so viewers joining "live" are placed from that time, not from now.
+	r.began.Store(j.Began)
 	d.mu.Lock()
 	d.active[j.ID] = r
 	d.mu.Unlock()
@@ -100,7 +103,13 @@ func (d *dvr) pull(ctx context.Context, r *recording, f *os.File) error {
 		n, err := t.Read(buf)
 		if n > 0 {
 			if r.began.Load() == 0 {
-				r.began.Store(time.Now().Unix())
+				now := time.Now().Unix()
+				r.began.Store(now)
+				saveIgnoringDamage(d.store.update(func(db *dvrDB) { // kept, so a restart carries it on
+					if x := db.job(r.id); x != nil && x.Began == 0 {
+						x.Began = now
+					}
+				}))
 			}
 			if _, werr := f.Write(buf[:n]); werr != nil {
 				r.cancel() // a full disk won't fix itself by retrying
