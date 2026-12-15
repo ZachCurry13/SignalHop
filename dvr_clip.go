@@ -110,7 +110,7 @@ func (d *dvr) clipLive(ctx context.Context, s *session, from, to float64, title 
 	defer os.Remove(list)
 	began := time.Now().Add(-time.Duration((to + total) * float64(time.Second))).Unix()
 	return d.makeClip(ctx, title, s.channel, began, []string{"-f", "concat", "-safe", "0", "-i", list,
-		"-map", "0:v:0", "-map", "0:a:0?", "-c:v", "copy", "-c:a", "aac", "-b:a", "128k"})
+		"-map", "0:v:0?", "-map", "0:a:0?", "-c:v", "copy", "-c:a", "aac", "-b:a", "128k"})
 }
 
 // clipFile cuts from..to seconds out of a finished recording. It re-encodes (H.264),

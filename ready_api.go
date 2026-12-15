@@ -36,7 +36,7 @@ func registerWarm(mux *http.ServeMux, dev *device, m *manager, enc *encoder, d *
 			jsonError(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		opts.HW = enc.on()
+		opts.HW = enc.on() && opts.Quality != "audio"
 		m.mu.Lock()
 		_, ready := m.ready[readyKey(label, opts)]
 		m.mu.Unlock()

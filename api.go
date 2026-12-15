@@ -98,7 +98,7 @@ func registerAPI(mux *http.ServeMux, dev *device, m *manager, enc *encoder, d *d
 			return
 		}
 		if !qualities[req.Quality] || req.Audio < 0 || req.Audio > 15 {
-			jsonError(w, http.StatusBadRequest, "quality must be high, mobile or antenna")
+			jsonError(w, http.StatusBadRequest, "quality must be high, mobile, audio or antenna")
 			return
 		}
 		if err := locks.allowPlay(req, d); err != nil {
@@ -113,7 +113,7 @@ func registerAPI(mux *http.ServeMux, dev *device, m *manager, enc *encoder, d *d
 		if idRe.MatchString(req.Session) {
 			m.park(req.Session) // switching channels: keep the old one ready briefly; it yields its tuner when needed
 		}
-		opts.HW = req.Quality != "antenna" && enc.on()
+		opts.HW = req.Quality != "antenna" && req.Quality != "audio" && enc.on()
 		s, err := m.play(label, opts)
 		if err != nil && opts.HW {
 			log.Printf("hardware encoding failed (%v); trying again without it", err)

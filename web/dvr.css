@@ -90,3 +90,5 @@ details.series > .item { padding-left: 24px; }
 .clipbar .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .clipbar .t { font-family: var(--font-numbers); font-size: .85rem; min-width: 5ch; }
 .clipbar .hint { margin: 0; font-size: .85rem; }
+
+.stage.audio-only::after { content: "Audio only"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-muted); font-size: 1.2rem; pointer-events: none; }
