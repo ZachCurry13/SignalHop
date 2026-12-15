@@ -73,6 +73,7 @@
         <button type="button" class="chip" id="pip-btn" hidden>PiP</button>
         <button type="button" class="chip" id="cast-btn" aria-haspopup="true" aria-expanded="false" hidden>Cast</button>
         <button type="button" class="chip" id="full-btn">Full screen</button>
+        <div class="menu rec-menu" id="rec-menu" role="menu" hidden></div>
         <div class="menu" id="audio-menu" role="menu" hidden></div>
         <div class="menu cast-menu" id="cast-menu" role="menu" hidden></div>
       </div>
@@ -86,6 +87,19 @@
         <span class="t" id="rw-time">Live</span>
         <button type="button" class="chip" id="rw-fwd" title="Forward 30 seconds">+30s</button>
         <button type="button" class="chip" id="rw-live">Live</button>
+        <button type="button" class="chip" id="rw-clip" title="Cut a clip to keep or share">✂ Clip</button>
+      </div>
+      <div class="clipbar" id="clipbar" role="group" aria-label="Cut a clip" hidden>
+        <p class="hint" id="clip-hint">Move the picture to where the clip starts, tap Start here; then to where it ends, tap End here.</p>
+        <div class="row">
+          <button type="button" class="chip" id="clip-a">Start here</button><span class="t" id="clip-at"></span>
+          <button type="button" class="chip" id="clip-b">End here</button><span class="t" id="clip-bt"></span>
+          <span class="t" id="clip-len"></span>
+        </div>
+        <div class="row">
+          <button type="button" class="chip" id="clip-save">Save clip</button>
+          <button type="button" class="chip" id="clip-cancel">Cancel</button>
+        </div>
       </div>
     </section>
     <section class="multiview" id="multiview" aria-label="Multiview" hidden>
@@ -179,6 +193,7 @@
   <script src="/rewind.js"></script>
   <script src="/recordings.js"></script>
   <script src="/recgroups.js"></script>
+  <script src="/clip.js"></script>
   <script src="/said.js"></script>
   <script src="/search.js"></script>
   <script src="/multiview.js"></script>

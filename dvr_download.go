@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strings"
 )
@@ -50,8 +51,12 @@ func registerDownload(mux *http.ServeMux, d *dvr) {
 			}
 			defer f.Close()
 			st, _ := f.Stat()
-			w.Header().Set("Content-Disposition", `attachment; filename="`+name+`.mkv"`)
-			http.ServeContent(w, r, name+".mkv", st.ModTime(), f)
+			ext := filepath.Ext(path) // clips are .mp4
+			if ext != ".mp4" {
+				ext = ".mkv"
+			}
+			w.Header().Set("Content-Disposition", `attachment; filename="`+name+ext+`"`)
+			http.ServeContent(w, r, name+ext, st.ModTime(), f)
 			return
 		}
 		select {

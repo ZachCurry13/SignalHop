@@ -60,7 +60,7 @@ const HELP = [
 const TOUR = [
   ['👋 Welcome to SignalHop', '<p>Watch live TV from your antenna in any browser, on any device at home.</p><p><b>To start:</b> tap a channel in the list on the right (below the picture on a phone).</p>'],
   ['📅 Find something to watch', '<p><b>Guide</b> shows what is on now and next on every channel.</p><p>Its search box finds a show in the next two days. Tap a show to watch it or record it.</p>'],
-  ['⏸ Pause, rewind, record', '<p>⏸ pauses live TV. <b>−10s</b> and <b>+30s</b> jump back and ahead; <b>Live</b> catches up.</p><p><b>● Record</b> saves the show that is on. Find it in <b>Recordings</b>.</p>'],
+  ['⏸ Pause, rewind, record', '<p>⏸ pauses live TV. <b>−10s</b> and <b>+30s</b> jump back and ahead; <b>Live</b> catches up.</p><p><b>● Record</b> saves the show that is on. After a minute of watching it also offers to keep the part you already watched. Find it in <b>Recordings</b>.</p><p><b>✂ Clip</b> cuts part of live TV or of a recording: move the picture to where it starts, tap <b>Start here</b>, move to where it ends, tap <b>End here</b>, then <b>Save clip</b>. Use <b>Save to phone</b> or the Download menu in Recordings to get it as an MP4.</p>'],
   ['🔲 Watch more than one', '<p><b>Multiview</b> puts channels side by side. Tap 🔊 on the one you want to hear.</p><p>Everyone watching the same channel shares one tuner.</p>'],
   ['⭐ Make the list yours', '<p>Tap ☆ to make a favorite: favorites stay at the top.</p><p>To hide a channel, right-click it (press and hold on a phone). Bring it back with <b>“hidden · Show”</b> at the bottom of the list.</p><p>Stuck? <b>? Help</b> at the top right explains everything.</p>'],
 ];

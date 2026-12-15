@@ -109,7 +109,7 @@ func (d *dvr) process(ctx context.Context, id string) error {
 	if err := os.MkdirAll(filepath.Dir(final), 0o777); err != nil { // the umask decides; media servers must read these
 		return err
 	}
-	if err := os.Rename(tmp, final); err != nil {
+	if err := moveFile(tmp, final); err != nil {
 		return err
 	}
 	if !cut {
