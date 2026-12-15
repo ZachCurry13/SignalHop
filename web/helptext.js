@@ -12,7 +12,7 @@ const HELP = [
     <tr><td>Swipe ← →</td><td>On a phone: swipe on the picture to change channel</td></tr>
   </table>`],
   ['📺 Watching TV', `<p>Tap a channel in the list (on a phone, the list is below the picture). The last channel opens again next time.</p>
-    <p><b>High</b> is full quality; <b>Mobile</b> uses less data, for phones or slow Wi-Fi. If the picture keeps stopping on High, SignalHop offers Mobile.</p>
+    <p><b>High</b> is full quality; <b>Mobile</b> uses less data, for phones or slow Wi-Fi. <b>Audio</b> sends only the sound (about 1/30th of the data of High), for slow connections or listening with the screen off. If the picture keeps stopping on High, SignalHop offers Mobile.</p>
     <p><b>CC</b> turns on captions and <b>Audio</b> picks another language, when the channel has them. <b>↩</b> goes back to the previous channel.</p>
     <p><b>Sleep</b> stops the TV after 30, 60 or 90 minutes, or when the show ends. <b>PiP</b> keeps a small picture on top of other windows.</p>`],
   ['⭐ Favorites and hidden channels', `<p><b>Favorite:</b> tap ☆ next to a channel. Favorites stay at the top of the list.</p>

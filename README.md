@@ -34,7 +34,7 @@ home network or over a VPN.
 - People in the house with their own favorites and resume points, a PIN lock for
   channels, settings backup, and downloads of recordings (full size or for a phone).
 - Converts the tuner's MPEG-2/AC3 broadcast to browser-friendly H.264/AAC HLS with `ffmpeg`,
-  optionally on the GPU. **High** (original resolution, deinterlaced) or **Mobile** (720p, about 3 Mbps).
+  optionally on the GPU. **High** (original resolution, deinterlaced), **Mobile** (720p, about 3 Mbps), or **Audio** (sound only).
 - Pause and rewind live TV: up to 3½ hours with a recordings folder, 10 minutes without.
 - Records shows, whole series (new or all episodes) or a channel at a set time, and
   saves them in the folder layout Plex, Jellyfin and Emby expect, optionally shrunk to AV1.
@@ -570,7 +570,7 @@ menus differ a little between TrueNAS versions.
 | `GET /api/version` | The running version (`dev` for builds by hand) |
 | `GET /api/channels[?refresh=1]` | Channel list from the tuner (cached) |
 | `GET /api/status[?keep=<session>][&me=<session>][&paused=<session>]` | Tuner counts and each tuner's channel, signal and user (`me`, `signalhop`, `recording`, `plex` or `other`) and how many streams share it; `keep` keeps an antenna session alive, `me` marks this viewer's tuner, `paused` holds a paused viewer's stream for 3 minutes |
-| `POST /api/play` | `{session, channel, quality, audio, pin}` or `{session, recording, offset}`: keeps this viewer's old channel ready for 45 seconds (it gives up its tuner when one is needed), and starts the new one, at once if it was kept ready. `quality` is `high`, `mobile` or `antenna` (holds the channel for signal readings, no video). Returns the playlist, the audio tracks found and the seconds that can be rewound |
+| `POST /api/play` | `{session, channel, quality, audio, pin}` or `{session, recording, offset}`: keeps this viewer's old channel ready for 45 seconds (it gives up its tuner when one is needed), and starts the new one, at once if it was kept ready. `quality` is `high`, `mobile`, `audio` (sound only) or `antenna` (holds the channel for signal readings, no video). Returns the playlist, the audio tracks found and the seconds that can be rewound |
 | `POST /api/stop` | `{session, park}`: stops a stream; with `park`, keeps it ready for 45 seconds instead (sent when the page closes) |
 | `GET /api/tuner` | Tuner in use and tuners found |
 | `POST /api/tuner/search` | Search the network again |

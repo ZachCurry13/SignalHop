@@ -15,7 +15,7 @@ import (
 
 // encodeOpts are one viewer's choices for a stream.
 type encodeOpts struct {
-	Quality string  // high, mobile, or antenna (tune only, no video)
+	Quality string  // high, mobile, audio (sound only) or antenna (tune only, no video)
 	Audio   int     // which audio track of the broadcast, from 0
 	HW      bool    // VAAPI hardware encoding
 	File    string  // play this recording instead of the tuner
@@ -24,7 +24,7 @@ type encodeOpts struct {
 	Keep    int     // seconds of video kept for rewinding (see timeshift.go)
 }
 
-var qualities = map[string]bool{"high": true, "mobile": true, "antenna": true}
+var qualities = map[string]bool{"high": true, "mobile": true, "audio": true, "antenna": true}
 
 const vaapiDevice = "/dev/dri/renderD128"
 
@@ -37,7 +37,7 @@ func ffmpegArgs(src string, o encodeOpts, dir string) []string {
 		// MPEG-TS output, unlike "null", needs no picture size, which 1 s of probing may not find.
 		return append(args, "-i", src, "-map", "0", "-c", "copy", "-f", "mpegts", "-y", os.DevNull)
 	}
-	if o.HW {
+	if o.HW && o.Quality != "audio" {
 		args = append(args, "-vaapi_device", vaapiDevice)
 	}
 	if o.File != "" {
@@ -48,6 +48,11 @@ func ffmpegArgs(src string, o encodeOpts, dir string) []string {
 			args = append(args, "-ss", fmt.Sprintf("%.1f", o.Start))
 		}
 		args = append(args, "-re") // real time, so the newest chunk is "now", as with live TV
+	}
+	if o.Quality == "audio" { // sound only: about 1/30th of the data of High
+		return append(args, "-i", src, "-map", fmt.Sprintf("0:a:%d?", o.Audio), "-vn", "-c:a", "aac", "-b:a", "96k", "-ac", "2",
+			"-f", "hls", "-hls_time", "1", "-hls_list_size", "6", "-hls_flags", hlsFlags(o),
+			"-hls_segment_filename", filepath.Join(dir, "seg%05d.ts"), filepath.Join(dir, "index.m3u8"))
 	}
 	args = append(args, "-i", src, "-map", "0:v:0", "-map", fmt.Sprintf("0:a:%d?", o.Audio))
 

@@ -24,6 +24,9 @@ func TestFFmpegArgs(t *testing.T) {
 			t.Errorf("mobile args lack %q: %s", want, a)
 		}
 	}
+	if a := join(encodeOpts{Quality: "audio", Audio: 1, HW: true}); !strings.Contains(a, "-map 0:a:1? -vn") || strings.Contains(a, "libx264") || strings.Contains(a, "vaapi") {
+		t.Errorf("audio mode must carry sound only: %s", a)
+	}
 	if a := join(encodeOpts{Quality: "high", HW: true}); !strings.Contains(a, "h264_vaapi") || strings.Contains(a, "libx264") {
 		t.Errorf("hardware args wrong: %s", a)
 	}

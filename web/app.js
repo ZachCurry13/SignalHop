@@ -9,7 +9,7 @@ let current = null;   // GuideNumber now playing
 let previous = null;  // channel watched before this one
 let audio = 0;        // chosen audio track of the current channel
 let tracks = [];      // audio tracks of the current channel
-let quality = localStorage.getItem('signalhop.quality') === 'mobile' ? 'mobile' : 'high';
+let quality = ['mobile', 'audio'].includes(localStorage.getItem('signalhop.quality')) ? localStorage.getItem('signalhop.quality') : 'high';
 let hls = null;
 let playToken = 0;    // ignores answers to clicks the user has since replaced
 let tunerTotal = 2;   // tuners on the device, from the last status
@@ -115,6 +115,7 @@ video.addEventListener('playing', () => showOverlay({}));
 function setQuality(q) {
   quality = q;
   localStorage.setItem('signalhop.quality', q);
+  $('#stage').classList.toggle('audio-only', q === 'audio');
   for (const b of document.querySelectorAll('.toggle button')) {
     b.setAttribute('aria-pressed', b.dataset.quality === q ? 'true' : 'false');
   }

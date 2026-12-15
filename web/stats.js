@@ -25,7 +25,7 @@ async function statsTick() {
   if (a) rows.push(['Sound', `${nice(a.codec)} ${a.channels}${a.kbps ? ' · ' + a.kbps + ' kb/s' : ''}${s.audio.length > 1 ? ` · track ${audio + 1} of ${s.audio.length}` : ''}`]);
   const sig = $('#sig').hidden ? '' : $('#sig-text').textContent.replace(/^Signal /, '');
   if (sig) rows.push(['Signal', sig]);
-  rows.push(['SignalHop', `${s.quality === 'mobile' ? 'Mobile' : 'High'} quality · converted on the ${s.gpu ? 'GPU' : 'processor'}${s.rewind ? ` · ${Math.round(s.rewind / 60)} min rewind` : ''}`]);
+  rows.push(['SignalHop', `${{ mobile: 'Mobile', audio: 'Audio only' }[s.quality] || 'High'}${s.quality === 'audio' ? '' : ' quality'} · converted on the ${s.gpu ? 'GPU' : 'processor'}${s.rewind ? ` · ${Math.round(s.rewind / 60)} min rewind` : ''}`]);
   const lvl = hls && hls.levels && hls.levels[hls.currentLevel];
   const q = video.getVideoPlaybackQuality ? video.getVideoPlaybackQuality() : null;
   const buf = video.buffered.length ? video.buffered.end(video.buffered.length - 1) - video.currentTime : 0;
