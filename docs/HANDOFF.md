@@ -5,7 +5,7 @@ Where the project stands, for picking the work up again.
 - Releases are Git tags; the release notes on GitHub say what each one changed.
 - Release flow: branch, pull request, passing check, merge, tag, push the tag, then
   confirm the version tag and `latest` published the same image.
-- Latest work: an **Audio** quality (sound only), planned as the next release after 1.15.
+- Latest work: an **Audio** quality (sound only), released as 1.16.
 
 ## Not yet proven on real devices
 
