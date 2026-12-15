@@ -216,12 +216,17 @@ SignalHop's own files (the schedule, broadcasts being converted, the rewind buff
 in `.signalhop` at the top of the mounted folder. Changing the mount later starts a new
 schedule unless that `.signalhop` folder is moved along.
 
-- **Record:** the Record button records the show on now until it ends. Tapping a show in
+- **Record:** the Record button records the show on now until it ends. After a minute or
+  more of watching, it also offers to keep what was already watched (the show so far, or
+  the last few minutes) as its own clip, taken from the rewind buffer. Tapping a show in
   the Guide offers recording that show, or the series (new episodes only, or every episode
   once). **Recordings → Rules** records a channel at a set time, once, daily,
   on weekdays or weekly. The guide reaches about two days ahead, so series recordings are
   planned that far ahead and topped up as the guide moves on. **Edit** on a rule changes
   it in place and plans its upcoming recordings again; recordings already made stay.
+- **Clips:** **✂ Clip** in the rewind bar (live TV, or a saved recording being played)
+  picks a start and an end and saves that part as an MP4 in a `Clips` folder, ready to
+  download. Cutting a saved recording re-encodes it, so it takes a little while.
 - **Follow a team, or record by words:** in **Recordings → Rules**, words such as a team's
   name record every show whose title or episode title has them, on any channel. "Sports
   only" limits them to games (the guide names the teams there, e.g. "Vikings at Bears");

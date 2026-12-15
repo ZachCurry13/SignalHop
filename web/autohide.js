@@ -9,7 +9,7 @@ let idleTimer = 0;
 // with a real mouse; otherwise a tap near the buttons would keep them up for good.
 const mouse = matchMedia('(hover: hover) and (pointer: fine)');
 function busy() {
-  return video.paused || !!stage.querySelector('.menu:not([hidden])') ||
+  return video.paused || !!stage.querySelector('.menu:not([hidden]), .clipbar:not([hidden])') ||
     (mouse.matches && !!stage.querySelector('.controls:hover, .rewind:hover'));
 }
 function wake() {

@@ -62,6 +62,7 @@ func userText(s string) string {
 
 func registerDVR(mux *http.ServeMux, d *dvr) {
 	registerDownload(mux, d)
+	registerClip(mux, d)
 	mux.HandleFunc("GET /api/dvr", func(w http.ResponseWriter, _ *http.Request) {
 		if d == nil {
 			writeJSON(w, http.StatusOK, dvrView{Off: dvrOff, Found: foundFolders()})
@@ -86,12 +87,18 @@ func registerDVR(mux *http.ServeMux, d *dvr) {
 	mux.HandleFunc("POST /api/dvr/record", func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			Channel string
-			Start   int64 // 0: the show on now
+			Start   int64  // 0: the show on now
+			Session string // with Earlier: the viewing whose rewind buffer holds the earlier part
+			Earlier int    // seconds of the buffer to save as a clip too; -1: back to the start of the show
 		}
 		if !readBody(w, r, &req) {
 			return
 		}
-		reply(w, d.recordShow(req.Channel, req.Start))
+		err := d.recordShow(req.Channel, req.Start)
+		if err == nil && req.Session != "" && req.Earlier != 0 {
+			d.saveEarlier(req.Session, req.Channel, req.Earlier)
+		}
+		reply(w, err)
 	})
 	mux.HandleFunc("POST /api/dvr/rules", func(w http.ResponseWriter, r *http.Request) {
 		var req rule

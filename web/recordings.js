@@ -27,19 +27,37 @@ function renderRecordButton() {
   b.lastChild.textContent = on ? 'Recording' : 'Record';
 }
 
+const recMenu = $('#rec-menu');
+async function startRecord(extra = {}) {
+  recMenu.hidden = true;
+  try {
+    dvr = await postJSON('/api/dvr/record', { channel: current, start: 0, ...extra });
+    toast('rec', extra.earlier ? 'Recording from now. The earlier part is saved as its own clip.' : 'Recording the show on now until it ends.', 'info', ['Recordings', openRecordings]);
+  } catch (e) { toast('rec', e.message); }
+  setTimeout(loadDVR, 2000);
+}
+
 $('#record-btn').addEventListener('click', async () => {
   const on = recordingNow(current);
+  if (!on) {
+    // What was watched is still in the rewind buffer, so offer to keep it too.
+    const have = tv.rec ? 0 : Math.floor(available());
+    if (have < 60) return startRecord();
+    const item = (text, extra) => { const b = el('button', null, text); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.addEventListener('click', () => startRecord(extra)); return b; };
+    const id = tv.playlist.split('/')[2];
+    recMenu.replaceChildren(item('From now', {}),
+      item('Include the show so far', { session: id, earlier: -1 }),
+      item(`Include the last ${fmtTime(Math.min(have, 300))}`, { session: id, earlier: Math.min(have, 300) }));
+    recMenu.hidden = !recMenu.hidden;
+    return;
+  }
   try {
-    if (on) {
-      if (!confirm(`Stop recording ${on.title}? What was recorded is kept.`)) return;
-      dvr = await postJSON(`/api/dvr/jobs/${on.id}/cancel`, {});
-    } else {
-      dvr = await postJSON('/api/dvr/record', { channel: current, start: 0 });
-      toast('rec', 'Recording the show on now until it ends.', 'info', ['Recordings', openRecordings]);
-    }
+    if (!confirm(`Stop recording ${on.title}? What was recorded is kept.`)) return;
+    dvr = await postJSON(`/api/dvr/jobs/${on.id}/cancel`, {});
   } catch (e) { toast('rec', e.message); }
   setTimeout(loadDVR, 2000);
 });
+document.addEventListener('click', (e) => { if (!e.target.closest('#record-btn, #rec-menu')) recMenu.hidden = true; });
 
 // warnRecording shows the notice the server sends a minute before a recording takes this viewer's tuner.
 function warnRecording(status) {

@@ -13,6 +13,7 @@ function fmtTime(s) {
 
 // startRewind is called after each successful play with the server's answer.
 function startRewind(res, rec = null, offset = 0) {
+  closeClip(); // a new channel or recording ends a cut in progress (clip.js)
   Object.assign(tv, { playlist: res.playlist, delay: 0, keep: res.rewind || 0, since: Date.now(), rec, offset, pausedAt: 0 });
   $('#rewind').hidden = !tv.keep;
   video.controls = !tv.keep; // the browser's own controls would show through behind the rewind bar
@@ -20,7 +21,7 @@ function startRewind(res, rec = null, offset = 0) {
   renderRewind();
 }
 
-function stopRewind() { tv.playlist = ''; tv.rec = null; $('#rewind').hidden = true; $('#skip-ad').hidden = true; video.controls = true; }
+function stopRewind() { closeClip(); tv.playlist = ''; tv.rec = null; $('#rewind').hidden = true; $('#skip-ad').hidden = true; video.controls = true; }
 
 function age() { return (Date.now() - tv.since) / 1000; }
 function lag() { return hls && hls.latency ? hls.latency : 3; }
