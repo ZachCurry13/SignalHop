@@ -13,7 +13,6 @@ import (
 	"log"
 	"mime/multipart"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -48,6 +47,22 @@ func (d *dvr) queueCaptions(id string) {
 	}
 }
 
+// resumeCaptions lines up again what a restart left waiting or half done.
+func (d *dvr) resumeCaptions() {
+	var ids []string
+	d.store.read(func(db *dvrDB) {
+		for _, j := range db.Jobs {
+			if j.Captions == "waiting" || j.Captions == "making" {
+				ids = append(ids, j.ID)
+			}
+		}
+	})
+	for _, id := range ids {
+		d.setCaptions(id, "")
+		d.queueCaptions(id)
+	}
+}
+
 func (d *dvr) setCaptions(id, state string) {
 	saveIgnoringDamage(d.store.update(func(db *dvrDB) {
 		if x := db.job(id); x != nil {
@@ -64,7 +79,11 @@ func (d *dvr) captionWorker(ctx context.Context) {
 			return
 		case id := <-d.capQ:
 			d.setCaptions(id, "making")
-			if err := d.makeCaptions(ctx, id); err != nil {
+			err := d.makeCaptions(ctx, id)
+			if ctx.Err() != nil {
+				return // stopped by a restart: resumeCaptions takes it up again
+			}
+			if err != nil {
 				log.Printf("recording %s: captions not made: %v", id, err)
 				d.setCaptions(id, "failed")
 			} else {
@@ -89,11 +108,11 @@ func (d *dvr) makeCaptions(ctx context.Context, id string) error {
 		return errors.New("no Whisper server set")
 	}
 	// 16 kHz mono sound is what Whisper reads: about 2 MB a minute.
-	wav := filepath.Join(d.work, id+".wav")
+	wav := filepath.Join(d.work, "tmp", id+".wav")
 	defer os.Remove(wav)
 	fctx, cancel := context.WithTimeout(ctx, 20*time.Minute)
-	err := exec.CommandContext(fctx, "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", filepath.Join(d.dir, j.File),
-		"-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav).Run()
+	err := runLow(fctx, []string{"-hide_banner", "-loglevel", "error", "-y", "-i", filepath.Join(d.dir, j.File),
+		"-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav})
 	cancel()
 	if err != nil {
 		return fmt.Errorf("could not take the sound out: %w", err)
@@ -149,6 +168,7 @@ func (a *ai) upload(ctx context.Context, addr, wav string, wait time.Duration) (
 	}
 	defer f.Close()
 	pr, pw := io.Pipe()
+	defer pr.Close() // when nothing was sent (the server is down), this ends the writer below
 	mw := multipart.NewWriter(pw)
 	go func() { // streamed, so an hour of sound is never held in memory
 		fields := map[string]string{"response_format": "srt", "temperature": "0", "model": "whisper-1", "language": "en"}

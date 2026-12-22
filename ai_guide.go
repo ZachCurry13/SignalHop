@@ -69,8 +69,8 @@ func tonightShows(all map[string][]program, chs []string, now time.Time) []airin
 	var out []airing
 	for _, ch := range chs {
 		for _, p := range all[ch] {
-			started := p.Start < now.Unix()-15*60 // well under way already
-			if p.End > now.Unix() && p.Start < to && p.Start >= min(from, now.Unix()) && !started && !hasAny(p.Filter, "News") {
+			// A show up to 15 minutes under way still counts.
+			if p.End > now.Unix() && p.Start < to && p.Start >= from-15*60 && !hasAny(p.Filter, "News") {
 				out = append(out, airing{program: p, Channel: ch})
 			}
 		}

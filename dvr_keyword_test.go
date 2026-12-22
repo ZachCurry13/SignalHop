@@ -27,10 +27,10 @@ func TestPriorityConflicts(t *testing.T) {
 	db := &dvrDB{
 		Rules: []*rule{{ID: "low"}, {ID: "high", Priority: 2}},
 		Jobs: []*job{
-			{ID: "a", Rule: "low", Status: "scheduled", Start: 100, End: 200},
-			{ID: "b", Rule: "low", Status: "scheduled", Start: 110, End: 200},
-			{ID: "c", Rule: "high", Status: "scheduled", Start: 150, End: 300},
-			{ID: "d", Rule: "low", Status: "scheduled", Start: 400, End: 500},
+			{ID: "a", Channel: "2.1", Rule: "low", Status: "scheduled", Start: 100, End: 200},
+			{ID: "b", Channel: "3.1", Rule: "low", Status: "scheduled", Start: 110, End: 200},
+			{ID: "c", Channel: "4.1", Rule: "high", Status: "scheduled", Start: 150, End: 300},
+			{ID: "d", Channel: "5.1", Rule: "low", Status: "scheduled", Start: 400, End: 500},
 		},
 	}
 	markConflicts(db, 2)

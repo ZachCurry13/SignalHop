@@ -28,7 +28,7 @@ func markConflicts(db *dvrDB, tuners int) {
 	})
 	var kept []*job
 	for _, j := range live {
-		if j.Status == "scheduled" && busiest(kept, j.Start, j.End) >= tuners {
+		if j.Status == "scheduled" && busiest(kept, j) >= tuners {
 			j.Conflict = true
 			continue
 		}
@@ -36,21 +36,22 @@ func markConflicts(db *dvrDB, tuners int) {
 	}
 }
 
-// busiest is the most kept jobs running at once between from and to.
-func busiest(kept []*job, from, to int64) int {
+// busiest is the most tuners the kept jobs use at once while j runs. Recordings of one
+// channel share a tuner, so j's own channel does not count and another counts once.
+func busiest(kept []*job, j *job) int {
 	most := 0
 	for _, t := range kept {
-		at := max(t.Start, from)
-		if at >= to || t.End <= from {
+		at := max(t.Start, j.Start)
+		if at >= j.End || t.End <= j.Start {
 			continue
 		}
-		n := 0
+		on := map[string]bool{}
 		for _, o := range kept {
-			if o.Start <= at && o.End > at {
-				n++
+			if o.Channel != j.Channel && o.Start <= at && o.End > at {
+				on[o.Channel] = true
 			}
 		}
-		most = max(most, n)
+		most = max(most, len(on))
 	}
 	return most
 }

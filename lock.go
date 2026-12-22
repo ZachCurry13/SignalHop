@@ -90,10 +90,10 @@ func (l *channelLock) allowPlay(req playRequest, d *dvr) error {
 
 func registerLock(mux *http.ServeMux, st *store) {
 	locks.st = st
-	mux.HandleFunc("GET /api/lock", func(w http.ResponseWriter, _ *http.Request) {
-		c := st.get().Lock
-		writeJSON(w, http.StatusOK, map[string]any{"on": c.Hash != "", "channels": c.Channels})
-	})
+	view := func(c lockConf) map[string]any {
+		return map[string]any{"on": c.Hash != "", "channels": append([]string{}, c.Channels...)} // [] when empty, never null
+	}
+	mux.HandleFunc("GET /api/lock", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, http.StatusOK, view(st.get().Lock)) })
 	// Set, change or remove the lock; once a PIN is set, changes need it.
 	mux.HandleFunc("POST /api/lock", func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
@@ -138,6 +138,6 @@ func registerLock(mux *http.ServeMux, st *store) {
 			jsonError(w, http.StatusInternalServerError, err.Error())
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]any{"on": c.Hash != "", "channels": c.Channels})
+		writeJSON(w, http.StatusOK, view(c))
 	})
 }

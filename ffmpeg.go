@@ -54,7 +54,11 @@ func ffmpegArgs(src string, o encodeOpts, dir string) []string {
 			"-f", "hls", "-hls_time", "1", "-hls_list_size", "6", "-hls_flags", hlsFlags(o),
 			"-hls_segment_filename", filepath.Join(dir, "seg%05d.ts"), filepath.Join(dir, "index.m3u8"))
 	}
-	args = append(args, "-i", src, "-map", "0:v:0", "-map", fmt.Sprintf("0:a:%d?", o.Audio))
+	picture := "0:v:0"
+	if o.File != "" {
+		picture += "?" // a clip made while listening has sound only
+	}
+	args = append(args, "-i", src, "-map", picture, "-map", fmt.Sprintf("0:a:%d?", o.Audio))
 
 	mobile := o.Quality == "mobile"
 	filter := "yadif"

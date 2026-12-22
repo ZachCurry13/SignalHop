@@ -4,10 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -65,9 +63,7 @@ func (d *dvr) makeClip(ctx context.Context, title, channel string, startedAt int
 	tmp := filepath.Join(d.work, "tmp", id+".mp4")
 	defer os.Remove(tmp)
 	args := append([]string{"-hide_banner", "-loglevel", "error", "-y"}, input...)
-	args = append(args, "-movflags", "+faststart", "-f", "mp4", tmp)
-	if out, err := exec.CommandContext(ctx, "ffmpeg", args...).CombinedOutput(); err != nil {
-		log.Printf("clip: %v: %s", err, strings.TrimSpace(string(out)))
+	if runLow(ctx, append(args, "-movflags", "+faststart", "-f", "mp4", tmp)) != nil {
 		return nil, errors.New("the clip could not be made")
 	}
 	length, err := probeDuration(ctx, tmp)
@@ -99,15 +95,30 @@ func (d *dvr) clipLive(ctx context.Context, s *session, from, to float64, title 
 	if err := os.MkdirAll(filepath.Join(d.work, "tmp"), 0o700); err != nil {
 		return nil, err
 	}
-	list := filepath.Join(d.work, "tmp", newJobID()+".txt")
-	var b strings.Builder
-	for _, f := range files {
-		fmt.Fprintf(&b, "file '%s'\n", f)
+	dir, err := os.MkdirTemp(filepath.Join(d.work, "tmp"), "clip")
+	if err != nil {
+		return nil, err
 	}
+	defer os.RemoveAll(dir)
+	var b strings.Builder
+	var size int64
+	for _, f := range files {
+		// Links of our own: the chunks stay when the viewer leaves or the buffer moves on.
+		if own := filepath.Join(dir, filepath.Base(f)); os.Link(f, own) == nil {
+			f = own
+		}
+		if fi, err := os.Stat(f); err == nil {
+			size += fi.Size()
+			fmt.Fprintf(&b, "file '%s'\n", strings.ReplaceAll(f, "'", `'\''`))
+		}
+	}
+	if free := d.freeSpace(); free >= 0 && free < size {
+		return nil, fmt.Errorf("not enough free space (%d MB free)", free>>20)
+	}
+	list := filepath.Join(dir, "list.txt")
 	if err := os.WriteFile(list, []byte(b.String()), 0o600); err != nil {
 		return nil, err
 	}
-	defer os.Remove(list)
 	began := time.Now().Add(-time.Duration((to + total) * float64(time.Second))).Unix()
 	return d.makeClip(ctx, title, s.channel, began, []string{"-f", "concat", "-safe", "0", "-i", list,
 		"-map", "0:v:0?", "-map", "0:a:0?", "-c:v", "copy", "-c:a", "aac", "-b:a", "128k"})
@@ -134,15 +145,15 @@ func (d *dvr) clipFile(ctx context.Context, id string, from, to float64, title s
 		}
 	})
 	return d.makeClip(ctx, title, channel, start+int64(from), []string{"-ss", fmt.Sprintf("%.2f", from), "-i", path,
-		"-t", fmt.Sprintf("%.2f", to-from), "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "libx264", "-preset", "veryfast",
+		"-t", fmt.Sprintf("%.2f", to-from), "-map", "0:v:0?", "-map", "0:a:0?", "-vf", "yadif=deint=interlaced", "-c:v", "libx264", "-preset", "veryfast",
 		"-crf", "23", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k"})
 }
 
 func registerClip(mux *http.ServeMux, d *dvr) {
 	mux.HandleFunc("POST /api/clip", func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
-			Session, ID, Title string
-			From, To           float64 // live: seconds behind live, From is the older edge; recording: seconds into it, From < To
+			Session, ID, Title, Pin string
+			From, To                float64 // live: seconds behind live, From is the older edge; recording: seconds into it, From < To
 		}
 		if !readBody(w, r, &req) {
 			return
@@ -156,7 +167,8 @@ func registerClip(mux *http.ServeMux, d *dvr) {
 			jsonError(w, http.StatusBadRequest, "pick at least 1 second and at most 30 minutes")
 			return
 		}
-		ctx, cancel := context.WithTimeout(r.Context(), 10*time.Minute)
+		// Not tied to the request: a phone that locks its screen meanwhile still gets its clip.
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 10*time.Minute+2*time.Duration(span)*time.Second)
 		defer cancel()
 		var j *job
 		var err error
@@ -168,10 +180,16 @@ func registerClip(mux *http.ServeMux, d *dvr) {
 				return
 			}
 			if title == "" {
-				title = "Channel " + s.channel
+				if title, _ = d.showAt(s.channel, time.Now().Unix()-int64(req.From)); title == "" {
+					title = "Channel " + s.channel
+				}
 			}
 			j, err = d.clipLive(ctx, s, req.From, req.To, title)
 		case jobIDRe.MatchString(req.ID):
+			if err := locks.allowPlay(playRequest{Recording: req.ID, Pin: req.Pin}, d); err != nil {
+				jsonError(w, http.StatusForbidden, err.Error())
+				return
+			}
 			j, err = d.clipFile(ctx, req.ID, req.From, req.To, title)
 		default:
 			jsonError(w, http.StatusBadRequest, "nothing to cut")

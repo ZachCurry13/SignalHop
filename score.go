@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -76,11 +77,15 @@ func (s *scores) get(ctx context.Context, league string) (*espnBoard, error) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, scoreBase+league+"/scoreboard", nil)
+	addr := scoreBase + league + "/scoreboard"
+	if league == "basketball/mens-college-basketball" {
+		addr += "?groups=50&limit=400" // all of Division I; without this only ranked teams' games are listed
+	}
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, addr, nil)
 	req.Header.Set("User-Agent", "SignalHop")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		if ctx.Err() != nil {
+		if errors.Is(err, context.DeadlineExceeded) { // not when the page just stopped asking
 			s.down = time.Now().Add(5 * time.Minute)
 		}
 		return nil, fmt.Errorf("the score service could not be reached")

@@ -12,37 +12,8 @@ import (
 	"time"
 )
 
-// worker handles finished recordings one at a time, so conversion never
-// competes with itself for the CPU.
-func (d *dvr) worker(ctx context.Context) {
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case id := <-d.queue:
-			if err := d.safeProcess(ctx, id); err != nil {
-				log.Printf("recording %s: %v", id, err)
-				saveIgnoringDamage(d.store.update(func(db *dvrDB) {
-					if j := db.job(id); j != nil {
-						j.Status, j.Error = "failed", err.Error()+" The original broadcast file is kept."
-					}
-				}))
-				d.alertJob(id, alertFailed, "recording failed")
-			}
-		}
-	}
-}
-
-// safeProcess turns a crash while converting into a failed recording instead of a stopped app.
-func (d *dvr) safeProcess(ctx context.Context, id string) (err error) {
-	defer func() {
-		if p := recover(); p != nil {
-			err = fmt.Errorf("internal error: %v", p)
-		}
-	}()
-	return d.process(ctx, id)
-}
-
+// process turns a finished recording into its library file: it finds the ads and marks,
+// converts, checks the result, and only then moves it into the library.
 func (d *dvr) process(ctx context.Context, id string) error {
 	var j job
 	var set dvrSettings
@@ -52,6 +23,9 @@ func (d *dvr) process(ctx context.Context, id string) error {
 		}
 		set = db.Settings
 	})
+	if j.Status != "processing" {
+		return nil // deleted while it waited its turn
+	}
 	if j.Raw == "" {
 		return errors.New("nothing was recorded")
 	}
@@ -105,34 +79,49 @@ func (d *dvr) process(ctx context.Context, id string) error {
 	if err != nil || got < want*0.9 {
 		return fmt.Errorf("the converted file is too short (%.0f of %.0f s); conversion failed", got, want)
 	}
+	srt := filepath.Join(d.work, "tmp", id+".srt")
+	defer os.Remove(srt)
+	if !cut {
+		captions(ctx, raw, srt)
+	}
+	if ctx.Err() != nil {
+		return ctx.Err() // stopped: nothing has reached the library yet
+	}
 	final, saved := d.place(&j, set)
 	if err := os.MkdirAll(filepath.Dir(final), 0o777); err != nil { // the umask decides; media servers must read these
-		return err
+		return fmt.Errorf("cannot save in the library: %w", err)
 	}
 	if err := moveFile(tmp, final); err != nil {
-		return err
+		return fmt.Errorf("cannot save in the library: %w", err)
 	}
 	if !cut {
-		captions(ctx, raw, strings.TrimSuffix(final, ".mkv")+".en.srt")
+		if err := moveFile(srt, strings.TrimSuffix(final, ".mkv")+".en.srt"); err != nil && !errors.Is(err, os.ErrNotExist) {
+			log.Printf("recording %s: captions not saved: %v", id, err)
+		}
 		writeEDL(final, ads, intro, credits)
 	}
 	size := int64(0)
 	if fi, err := os.Stat(final); err == nil {
 		size = fi.Size()
 	}
-	keepRaw := set.KeepOriginal
-	if !keepRaw {
-		os.Remove(raw)
-	}
-	saveIgnoringDamage(d.store.update(func(db *dvrDB) {
+	err = d.store.update(func(db *dvrDB) {
 		if x := db.job(id); x != nil {
+			if x.Status != "processing" {
+				x.Error = "" // a deletion that came too late to stop this
+			}
 			x.Status, x.File, x.Size, x.Length, x.Ads = "done", saved, size, got, ads
 			x.Intro, x.Credits, x.Cut = intro, credits, cut
-			if !keepRaw {
+		}
+	})
+	saveIgnoringDamage(err)
+	if err == nil && !set.KeepOriginal { // the broadcast file goes only once the saved list points to the library copy
+		os.Remove(raw)
+		saveIgnoringDamage(d.store.update(func(db *dvrDB) {
+			if x := db.job(id); x != nil {
 				x.Raw = ""
 			}
-		}
-	}))
+		}))
+	}
 	log.Printf("recording %s: saved as %s", id, saved)
 	d.alertJob(id, alertSaved, "recording saved")
 	d.queueCaptions(id)

@@ -1,35 +1,36 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
-// deleteRecording removes a recording's files and its entry.
+// deleteRecording removes a recording's files and its entry. One still being made is
+// stopped first, and so is its conversion.
 func (d *dvr) deleteRecording(id string) error {
 	d.stopRecording(id)
-	busy := false
-	err := d.store.update(func(db *dvrDB) {
-		kept := db.Jobs[:0]
-		for _, j := range db.Jobs {
-			if j.ID != id {
-				kept = append(kept, j)
-				continue
-			}
-			if j.Status == "processing" {
-				kept = append(kept, j) // being converted; deleting now would race the worker
-				busy = true
-				continue
-			}
-			d.removeFiles(j)
+	saveIgnoringDamage(d.store.update(func(db *dvrDB) {
+		if j := db.job(id); j != nil && j.Status == "processing" { // the worker skips it from now on
+			j.Status, j.Error = "failed", "Converting was stopped to delete this."
 		}
-		db.Jobs = kept
-	})
-	if err == nil && busy {
-		err = errors.New("this recording is still being converted; delete it when it is done")
+	}))
+	if !d.stopConverting(id) {
+		return errors.New("this recording is being moved to the library; try again in a minute")
 	}
-	return err
+	var kept error
+	err := d.store.update(func(db *dvrDB) {
+		db.Jobs = slices.DeleteFunc(db.Jobs, func(j *job) bool {
+			if j.ID != id {
+				return false
+			}
+			kept = d.removeFiles(j)
+			return kept == nil
+		})
+	})
+	return cmp.Or(kept, err)
 }
 
 // inside reports whether rel stays within root (no "..", not absolute).

@@ -131,6 +131,7 @@ func registerAPI(mux *http.ServeMux, dev *device, m *manager, enc *encoder, d *d
 		if opts.Quality != "antenna" {
 			resp["playlist"] = "/hls/" + s.id + "/live.m3u8"
 			resp["rewind"] = opts.Keep
+			resp["age"] = s.age()
 		}
 		writeJSON(w, http.StatusOK, resp)
 	})
@@ -181,8 +182,7 @@ func serveHLS(w http.ResponseWriter, r *http.Request, m *manager, id, file strin
 	http.ServeFile(w, r, filepath.Join(s.dir, file))
 }
 
-// playSource decides what a play request plays: a recording, a channel being
-// recorded (from its file, saving a tuner), or the tuner itself.
+// playSource decides what a play request plays: a recording, or a channel from the tuner.
 func playSource(req playRequest, dev *device, d *dvr) (encodeOpts, string, error) {
 	o := encodeOpts{Quality: req.Quality, Audio: req.Audio, Keep: ramKeep}
 	if d != nil {
@@ -202,11 +202,5 @@ func playSource(req playRequest, dev *device, d *dvr) (encodeOpts, string, error
 	if !channelRe.MatchString(req.Channel) || !dev.hasChannel(req.Channel) {
 		return o, "", errors.New("unknown channel")
 	}
-	if d != nil && req.Quality != "antenna" {
-		if path, began, ok := d.recordingOf(req.Channel); ok {
-			o.File, o.Follow = path, true
-			o.Start = max(0, float64(time.Now().Unix()-began-4)) // join near the live edge
-		}
-	}
-	return o, req.Channel, nil
+	return o, req.Channel, nil // while it is being recorded, the viewer shares the recording's tuner (tunerhub.go)
 }

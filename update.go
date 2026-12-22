@@ -47,15 +47,17 @@ func checkUpdates(ctx context.Context, url string) {
 		return // turned off, or a build by hand
 	}
 	for {
+		wait := 24 * time.Hour
 		if tag, err := latestRelease(ctx, url); err != nil {
 			log.Printf("update check: %v", err)
+			wait = time.Hour
 		} else if newer(version, tag) {
 			newerVersion.Store(strings.TrimPrefix(tag, "v"))
 		}
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(24 * time.Hour):
+		case <-time.After(wait):
 		}
 	}
 }

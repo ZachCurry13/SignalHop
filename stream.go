@@ -187,6 +187,9 @@ func (m *manager) waitReady(s *session, timeout time.Duration) error {
 		}
 		select {
 		case <-s.done:
+			if s.file {
+				return errors.New("this recording could not be played; the SignalHop log has the reason")
+			}
 			return errors.New("the tuner did not send this channel; both tuners may be busy or the signal is too weak")
 		case <-deadline:
 			m.stop(s.id)

@@ -31,6 +31,13 @@ func (h *hub) snapshot() map[string]feedInfo {
 	return out
 }
 
+// has says whether the channel has a tuner already, so one more reader needs none.
+func (h *hub) has(channel string) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.feeds[channel] != nil
+}
+
 // takeable lists feeds a recording may take over, oldest first: none that records.
 func (h *hub) takeable() []*feed {
 	h.mu.Lock()

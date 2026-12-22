@@ -8,6 +8,8 @@ import (
 
 const scheduleAhead = 48 * time.Hour // as far as the free guide reaches
 
+var startedAt = time.Now() // this process; tells "was not running" from "found no tuner"
+
 // loop starts recordings on time and keeps the upcoming list in step with the rules.
 func (d *dvr) loop(ctx context.Context) {
 	t := time.NewTicker(15 * time.Second)
@@ -36,6 +38,7 @@ func (d *dvr) tick(now time.Time) {
 	var due []job
 	var dueAfter []int
 	var missed []job
+	var cut []string // stopped by a restart and never taken up again
 	var soonest *job
 	saveIgnoringDamage(d.store.update(func(db *dvrDB) {
 		expandRules(db, guide, now)
@@ -48,8 +51,14 @@ func (d *dvr) tick(now time.Time) {
 			before, after := db.pads(j)
 			from, to := j.Start-int64(before)*60, j.End+int64(after)*60
 			switch {
+			case now.Unix() >= to && j.Raw != "": // its first part is there: keep that
+				j.Status = "processing"
+				cut = append(cut, j.ID)
 			case now.Unix() >= to:
 				j.Status, j.Error = "missed", "SignalHop was not running at the time."
+				if startedAt.Unix() < from {
+					j.Error = "No tuner was found at the time."
+				}
 				missed = append(missed, *j)
 			case now.Unix() >= from:
 				due = append(due, *j)
@@ -60,22 +69,26 @@ func (d *dvr) tick(now time.Time) {
 			}
 		}
 	}))
+	for _, id := range cut {
+		d.queue <- id
+	}
+	for _, j := range missed { // also right after a start, when no tuner has been found yet
+		d.alert(alertMissed, "recording missed", j.Title+" ("+j.Channel+"). "+j.Error)
+	}
 	if d.dev.current() == nil {
 		return // no tuner yet (start-up): due shows start on the next pass, once one is found
 	}
 	for i, j := range due {
 		d.startRecording(j, dueAfter[i])
 	}
-	for _, j := range missed {
-		d.alert(alertMissed, "recording missed", j.Title+" ("+j.Channel+"). "+j.Error)
-	}
 	d.warnSoon(soonest)
 }
 
 // warnSoon names the live stream a recording will stop, so its viewer gets a minute's notice.
+// None stops when the recording can share a tuner or take one that is only kept ready.
 func (d *dvr) warnSoon(j *job) {
 	var n *soonNotice
-	if j != nil {
+	if j != nil && !d.m.hub.has(j.Channel) && !d.m.anyReady() {
 		if rep, err := d.dev.status(); err == nil && rep.InUse >= rep.Total {
 			if ch := d.m.hub.nextTakeOver(); ch != "" {
 				n = &soonNotice{Title: j.Title, At: j.Start, Channel: ch}
@@ -92,6 +105,9 @@ func expandRules(db *dvrDB, guide map[string][]program, now time.Time) {
 	have := map[string]bool{}    // channel@start
 	episode := map[string]bool{} // series/episode already recorded or planned
 	for _, j := range db.Jobs {
+		if j.clip() {
+			continue
+		}
 		have[j.Channel+"@"+itoa64(j.Start)] = true
 		if k := episodeKey(j.show); k != "" && j.Status != "failed" && j.Status != "missed" {
 			episode[k] = true
@@ -158,7 +174,10 @@ func episodeKey(s show) string {
 func occurrences(r *rule, from time.Time, until int64) []int64 {
 	var out []int64
 	t := time.Unix(r.Start, 0)
-	for i := 0; i < 400 && t.Unix() <= until; i++ {
+	if days := int(from.Sub(t).Hours()/24) - 1; days > 7 && r.Repeat != "once" { // an old rule: skip to near from, by whole weeks
+		t = t.AddDate(0, 0, days-days%7)
+	}
+	for t.Unix() <= until {
 		wd := t.Weekday()
 		if t.After(from) && (r.Repeat != "weekdays" || (wd != time.Saturday && wd != time.Sunday)) {
 			out = append(out, t.Unix())

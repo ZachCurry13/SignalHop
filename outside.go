@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -87,7 +88,7 @@ func (o *outside) call(ctx context.Context, method, addr string, body io.Reader,
 	}
 	res, err := o.client.Do(req)
 	if err != nil {
-		if errors.Is(err, context.DeadlineExceeded) || strings.Contains(err.Error(), "Timeout") {
+		if os.IsTimeout(err) {
 			o.downUntil.Store(time.Now().Add(5 * time.Minute).Unix())
 			return nil, errors.New("no answer within 10 seconds")
 		}

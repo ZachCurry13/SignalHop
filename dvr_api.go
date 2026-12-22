@@ -188,7 +188,7 @@ func registerDVR(mux *http.ServeMux, d *dvr) {
 				} else {
 					j.Position = req.Position
 				}
-				if j.Watched == 0 && j.Length > 0 && req.Position >= j.Length-120 { // the last two minutes count as the end
+				if j.Watched == 0 && j.Length > 0 && req.Position >= j.Length-min(120, j.Length/10) { // near enough to the end
 					j.Watched = time.Now().Unix()
 				}
 			}
@@ -204,7 +204,7 @@ func registerDVR(mux *http.ServeMux, d *dvr) {
 			jsonError(w, http.StatusBadRequest, "format must be av1 or original")
 			return
 		}
-		req.PadBefore, req.PadAfter = clamp(req.PadBefore, 0, 30), clamp(req.PadAfter, 0, 60)
+		req.PadBefore, req.PadAfter = clamp(req.PadBefore, 0, 60), clamp(req.PadAfter, 0, 60)
 		req.LowSpaceGB = clamp(req.LowSpaceGB, 1, 100000)
 		reply(w, d.store.update(func(db *dvrDB) {
 			req.TVFolder, req.MovieFolder = db.Settings.TVFolder, db.Settings.MovieFolder // set by /api/dvr/folders

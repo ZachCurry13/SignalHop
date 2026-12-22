@@ -31,11 +31,14 @@ func (d *dvr) recordShow(channel string, start int64) error {
 	}
 	err := d.store.update(func(db *dvrDB) {
 		for _, x := range db.Jobs {
-			if x.Channel == j.Channel && x.Start == j.Start {
-				if x.Status == "cancelled" {
-					x.Status = "scheduled"
-				}
-				j = nil
+			if x.Channel != j.Channel || x.Start != j.Start {
+				continue
+			}
+			switch {
+			case x.Status == "scheduled" || x.Status == "recording":
+				return
+			case x.Status == "cancelled" || x.Status == "missed" || (x.Status == "failed" && x.Raw == ""):
+				x.Status, x.Error = "scheduled", "" // it never became a recording: plan it again
 				return
 			}
 		}

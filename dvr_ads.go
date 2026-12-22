@@ -36,7 +36,7 @@ func detectAds(ctx context.Context, path string) ([][2]float64, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := cmd.Start(); err != nil {
+	if err := startLow(cmd); err != nil {
 		return nil, err
 	}
 	marks := breakMarks(out)

@@ -60,12 +60,6 @@ func main() {
 	}
 	folderSkip = []string{filepath.Clean(envOr("CONFIG_DIR", "/config")), filepath.Clean(hlsDir), filepath.Clean(recDir)}
 	rec := openDVR(recDir, dev, streams, g)
-	if rec != nil {
-		rec.out = out
-		go rec.loop(ctx)
-		go rec.worker(ctx)
-		go rec.detectAV1()
-	}
 
 	if tp := os.Getenv("TUNER_PORT"); tp != "" { // opt-in: SignalHop as a network tuner for Plex and others
 		if n, err := strconv.Atoi(tp); err != nil || n < 1 || n > 65535 || tp == port {
@@ -93,8 +87,12 @@ func main() {
 	registerAI(mux, brain, rec)
 	registerLiveCaptions(mux, brain, streams)
 	if rec != nil {
-		rec.capQ = make(chan string, 200)
+		rec.out, rec.capQ = out, make(chan string, 200)
+		rec.resumeCaptions()
+		go rec.loop(ctx)
+		go rec.worker(ctx)
 		go rec.captionWorker(ctx)
+		go rec.detectAV1()
 	}
 	registerIPTV(mux, st, dev, g, streams.hub)
 	registerUsage(mux, streams)
@@ -102,7 +100,7 @@ func main() {
 	registerDisplay(mux, st)
 	registerReminders(mux, st, g)
 	registerLock(mux, st)
-	registerProfiles(mux, st)
+	registerProfiles(mux, st, rec)
 	registerSignalHistory(mux, envOr("CONFIG_DIR", "/config"))
 	registerFree(mux, streams, rec)
 	tuner.register(mux)
@@ -117,7 +115,7 @@ func main() {
 	mux.HandleFunc("GET /tv-setup.sh", serveTVSetup)                                                                   // LG TV setup over SSH (tvsetup.go)
 
 	gate := newAuth(os.Getenv("SIGNALHOP_USERNAME"), os.Getenv("SIGNALHOP_PASSWORD"), web, st)
-	srv := &http.Server{Addr: ":" + port, Handler: gate.wrap(mux), ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{Addr: ":" + port, Handler: ownPages(gate.wrap(mux)), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		<-ctx.Done()
 		streams.stopAll() // frees the tuners before exit

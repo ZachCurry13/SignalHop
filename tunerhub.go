@@ -175,24 +175,24 @@ func (t *tap) Read(p []byte) (int, error) {
 }
 
 // Close leaves the feed. The last reader to leave closes the tuner connection and
-// waits briefly for it, so the tuner is free for whatever starts next.
+// waits briefly for it, so the tuner is free for whatever starts next. The score bar's
+// listener (breaks.go) does not count: it leaves with the last real reader.
 func (t *tap) Close() error {
 	t.once.Do(func() {
 		close(t.done)
 		h, f := t.h, t.f
 		h.mu.Lock()
 		delete(f.taps, t)
-		last := len(f.taps) == 0
+		last := true
+		for o := range f.taps {
+			last = last && o.kind == "breaks"
+		}
 		if last && h.feeds[f.channel] == f {
-			delete(h.feeds, f.channel)
+			delete(h.feeds, f.channel) // from here on nobody can join it
 		}
 		h.mu.Unlock()
 		if last {
-			f.cancel()
-			select {
-			case <-f.gone:
-			case <-time.After(3 * time.Second):
-			}
+			h.stopFeed(f)
 		}
 	})
 	return nil

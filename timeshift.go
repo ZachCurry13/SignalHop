@@ -95,6 +95,16 @@ func (s *session) livePlaylist(delay int) ([]byte, error) {
 	return []byte(b.String()), nil
 }
 
+// age is how many seconds of video there are to go back to: a stream that was kept ready has some already.
+func (s *session) age() int {
+	s.ts.mu.Lock()
+	defer s.ts.mu.Unlock()
+	if s.scan() != nil {
+		return 0
+	}
+	return s.ts.latest + 1 - s.ts.pruned
+}
+
 // prune deletes chunks older than the rewind window.
 func (s *session) prune() {
 	if s.keep == 0 {

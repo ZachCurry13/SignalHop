@@ -54,7 +54,7 @@ func (d *dvr) run(ctx context.Context, id string, r *recording) {
 	}()
 	f, err := os.OpenFile(r.path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 	if err != nil {
-		d.finish(id, 0, fmt.Errorf("cannot write the recording: %w", err))
+		d.finish(id, r.began.Load(), fmt.Errorf("cannot write the recording: %w", err))
 		return
 	}
 	defer f.Close()
@@ -69,6 +69,16 @@ func (d *dvr) run(ctx context.Context, id string, r *recording) {
 			case <-time.After(2 * time.Second):
 			}
 			continue
+		}
+		if errors.Is(err, errWriting) { // a full disk won't fix itself by retrying
+			log.Printf("recording %s: %v", id, err)
+			saveIgnoringDamage(d.store.update(func(db *dvrDB) {
+				if j := db.job(id); j != nil {
+					j.Error = "The recording stopped early: " + err.Error() + "."
+				}
+			}))
+			d.alertJob(id, alertFailed, "recording stopped early")
+			break
 		}
 		if ctx.Err() != nil {
 			break
@@ -86,6 +96,8 @@ func (d *dvr) run(ctx context.Context, id string, r *recording) {
 	}
 	d.finish(id, r.began.Load(), nil)
 }
+
+var errWriting = errors.New("its file could not be written")
 
 // pull copies the channel's shared tuner stream into f until it ends or ctx ends.
 func (d *dvr) pull(ctx context.Context, r *recording, f *os.File) error {
@@ -111,9 +123,8 @@ func (d *dvr) pull(ctx context.Context, r *recording, f *os.File) error {
 					}
 				}))
 			}
-			if _, werr := f.Write(buf[:n]); werr != nil {
-				r.cancel() // a full disk won't fix itself by retrying
-				return fmt.Errorf("writing failed: %w", werr)
+			if _, err := f.Write(buf[:n]); err != nil {
+				return fmt.Errorf("%w: %w", errWriting, err)
 			}
 		}
 		if err != nil {
@@ -142,7 +153,10 @@ func (d *dvr) finish(id string, began int64, err error) {
 			j.Began = began
 		}
 		if err != nil {
-			j.Status, j.Error = "failed", err.Error()
+			j.Status, j.Error = "failed", err.Error()+"."
+			if began == 0 { // no video at all: nothing to keep or to try again
+				d.removeFiles(j)
+			}
 			return
 		}
 		j.Status = "processing"

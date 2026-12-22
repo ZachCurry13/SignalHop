@@ -7,9 +7,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
-	"os"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 )
@@ -30,6 +28,7 @@ type guide struct {
 	mu      sync.Mutex
 	fetched time.Time
 	forHost string
+	fails   int // in a row
 	data    map[string][]program
 
 	logoMu sync.Mutex
@@ -38,10 +37,19 @@ type guide struct {
 	longMu   sync.Mutex // separate, so slow paging never holds up the page's guide
 	longAt   time.Time  // two-day guide for scheduling, refreshed hourly
 	longHost string
+	longMiss int // failures in a row
 	long     map[string][]program
 }
 
-const guideTTL = 15 * time.Minute
+const (
+	guideTTL = 15 * time.Minute
+	longTTL  = time.Hour // the two-day guide
+)
+
+// retryIn is the wait after a number of failures in a row: 2 minutes, then 4, 8 and so on up to ttl.
+func retryIn(fails int, ttl time.Duration) time.Duration {
+	return min(ttl, 2*time.Minute<<min(fails, 10))
+}
 
 // get returns now/next per GuideNumber; empty when the service is unreachable or refuses.
 func (g *guide) get() map[string][]program {
@@ -54,14 +62,18 @@ func (g *guide) get() map[string][]program {
 	if g.forHost == t.Host && time.Since(g.fetched) < guideTTL {
 		return trimGuide(g.data)
 	}
-	g.fetched, g.forHost = time.Now(), t.Host // also caches failures, so a refusal isn't retried every page load
-	data, err := g.fetch(t.Host, 0)
-	if err != nil {
-		log.Printf("guide: %v", err)
-		g.data = nil
-		return nil
+	if g.forHost != t.Host {
+		g.data = nil // another tuner's guide
 	}
-	g.data = data
+	g.fetched, g.forHost = time.Now(), t.Host
+	data, err := g.fetch(t.Host, 0)
+	if err != nil { // the last guide stays, and the service is asked again soon, but not at every page load
+		log.Printf("guide: %v", err)
+		g.fetched = g.fetched.Add(retryIn(g.fails, guideTTL) - guideTTL)
+		g.fails++
+		return trimGuide(g.data)
+	}
+	g.data, g.fails = data, 0
 	return trimGuide(data)
 }
 
@@ -133,60 +145,6 @@ func trimGuide(all map[string][]program) map[string][]program {
 		}
 	}
 	return out
-}
-
-// upcoming returns about two days of shows for scheduling. The free guide service
-// answers in pages of a few hours and refuses starts more than about two days ahead.
-func (g *guide) upcoming() map[string][]program {
-	t := g.dev.current()
-	if t == nil {
-		return nil
-	}
-	g.longMu.Lock()
-	defer g.longMu.Unlock()
-	if g.longHost == t.Host && time.Since(g.longAt) < time.Hour {
-		return g.long
-	}
-	g.longAt, g.longHost = time.Now(), t.Host
-	all := map[string][]program{}
-	seen := map[string]bool{}
-	now := time.Now().Unix()
-	for _, ahead := range []int64{0, 8, 16, 24, 32, 40} {
-		start := int64(0)
-		if ahead > 0 {
-			start = now + ahead*3600
-		}
-		page, err := g.fetch(t.Host, start)
-		if err != nil {
-			log.Printf("guide (scheduling, +%dh): %v", ahead, err)
-			if ahead == 0 || os.IsTimeout(err) || strings.Contains(err.Error(), "Timeout") {
-				break // after one timeout, treat the service as unreachable
-			}
-			continue
-		}
-		for num, list := range page {
-			for _, p := range list {
-				if key := num + "@" + strconv.FormatInt(p.Start, 10); !seen[key] {
-					seen[key] = true
-					all[num] = append(all[num], p)
-				}
-			}
-		}
-	}
-	if len(all) > 0 || g.long == nil {
-		g.long = all // a failed refresh keeps the last good guide
-	}
-	return g.long
-}
-
-// lookup finds the show on a channel that starts at start.
-func (g *guide) lookup(channel string, start int64) (program, bool) {
-	for _, p := range g.upcoming()[channel] {
-		if p.Start == start {
-			return p, true
-		}
-	}
-	return program{}, false
 }
 
 func (g *guide) register(mux *http.ServeMux) {

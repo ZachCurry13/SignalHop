@@ -29,6 +29,7 @@ type dvr struct {
 	tickMu sync.Mutex // one schedule pass at a time, so a show never starts twice
 	mu     sync.Mutex
 	active map[string]*recording // job ID -> running recording
+	conv   *conversion           // the recording being converted now (dvr_post.go)
 	soon   *soonNotice
 	av1HW  bool        // the GPU can encode AV1
 	out    *outside    // library refresh and alerts; nil in tests
@@ -58,18 +59,22 @@ func openDVR(dir string, dev *device, m *manager, g *guide) *dvr {
 			dir, os.Getuid(), os.Getgid(), err)
 		return nil
 	}
-	for _, sub := range []string{"live", "tmp"} {
+	for _, sub := range []string{"live", "tmp"} { // rewind buffers and half-made files of a previous run
+		os.RemoveAll(filepath.Join(work, sub))
 		os.MkdirAll(filepath.Join(work, sub), 0o700)
 	}
-	os.RemoveAll(filepath.Join(work, "live")) // rewind buffers of a previous run
-	os.MkdirAll(filepath.Join(work, "live"), 0o700)
+	old, _ := filepath.Glob(filepath.Join(work, "*.wav")) // before 1.17, sound for captions was kept here
+	for _, f := range old {
+		os.Remove(f)
+	}
 	// Media servers skip this folder: Plex reads .plexignore, Jellyfin and Emby read .ignore.
 	for _, name := range []string{".plexignore", ".ignore"} {
 		os.WriteFile(filepath.Join(work, name), []byte("*\n"), 0o644)
 	}
 	d := &dvr{dir: dir, work: work, store: openDVRStore(filepath.Join(work, "dvr.json")),
 		dev: dev, m: m, g: g, queue: make(chan string, 256), active: map[string]*recording{}}
-	if d.store.bad {
+	if d.store.bad != "" {
+		dvrOff = fmt.Sprintf("Recording is off: its list, %s, %s. It was left as it is. Put a good copy back, or move it away to start a new list, then restart.", d.store.path, d.store.bad)
 		return nil
 	}
 	m.disk = filepath.Join(work, "live")
@@ -133,19 +138,6 @@ func (d *dvr) source(id string) (path string, growing bool, err error) {
 		}
 	}
 	return path, growing, err
-}
-
-// recordingOf returns the growing file of a channel being recorded now, so a
-// viewer can watch it without using a second tuner.
-func (d *dvr) recordingOf(channel string) (path string, began int64, ok bool) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	for _, r := range d.active {
-		if r.channel == channel && r.began.Load() > 0 {
-			return r.path, r.began.Load(), true
-		}
-	}
-	return "", 0, false
 }
 
 func (d *dvr) notice() *soonNotice {

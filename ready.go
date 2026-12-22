@@ -76,6 +76,13 @@ func (m *manager) dropReady() bool {
 	return len(ids) > 0
 }
 
+// anyReady says whether some stream is only kept ready, so its tuner is there for the taking.
+func (m *manager) anyReady() bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return len(m.ready) > 0
+}
+
 // forgetReady drops a stopped stream from the ready list.
 func (m *manager) forgetReady(s *session) {
 	m.mu.Lock()
