@@ -119,6 +119,16 @@ func TestRewindPlaylist(t *testing.T) {
 	if !strings.Contains(string(back), "MEDIA-SEQUENCE:64") || !strings.HasSuffix(string(back), "seg00069.ts\n") {
 		t.Errorf("30 s back:\n%s", back)
 	}
+	s.endAt = time.Now().Add(-20500 * time.Millisecond) // prepared to its end 20 seconds ago
+	s.ended.Store(true)
+	on, _ := s.livePlaylist(30)
+	if !strings.HasSuffix(string(on), "seg00089.ts\n") {
+		t.Errorf("30 s back, 20 s after the end:\n%s", on)
+	}
+	if done, _ := s.livePlaylist(15); !strings.HasSuffix(string(done), "seg00099.ts\n#EXT-X-ENDLIST\n") {
+		t.Errorf("a viewer 15 s behind does not get to the end:\n%s", done)
+	}
+	s.ended.Store(false)
 	far, _ := s.livePlaylist(10000) // beyond the window: the oldest kept chunks
 	if !strings.Contains(string(far), "MEDIA-SEQUENCE:40") {
 		t.Errorf("far back:\n%s", far)

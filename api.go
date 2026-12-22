@@ -8,7 +8,9 @@ import (
 	"path/filepath"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 var (
@@ -26,12 +28,17 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	json.NewEncoder(w).Encode(v)
 }
 
+// jsonError sends the reason as the page shows it: Go's error texts begin with a small letter.
 func jsonError(w http.ResponseWriter, status int, msg string) {
+	if msg != "" && msg[0] < utf8.RuneSelf {
+		msg = strings.ToUpper(msg[:1]) + msg[1:]
+	}
 	writeJSON(w, status, map[string]string{"error": msg})
 }
 
 type playRequest struct {
 	Session string `json:"session"`
+	Viewer  string `json:"viewer"` // any text of the page's own: a newer play with it ends one still opening
 	Channel string `json:"channel"`
 	Audio   int    `json:"audio"`
 	Quality string `json:"quality"`
@@ -114,11 +121,13 @@ func registerAPI(mux *http.ServeMux, dev *device, m *manager, enc *encoder, d *d
 			m.park(req.Session) // switching channels: keep the old one ready briefly; it yields its tuner when needed
 		}
 		opts.HW = req.Quality != "antenna" && req.Quality != "audio" && enc.on()
-		s, err := m.play(label, opts)
-		if err != nil && opts.HW {
+		ctx, done := m.turn(r.Context(), req.Viewer)
+		defer done()
+		s, err := m.play(ctx, label, opts)
+		if err != nil && opts.HW && ctx.Err() == nil && !errors.Is(err, errTunersBusy) {
 			log.Printf("hardware encoding failed (%v); trying again without it", err)
 			opts.HW = false
-			s, err = m.play(label, opts)
+			s, err = m.play(ctx, label, opts)
 		}
 		if err != nil {
 			jsonError(w, http.StatusBadGateway, err.Error())

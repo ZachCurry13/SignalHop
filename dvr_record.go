@@ -62,13 +62,7 @@ func (d *dvr) run(ctx context.Context, id string, r *recording) {
 	for ctx.Err() == nil {
 		err := d.pull(ctx, r, f)
 		if errors.Is(err, errTunersBusy) && d.freeTuner() {
-			// a live viewer was stopped; give the tuner a moment to free up so a
-			// second viewer isn't stopped too
-			select {
-			case <-ctx.Done():
-			case <-time.After(2 * time.Second):
-			}
-			continue
+			continue // open waits for the tuner just given up, so a second viewer isn't stopped too
 		}
 		if errors.Is(err, errWriting) { // a full disk won't fix itself by retrying
 			log.Printf("recording %s: %v", id, err)

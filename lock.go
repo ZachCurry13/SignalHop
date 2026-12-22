@@ -106,6 +106,10 @@ func registerLock(mux *http.ServeMux, st *store) {
 		}
 		old := st.get().Lock
 		if old.Hash != "" {
+			if req.Pin == "" {
+				jsonError(w, http.StatusForbidden, "enter the current PIN")
+				return
+			}
 			if err := locks.check(old, req.Pin); err != nil {
 				jsonError(w, http.StatusForbidden, err.Error())
 				return

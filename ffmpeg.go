@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 )
 
 // encodeOpts are one viewer's choices for a stream.
@@ -127,13 +128,18 @@ func trackLabel(n int, lang string, line string) string {
 	return label
 }
 
+// ffNumbersRe is what differs between two ffmpeg messages of the same kind.
+var ffNumbersRe = regexp.MustCompile(`0x[0-9a-f]+|\d+`)
+
 // scanFFmpeg reads ffmpeg's log: it collects the input's audio tracks and passes
-// only warnings and errors on to the container log.
+// only warnings and errors on to the container log, each kind once a minute: a weak
+// signal repeats the same few hundreds of times.
 // found gets the audio tracks and the input's stream lines (for stats.go).
 func scanFFmpeg(r io.Reader, prefix string, found func([]audioTrack, []string)) {
 	sc := bufio.NewScanner(r)
 	var tracks []audioTrack
 	var lines []string
+	logged := map[string]time.Time{}
 	inInput := false
 	for sc.Scan() {
 		line := sc.Text()
@@ -153,7 +159,10 @@ func scanFFmpeg(r io.Reader, prefix string, found func([]audioTrack, []string)) 
 		}
 		// The level tag follows the source tag: "[mpegts @ 0x1] [error] ...".
 		if strings.Contains(line, "[warning]") || strings.Contains(line, "[error]") || strings.Contains(line, "[fatal]") {
-			log.Printf("%s %s", prefix, line)
+			if kind := ffNumbersRe.ReplaceAllString(line, "0"); time.Since(logged[kind]) > time.Minute {
+				logged[kind] = time.Now()
+				log.Printf("%s %s", prefix, line)
+			}
 		}
 	}
 	io.Copy(io.Discard, r)

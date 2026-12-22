@@ -55,7 +55,11 @@ func (d *dvr) addRule(r rule) error {
 		return err
 	}
 	r.ID = newJobID()
-	err := d.store.update(func(db *dvrDB) { db.Rules = append(db.Rules, &r) })
+	plan := d.planner(time.Now()) // at once, so the answer to the page already has the planned shows
+	err := d.store.update(func(db *dvrDB) {
+		db.Rules = append(db.Rules, &r)
+		plan(db)
+	})
 	go d.tick(time.Now())
 	return err
 }
@@ -82,6 +86,7 @@ func (d *dvr) editRule(id string, r rule) error {
 		return err
 	}
 	r.ID = id
+	plan := d.planner(time.Now())
 	err := d.store.update(func(db *dvrDB) {
 		for i, x := range db.Rules {
 			if x.ID == id {
@@ -95,6 +100,7 @@ func (d *dvr) editRule(id string, r rule) error {
 			}
 		}
 		db.Jobs = kept
+		plan(db)
 	})
 	go d.tick(time.Now())
 	return err

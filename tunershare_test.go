@@ -41,7 +41,7 @@ func TestWatchingOutlivesTheRecording(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, err := d.m.play(label, o)
+	s, err := d.m.play(t.Context(), label, o)
 	if err != nil {
 		t.Fatal(err)
 	}

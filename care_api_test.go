@@ -114,6 +114,27 @@ func TestClipsWatchedAndKept(t *testing.T) {
 	})
 }
 
+// Deleting the last recording or rule answers with empty lists, which the page can show; null broke it.
+func TestErrorsAreSentences(t *testing.T) {
+	for in, want := range map[string]string{"wrong PIN": "Wrong PIN", "SignalHop is": "SignalHop is", "50 at": "50 at", "“x”": "“x”", "": ""} {
+		_, got := call(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { jsonError(w, http.StatusBadRequest, in) }), "GET", "/", "")
+		if !strings.Contains(got, `"`+want+`"`) {
+			t.Errorf("%q was sent as %s", in, got)
+		}
+	}
+}
+
+func TestEmptyLists(t *testing.T) {
+	d, mux, off := testDVR(t), http.NewServeMux(), http.NewServeMux()
+	registerDVR(mux, d)
+	registerDVR(off, nil)
+	for _, h := range []http.Handler{mux, off} {
+		if _, b := call(h, "GET", "/api/dvr", ""); !strings.Contains(b, `"jobs":[]`) || !strings.Contains(b, `"rules":[]`) {
+			t.Errorf("empty lists: %s", b)
+		}
+	}
+}
+
 // A recording of a locked channel is downloaded and cut only with the PIN.
 func TestLockedDownload(t *testing.T) {
 	d, mux := testDVR(t), http.NewServeMux()

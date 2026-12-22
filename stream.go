@@ -33,6 +33,7 @@ type session struct {
 	device string      // the kind of device watching, from its browser (usage.go); guarded by manager.mu
 	keep   int         // seconds of chunks kept for rewinding
 	ended  atomic.Bool // ffmpeg finished (end of a recording)
+	endAt  time.Time   // when it did; set before ended
 	ts     timeshift
 }
 
@@ -60,11 +61,12 @@ type manager struct {
 
 	mu       sync.Mutex
 	sessions map[string]*session
-	ready    map[string]string // readyKey -> a stream kept ready after its viewer left (ready.go)
+	ready    map[string]string   // readyKey -> a stream kept ready after its viewer left (ready.go)
+	opening  map[string]*opening // viewer -> what that viewer is starting (stream_ctl.go)
 }
 
 func newManager(root string, dev *device, idle time.Duration) *manager {
-	m := &manager{root: root, dev: dev, hub: newHub(dev), idle: idle, command: ffmpegCommand, sessions: map[string]*session{}, ready: map[string]string{}}
+	m := &manager{root: root, dev: dev, hub: newHub(dev), idle: idle, command: ffmpegCommand, sessions: map[string]*session{}, ready: map[string]string{}, opening: map[string]*opening{}}
 	m.hub.yield = m.dropReady // a channel kept ready gives its tuner to anything that needs one
 	return m
 }
@@ -75,7 +77,8 @@ func newID() string {
 	return hex.EncodeToString(b)
 }
 
-func (m *manager) start(channel string, o encodeOpts) (*session, error) {
+// start starts a stream. opened only limits the opening: the stream outlives the request that asked for it.
+func (m *manager) start(opened context.Context, channel string, o encodeOpts) (*session, error) {
 	id := newID()
 	root := m.root
 	if o.Keep > ramKeep && m.disk != "" {
@@ -89,15 +92,12 @@ func (m *manager) start(channel string, o encodeOpts) (*session, error) {
 	src := o.File
 	var in *tap
 	if src == "" { // live: join (or open) the channel's shared tuner connection
-		octx, ocancel := context.WithTimeout(ctx, 15*time.Second)
+		octx, ocancel := context.WithTimeout(opened, 15*time.Second)
 		t, err := m.hub.open(octx, channel, "viewer")
 		ocancel()
 		if err != nil {
 			cancel()
 			os.RemoveAll(dir)
-			if errors.Is(err, errTunersBusy) {
-				err = errors.New("all tuners are busy")
-			}
 			return nil, err
 		}
 		in, src = t, "pipe:0"
@@ -134,6 +134,7 @@ func (m *manager) start(channel string, o encodeOpts) (*session, error) {
 	go func() {
 		cmd.Wait()
 		logW.Close()
+		s.endAt = time.Now()
 		s.ended.Store(true)
 		if s.file {
 			m.lingerAfterEnd(ctx, s) // the viewer still has the last minutes to watch
@@ -154,29 +155,33 @@ func (m *manager) start(channel string, o encodeOpts) (*session, error) {
 }
 
 // play starts a stream and waits until it is usable: the first video chunk, or for
-// a tune-only antenna stream, a moment to show the tuner accepted the channel.
-func (m *manager) play(channel string, o encodeOpts) (*session, error) {
+// a tune-only antenna stream, a moment to show the tuner accepted the channel. It ends
+// again when ctx does: the viewer left or picked something else.
+func (m *manager) play(ctx context.Context, channel string, o encodeOpts) (*session, error) {
 	if s := m.unpark(readyKey(channel, o)); s != nil {
 		log.Printf("stream %s: channel %s was kept ready", s.id[:8], channel)
 		return s, nil
 	}
-	s, err := m.start(channel, o)
+	s, err := m.start(ctx, channel, o)
 	if err != nil {
 		return nil, err
 	}
 	if o.Quality != "antenna" {
-		return s, m.waitReady(s, readyTimeout)
+		return s, m.waitReady(ctx, s, readyTimeout)
 	}
 	select {
 	case <-s.done:
 		return nil, errors.New("the tuner did not take this channel; both tuners may be busy")
+	case <-ctx.Done():
+		m.stop(s.id)
+		return nil, ctx.Err()
 	case <-time.After(1500 * time.Millisecond):
 		return s, nil
 	}
 }
 
 // waitReady blocks until ffmpeg wrote its first playlist, or fails.
-func (m *manager) waitReady(s *session, timeout time.Duration) error {
+func (m *manager) waitReady(ctx context.Context, s *session, timeout time.Duration) error {
 	deadline := time.After(timeout)
 	tick := time.NewTicker(200 * time.Millisecond)
 	defer tick.Stop()
@@ -191,6 +196,9 @@ func (m *manager) waitReady(s *session, timeout time.Duration) error {
 				return errors.New("this recording could not be played; the SignalHop log has the reason")
 			}
 			return errors.New("the tuner did not send this channel; both tuners may be busy or the signal is too weak")
+		case <-ctx.Done():
+			m.stop(s.id)
+			return ctx.Err()
 		case <-deadline:
 			m.stop(s.id)
 			return errors.New("timed out waiting for the first video segment")

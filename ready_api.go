@@ -41,7 +41,7 @@ func registerWarm(mux *http.ServeMux, dev *device, m *manager, enc *encoder, d *
 		_, ready := m.ready[readyKey(label, opts)]
 		m.mu.Unlock()
 		if !ready {
-			if s, err := m.play(label, opts); err == nil {
+			if s, err := m.play(r.Context(), label, opts); err == nil {
 				m.park(s.id)
 			}
 		}

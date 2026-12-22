@@ -30,19 +30,14 @@ func (d *dvr) loop(ctx context.Context) {
 func (d *dvr) tick(now time.Time) {
 	d.tickMu.Lock()
 	defer d.tickMu.Unlock()
-	guide := d.g.upcoming()
-	tuners := 2
-	if t := d.dev.current(); t != nil && t.Tuners > 0 {
-		tuners = t.Tuners
-	}
+	plan := d.planner(now)
 	var due []job
 	var dueAfter []int
 	var missed []job
 	var cut []string // stopped by a restart and never taken up again
 	var soonest *job
 	saveIgnoringDamage(d.store.update(func(db *dvrDB) {
-		expandRules(db, guide, now)
-		markConflicts(db, tuners)
+		plan(db)
 		db.Jobs = dropOld(db.Jobs, now)
 		for _, j := range db.Jobs {
 			if j.Status != "scheduled" {
@@ -98,6 +93,18 @@ func (d *dvr) warnSoon(j *job) {
 	d.mu.Lock()
 	d.soon = n
 	d.mu.Unlock()
+}
+
+// planner returns the update that plans what the rules ask for and marks what will not get a tuner.
+func (d *dvr) planner(now time.Time) func(*dvrDB) {
+	guide, tuners := d.g.upcoming(), 2
+	if t := d.dev.current(); t != nil && t.Tuners > 0 {
+		tuners = t.Tuners
+	}
+	return func(db *dvrDB) {
+		expandRules(db, guide, now)
+		markConflicts(db, tuners)
+	}
 }
 
 // expandRules adds the shows that rules ask for to the job list.

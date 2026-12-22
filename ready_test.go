@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"io"
+	"os/exec"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -14,12 +16,12 @@ func TestChannelKeptReady(t *testing.T) {
 	m.command = fakeFFmpeg
 	m.hub.connect = twoTuners(fakeStream(&conns))
 	o := encodeOpts{Quality: "high"}
-	a, err := m.play("5.1", o)
+	a, err := m.play(t.Context(), "5.1", o)
 	if err != nil {
 		t.Fatal(err)
 	}
 	m.park(a.id) // channel change: 5.1 stays ready
-	b, err := m.play("5.1", o)
+	b, err := m.play(t.Context(), "5.1", o)
 	if err != nil || b != a {
 		t.Fatalf("coming back to 5.1 should reuse its ready stream (%v)", err)
 	}
@@ -29,8 +31,8 @@ func TestChannelKeptReady(t *testing.T) {
 
 	// Two tuners: 5.1 kept ready, 6.1 watched; 7.1 needs a tuner, so 5.1 gives way.
 	m.park(b.id)
-	c, _ := m.play("6.1", o)
-	d, err := m.play("7.1", o)
+	c, _ := m.play(t.Context(), "6.1", o)
+	d, err := m.play(t.Context(), "7.1", o)
 	if err != nil {
 		t.Fatalf("a channel kept ready must give up its tuner: %v", err)
 	}
@@ -58,7 +60,41 @@ func TestChannelKeptReady(t *testing.T) {
 	}
 }
 
-// twoTuners refuses a third channel at once, as a two-tuner device does.
+// Surfing: a viewer's own starts that are still under way must not hold every tuner against
+// the channel picked last. Before 1.17 it was told that all tuners are busy.
+func TestQuickChanges(t *testing.T) {
+	m := newManager(ramDir(t), &device{}, time.Minute)
+	m.command = func(ctx context.Context, _ string, _ encodeOpts, dir string) *exec.Cmd {
+		return exec.CommandContext(ctx, "sh", "-c", `sleep 0.5; echo '#EXTM3U' > "$1/index.m3u8"; exec sleep 30`, "sh", dir)
+	}
+	m.hub.connect = twoTuners(fakeStream(new(atomic.Int32)))
+	defer m.stopAll()
+	errs := make([]error, 5)
+	var wg sync.WaitGroup
+	for i, ch := range []string{"4.1", "5.1", "6.1", "7.1", "8.1"} {
+		wg.Go(func() {
+			ctx, done := m.turn(t.Context(), "tv")
+			defer done()
+			_, errs[i] = m.play(ctx, ch, encodeOpts{Quality: "high"})
+		})
+		time.Sleep(40 * time.Millisecond)
+	}
+	wg.Wait()
+	if errs[4] != nil {
+		t.Errorf("the channel picked last must play: %v", errs[4])
+	}
+	for i, err := range errs[:4] {
+		if err == nil {
+			t.Errorf("pick %d was not ended by the next one", i+1)
+		}
+	}
+	if len(m.sessions) != 1 || len(m.opening) != 0 {
+		t.Errorf("%d streams and %d starts left, want 1 and 0", len(m.sessions), len(m.opening))
+	}
+}
+
+// twoTuners refuses a third channel at once, as a two-tuner device does; a tuner given up
+// is free a moment later.
 func twoTuners(next func(context.Context, string) (io.ReadCloser, error)) func(context.Context, string) (io.ReadCloser, error) {
 	var open atomic.Int32
 	return func(ctx context.Context, ch string) (io.ReadCloser, error) {
@@ -71,7 +107,7 @@ func twoTuners(next func(context.Context, string) (io.ReadCloser, error)) func(c
 			open.Add(-1)
 			return nil, err
 		}
-		go func() { <-ctx.Done(); open.Add(-1) }()
+		go func() { <-ctx.Done(); time.Sleep(100 * time.Millisecond); open.Add(-1) }()
 		return r, nil
 	}
 }
