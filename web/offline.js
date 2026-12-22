@@ -31,9 +31,22 @@ function showOffline(down) {
   box.hidden = false;
 }
 
-// A failed request (not an error answer) means SignalHop itself is down.
+// No answer twice in a row, 2 seconds apart, means SignalHop is down: one miss can be a phone
+// waking up. A proxy in front of it then answers with a 5xx error.
+let misses = 0;
 async function checkServer() {
-  try { await fetch('/healthz', { cache: 'no-store' }); showOffline(false); } catch { showOffline(true); }
+  const cut = new AbortController();
+  const timer = setTimeout(() => cut.abort(), 5000);
+  const up = await fetch('/healthz', { cache: 'no-store', signal: cut.signal }).then((r) => r.status < 500, () => false);
+  clearTimeout(timer);
+  if (!up) {
+    if (++misses === 1) setTimeout(checkServer, 2000); else showOffline(true);
+    return;
+  }
+  if (misses && gaveUp && replay) { gaveUp = false; reconnects = 0; replay(); } // it is back: carry on
+  misses = 0;
+  showOffline(false);
 }
+checkServer(); // the page may have opened from its copy (sw.js)
 setInterval(checkServer, 10000);
 addEventListener('online', checkServer);

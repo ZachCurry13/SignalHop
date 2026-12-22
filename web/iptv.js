@@ -8,7 +8,7 @@ function showIPTV(v) {
   $('#iptv-xml').value = v.guide || '';
 }
 async function setIPTV(body) {
-  try { showIPTV(await postJSON('/api/iptv', body)); } catch (e) { $('#tuner-msg').hidden = false; $('#tuner-msg').textContent = e.message; }
+  try { showIPTV(await postJSON('/api/iptv', body)); } catch (e) { saveFailed(e.message); }
 }
 
 $('#iptv-on').addEventListener('change', (e) => setIPTV({ on: e.target.checked }));

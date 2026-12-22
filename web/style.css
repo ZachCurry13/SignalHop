@@ -5,7 +5,8 @@ body {
   background: var(--page); color: var(--text); font-family: var(--font);
   display: flex; flex-direction: column; min-height: 100dvh;
 }
-button, input { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:where(input:not([type=checkbox], [type=range], [type=file]), select) { padding: 7px 10px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; }
 :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
 .bar {

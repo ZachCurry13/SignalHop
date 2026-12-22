@@ -25,6 +25,6 @@ $('#text-size').addEventListener('change', (e) => { localStorage.setItem('signal
 for (const id of ['#tv-text', '#cc-size', '#cc-back', '#score-on', '#warm-next']) {
   $(id).addEventListener('change', async () => {
     const body = { tvText: $('#tv-text').value, ccSize: $('#cc-size').value, ccBack: $('#cc-back').value, score: $('#score-on').value, warmNext: $('#warm-next').checked };
-    try { display = await postJSON('/api/display', body); applyDisplay(display, textSize()); } catch (e) { $('#hw-note').textContent = e.message; }
+    try { display = await postJSON('/api/display', body); applyDisplay(display, textSize()); } catch (e) { saveFailed(e.message); }
   });
 }

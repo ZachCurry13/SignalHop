@@ -11,7 +11,7 @@ function applyCaptions() {
   for (const t of video.textTracks) t.mode = ccOn && t === cc ? 'showing' : 'hidden';
   const btn = $('#cc-btn');
   // broadcast captions, a recording's caption file, or AI captions of live TV (livecc.js)
-  btn.hidden = !cc && !(typeof recCues !== 'undefined' && recCues.length) && !(typeof liveCC === 'function' && liveCC());
+  btn.hidden = !cc && !(typeof recCues !== 'undefined' && tv.rec && recCues.length) && !(typeof liveCC === 'function' && liveCC());
   btn.setAttribute('aria-pressed', ccOn ? 'true' : 'false');
 }
 video.textTracks.addEventListener('addtrack', applyCaptions);

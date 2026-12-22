@@ -10,6 +10,7 @@
 .jump[hidden] { display: none; }
 
 .toasts { position: absolute; left: 12px; bottom: 56px; display: flex; flex-direction: column; gap: 8px; max-width: min(340px, 80%); }
+.dialog .toasts { position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 6; } /* an open screen would hide them (extras.js) */
 .toast {
   background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--warning);
   border-radius: 10px; padding: 10px 12px; font-size: .9rem; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;

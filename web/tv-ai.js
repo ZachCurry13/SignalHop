@@ -76,8 +76,7 @@ function marksIn(r) {
   if (r.credits) m.push([r.credits[0], r.credits[1], 'Skip credits']);
   return m;
 }
-function recTime() { return live.offset + live.shift + (Date.now() - live.since) / 1000 - 3; } // about 3 s of player buffer
-function skipMark() { if (skipTo === null) return false; skip(skipTo - recTime()); skipTo = null; $('skip').hidden = true; return true; }
+function skipMark() { if (skipTo === null) return false; seekRec(skipTo); skipTo = null; $('skip').hidden = true; return true; }
 setInterval(function () {
   var t = recTime(), m = live.rec && !video.paused && marksIn(live.rec).filter(function (a) { return t >= a[0] && t < a[1] - 1; })[0];
   skipTo = m ? m[1] : null;

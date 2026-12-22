@@ -92,8 +92,7 @@ $('#ask-btn').addEventListener('click', askGuide);
 
 // Tonight: three picks from the favorite channels (or the first ones), made once an hour.
 function tonightChannels() {
-  const favs = JSON.parse(localStorage.getItem('signalhop.favs') || '[]');
-  return (favs.length ? favs : channels.slice(0, 15).map((c) => c.GuideNumber)).slice(0, 30);
+  return (favs.size ? [...favs] : channels.slice(0, 15).map((c) => c.GuideNumber)).slice(0, 30);
 }
 async function showTonight() {
   const p = $('#ai-tonight');

@@ -21,7 +21,7 @@ for (const f of document.querySelectorAll('.ds-form')) f.addEventListener('chang
       padBefore: Number($('#ds-before').value), padAfter: Number($('#ds-after').value),
       lowSpaceGB: Number($('#ds-low').value), cleanLow: $('#ds-clean-low').checked, cleanWatched: $('#ds-clean-watched').checked,
     });
-  } catch (err) { $('#set-saved').hidden = false; $('#set-saved').textContent = err.message; clearTimeout(savedTimer); }
+  } catch (err) { saveFailed(err.message); }
 });
 
 function fillOutside(o) {

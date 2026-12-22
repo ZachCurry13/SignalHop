@@ -35,12 +35,14 @@ function groupRecordings(done, row) {
   for (const list of groups.values()) {
     if (list.length === 1) { out.push(withPoster(row(list[0]), list[0])); continue; }
     const box = el('details', 'series');
+    box.dataset.key = seriesKey(list[0]);
     const sum = el('summary');
     const img = (list.find((j) => j.image) || {}).image;
     if (img) sum.append(pic(img, 'show-pic'));
     const n = list.filter(unwatched).length;
-    sum.append(el('b', null, list[0].title), el('span', 'hint', ` · ${list.length} recordings` + (n ? ` · ${n} unwatched` : '')));
-    if (n) sum.append(el('span', 'unseen-dot'));
+    const name = el('b', null, list[0].title);
+    if (n) name.prepend(el('span', 'unseen-dot'));
+    sum.append(name, el('span', 'hint', `${list.length} recordings` + (n ? ` · ${n} unwatched` : '')));
     box.append(sum, ...list.map((j) => withPoster(row(j), j)));
     out.push(box);
   }
@@ -51,23 +53,4 @@ function withPoster(r, j) {
   if (j.image) r.prepend(pic(j.image, 'show-pic'));
   if (unwatched(j)) r.querySelector('.sub').previousSibling.prepend(el('span', 'unseen-dot'));
   return r;
-}
-
-// downloadMenu offers the recording as is, or a smaller copy for a phone (dvr_download.go).
-function downloadMenu(j) {
-  const sel = el('select', 'icon-btn');
-  sel.setAttribute('aria-label', 'Download ' + j.title);
-  sel.append(new Option('Download…', ''), new Option('Full size' + (j.size ? ' (' + gb(j.size) + ')' : ''), 'full'), new Option('Smaller, for a phone', 'small'));
-  sel.addEventListener('change', () => {
-    if (!sel.value) return;
-    const a = el('a');
-    a.href = `/api/dvr/jobs/${j.id}/download` + (sel.value === 'small' ? '?size=small' : '');
-    a.download = '';
-    document.body.append(a);
-    a.click();
-    a.remove();
-    if (sel.value === 'small') toast('rec', 'The smaller copy is made while it downloads, so it takes a while.', 'info');
-    sel.value = '';
-  });
-  return sel;
 }

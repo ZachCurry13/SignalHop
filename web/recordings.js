@@ -1,23 +1,29 @@
 'use strict';
-// Recordings: the Record button, the Recordings screen, and playing a recording.
+// Recordings: the Record button and the Recordings screen. Playing one is in play-rec.js.
 let dvr = { enabled: false, jobs: [], rules: [], settings: {} };
 let recTab = 'recorded';
 const recDlg = $('#recordings');
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const btn = (text, fn) => { const b = el('button', 'icon-btn', text); b.type = 'button'; b.addEventListener('click', fn); return b; };
-const gb = (n) => (n / 1e9 >= 1 ? (n / 1e9).toFixed(1) + ' GB' : Math.round(n / 1e6) + ' MB');
+const gb = (n) => (n / 1e9 >= 1 ? (n / 1e9).toFixed(1) + ' GB' : Math.ceil(n / 1e6) + ' MB');
 const when = (unix) => new Date(unix * 1000).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 async function loadDVR() {
   try { dvr = await api('/api/dvr'); } catch { return; }
-  dvr.jobs = dvr.jobs || [];
-  dvr.rules = dvr.rules || [];
   $('#rec-btn').hidden = !dvr.enabled;
   renderRecordButton();
-  if (recDlg.open) renderRecordings();
+  if (recDlg.open && !$('#rec-list').querySelector('form, select:focus')) renderRecordings(); // not while a rule is being edited
 }
 
-function recordingNow(channel) { return dvr.jobs.find((j) => j.channel === channel && j.status === 'recording'); }
+// The show on now being recorded; not the one before it, which may still run a few minutes late.
+function recordingNow(channel) { return dvr.jobs.find((j) => j.channel === channel && j.status === 'recording' && j.end > Date.now() / 1000); }
+// planFor is the planned or running recording of a show in the guide, if there is one.
+function planFor(channel, start) { return dvr.jobs.find((j) => j.channel === channel && j.start === start && ['scheduled', 'recording'].includes(j.status)); }
+// unplan cancels a planned recording, or stops a running one after asking.
+async function unplan(j) {
+  if (j.status === 'recording' && !confirm(`Stop recording ${j.title}? What was recorded is kept.`)) return;
+  dvr = await postJSON(`/api/dvr/jobs/${j.id}/cancel`, {});
+}
 
 function renderRecordButton() {
   const b = $('#record-btn');
@@ -41,7 +47,7 @@ $('#record-btn').addEventListener('click', async () => {
   const on = recordingNow(current);
   if (!on) {
     // What was watched is still in the rewind buffer, so offer to keep it too.
-    const have = tv.rec ? 0 : Math.floor(available());
+    const have = tv.playlist && !tv.rec ? Math.floor(available()) : 0;
     if (have < 60) return startRecord();
     const item = (text, extra) => { const b = el('button', null, text); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.addEventListener('click', () => startRecord(extra)); return b; };
     const id = tv.playlist.split('/')[2];
@@ -51,10 +57,7 @@ $('#record-btn').addEventListener('click', async () => {
     recMenu.hidden = !recMenu.hidden;
     return;
   }
-  try {
-    if (!confirm(`Stop recording ${on.title}? What was recorded is kept.`)) return;
-    dvr = await postJSON(`/api/dvr/jobs/${on.id}/cancel`, {});
-  } catch (e) { toast('rec', e.message); }
+  try { await unplan(on); } catch (e) { toast('rec', e.message); }
   setTimeout(loadDVR, 2000);
 });
 document.addEventListener('click', (e) => { if (!e.target.closest('#record-btn, #rec-menu')) recMenu.hidden = true; });
@@ -66,33 +69,9 @@ function warnRecording(status) {
   }
 }
 
-async function playRecording(rec, offset = 0) {
-  offset = Math.max(0, Number(offset) || 0); // a recording never watched has no saved position
-  const token = ++playToken;
-  current = null;
-  markCurrent();
-  teardownPlayer();
-  recDlg.close();
-  showOverlay({ spinner: true, hint: 'Opening ' + rec.title + '…' });
-  try {
-    const res = await postJSON('/api/play', { session, recording: rec.id, offset, quality, audio: 0, pin: sessionStorage.getItem('signalhop.pin') || '' });
-    if (token !== playToken) { stop(res.session); return; }
-    session = res.session;
-    tracks = [];
-    renderControls();
-    startRewind(res, rec, offset);
-    loadCues(rec);
-    $('#playing-title').hidden = false;
-    $('#playing-title').textContent = '▶ ' + rec.title + (rec.episodeNumber ? ' · ' + rec.episodeNumber : '');
-    renderRecordButton();
-    attach(res.playlist);
-  } catch (e) {
-    if (token === playToken) { showOverlay({ message: e.message }); askPin(e, () => playRecording(rec, offset)); }
-  }
-}
-
 function jobLine(j) {
   const parts = [`${j.channel}`, when(j.start)];
+  if ((j.file || '').startsWith('Clips/')) parts.unshift('✂ Clip');
   if (j.status === 'recording') parts.push('recording now');
   else if (j.status === 'processing') parts.push(j.error ? 'converting (' + j.error + ')' : 'converting…');
   else if (j.length) parts.push(fmtTime(j.length));
@@ -110,12 +89,22 @@ function item(j, actions) {
   const title = el('div', null, j.title + (j.episodeNumber ? ` · ${j.episodeNumber}` : '') + (j.episodeTitle ? ` · ${j.episodeTitle}` : ''));
   if (j.status === 'recording') title.prepend(el('span', 'rec-dot'));
   text.append(title, el('div', 'sub', jobLine(j)));
-  if (j.status === 'failed' || j.conflict) text.append(el('div', 'warn', j.conflict ? 'No free tuner at this time: it starts when another recording ends.' : j.error));
+  const why = j.conflict ? 'No free tuner at this time: it starts when another recording ends.'
+    : ['failed', 'missed', 'recording', 'done'].includes(j.status) ? j.error : '';
+  if (why) text.append(el('div', 'warn', why));
   const acts = el('div', 'acts');
   acts.append(...actions);
   row.append(text, acts);
   return row;
 }
+
+// act runs a button's request, then shows the list as it is now, or says what went wrong.
+const act = (fn) => async () => {
+  untoast('rec');
+  try { await fn(); } catch (e) { toast('rec', e.message); }
+  renderRecordings();
+};
+const removeJob = (j, ask) => act(async () => { if (confirm(ask)) dvr = await api(`/api/dvr/jobs/${j.id}`, { method: 'DELETE' }); });
 
 function renderRecordings() {
   for (const b of recDlg.querySelectorAll('[role=tab]')) b.setAttribute('aria-selected', b.dataset.tab === recTab ? 'true' : 'false');
@@ -129,39 +118,33 @@ function renderRecordings() {
   if (recTab === 'recorded') {
     const done = jobs.filter((j) => ['recording', 'processing', 'done', 'failed'].includes(j.status) && (j.status !== 'failed' || j.raw)).reverse();
     rows = groupRecordings(done, (j) => item(j, [
-      ...(j.status === 'failed' ? [btn('Try again', async () => { dvr = await postJSON(`/api/dvr/jobs/${j.id}/retry`, {}); renderRecordings(); })] : []),
+      ...(j.status === 'failed' ? [btn('Try again', act(async () => { dvr = await postJSON(`/api/dvr/jobs/${j.id}/retry`, {}); }))] : []),
       ...(j.status !== 'failed' ? [btn(pos(j) > 30 && j.status === 'done' ? 'Resume' : 'Watch', () => playRecording(j, j.status === 'done' ? Math.max(0, pos(j) - 5) : 0))] : []),
       ...(j.status === 'done' && !(dvr.cc && dvr.cc[j.id]) && aiState.captions && !['waiting', 'making'].includes(j.captions)
-        ? [btn('Make captions', async () => { try { dvr = await postJSON(`/api/dvr/jobs/${j.id}/captions`, {}); } catch (e) { msg(e.message); } renderRecordings(); })] : []),
-      j.status === 'recording'
-        ? btn('Stop', async () => { dvr = await postJSON(`/api/dvr/jobs/${j.id}/cancel`, {}); renderRecordings(); })
-        : btn('Delete', async () => {
-          if (!confirm(`Delete ${j.title}${j.episodeNumber ? ' ' + j.episodeNumber : ''}? The file is removed from the recordings folder.`)) return;
-          try { dvr = await api(`/api/dvr/jobs/${j.id}`, { method: 'DELETE' }); } catch (e) { msg(e.message); }
-          renderRecordings();
-        }),
+        ? [btn('Make captions', act(async () => { dvr = await postJSON(`/api/dvr/jobs/${j.id}/captions`, {}); }))] : []),
+      j.status === 'recording' ? btn('Stop', act(() => unplan(j)))
+        : btn('Delete', removeJob(j, `Delete ${j.title}${j.episodeNumber ? ' ' + j.episodeNumber : ''}? The file is removed from the recordings folder.`)),
       ...(j.status === 'done' ? [downloadMenu(j)] : []),
     ]));
     if (!rows.length) rows = [el('p', 'hint', 'Nothing recorded yet. Use Record while watching, or tap a show in the Guide.')];
+    const none = jobs.filter((j) => j.status === 'missed' || (j.status === 'failed' && !j.raw)).reverse(); // forgotten after a week
+    if (none.length) rows.unshift(el('p', 'group', 'Not recorded'), ...none.map((j) => item(j, [btn('Remove', removeJob(j, `Remove ${j.title} from this list?`))])), el('p', 'group', 'Recorded'));
     const cleaned = jobs.filter((j) => j.status === 'cleaned').reverse();
     if (cleaned.length) rows.push(el('p', 'group', 'Cleaned up'), ...cleaned.map((j) => { const r = item(j, []); r.querySelector('.sub').textContent = `${j.channel} · ${when(j.start)} · ${j.error}`; return r; }));
   } else if (recTab === 'upcoming') {
-    rows = jobs.filter((j) => j.status === 'scheduled').map((j) => item(j, [btn('Cancel', async () => {
-      dvr = await postJSON(`/api/dvr/jobs/${j.id}/cancel`, {});
-      renderRecordings();
-    })]));
+    rows = jobs.filter((j) => j.status === 'scheduled').map((j) => item(j, [btn('Cancel', act(() => unplan(j)))]));
     if (!rows.length) rows = [el('p', 'hint', 'Nothing planned. Shows to record appear here up to about two days ahead.')];
   } else {
-    rows = dvr.rules.map((r) => item({ title: r.title, start: r.start || 0 }, [btn('Edit', (e) => editRule(r, e.target.closest('.item'))), btn('Delete', async () => {
-      if (!confirm(`Delete the rule for ${r.title}? Recordings already made stay.`)) return;
-      dvr = await api(`/api/dvr/rules/${r.id}`, { method: 'DELETE' });
-      renderRecordings();
-    })]));
+    rows = dvr.rules.map((r) => item({ title: r.title, start: r.start || 0 }, [btn('Edit', (e) => editRule(r, e.target.closest('.item'))), btn('Delete', act(async () => {
+      if (confirm(`Delete the rule for ${r.title}? Recordings already made stay.`)) dvr = await api(`/api/dvr/rules/${r.id}`, { method: 'DELETE' });
+    }))]));
     rows.forEach((row, i) => { row.querySelector('.sub').textContent = ruleLine(dvr.rules[i]); });
     fillSettings(dvr.settings);
     $('#tf-channel').replaceChildren(...channels.map((c) => new Option(`${c.GuideNumber} ${c.GuideName}`, c.GuideNumber)));
   }
+  const open = [...list.querySelectorAll('details[open]')].map((d) => d.dataset.key);
   list.replaceChildren(...rows);
+  for (const d of list.querySelectorAll('details')) d.open = open.includes(d.dataset.key); // this runs every 30 seconds
 }
 
 function ruleLine(r) {
@@ -176,10 +159,7 @@ function ruleLineBase(r) {
   return `${r.channel} · ${{ once: when(r.start), daily: 'every day ' + t, weekdays: 'weekdays ' + t, weekly: 'weekly from ' + when(r.start) }[r.repeat]} · ${r.minutes} min`;
 }
 
-function msg(text) { $('#rec-msg').hidden = !text; $('#rec-msg').textContent = text; }
-
 function openRecordings() {
-  msg('');
   api('/api/ai').then((v) => { aiState = v; renderRecordings(); }).catch(() => {}); // for Make captions
   recDlg.showModal();
   loadDVR();
@@ -195,9 +175,9 @@ $('#time-form').addEventListener('submit', async (e) => {
       kind: 'time', channel: $('#tf-channel').value, title: $('#tf-name').value || 'Recording',
       start: Math.floor(new Date($('#tf-start').value).getTime() / 1000), minutes: Number($('#tf-minutes').value), repeat: $('#tf-repeat').value,
     });
-    msg('Added.');
+    toast('rec', 'Added.', 'info');
     renderRecordings();
-  } catch (err) { msg(err.message); }
+  } catch (err) { toast('rec', err.message); }
 });
 
 loadDVR();

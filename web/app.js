@@ -1,5 +1,5 @@
 'use strict';
-// Core player: talks to the server, plays a channel, shows tuner use and signal.
+// Core player: talks to the server and plays a channel. status.js shows tuner use and signal.
 const $ = (s) => document.querySelector(s);
 const video = $('#video');
 const badge = $('#tuners');
@@ -12,19 +12,27 @@ let tracks = [];      // audio tracks of the current channel
 let quality = ['mobile', 'audio'].includes(localStorage.getItem('signalhop.quality')) ? localStorage.getItem('signalhop.quality') : 'high';
 let hls = null;
 let playToken = 0;    // ignores answers to clicks the user has since replaced
+let replay = null;    // starts what was last picked again: after a drop, or at another quality
+let reconnects = 0;   // tries since a stream dropped (extras.js); 0 once video plays or something is picked
+let gaveUp = false;   // out of tries: offline.js tries again when SignalHop answers after being away
 let tunerTotal = 2;   // tuners on the device, from the last status
 
 async function api(path, opts) {
-  const r = await fetch(path, opts);
+  const away = () => Object.assign(new Error('SignalHop is not answering'), { offline: true });
+  let r;
+  try { r = await fetch(path, opts); } catch { throw away(); }
   if (r.status === 401) { location.href = '/login'; throw new Error('Signed out'); }
   const body = r.status === 204 ? {} : await r.json().catch(() => ({}));
+  if (r.status >= 500 && !body.error) throw away(); // a proxy in front of it says so
   if (!r.ok) throw new Error(body.error || `Server answered ${r.status}`);
   return body;
 }
 
+// Requests that change a setting: Settings shows "Saved" after these (settings.js), not after every request.
+const SAVES = /^\/api\/(display|encoder|lock|profiles|iptv|ai|tuner|outside\/(library|alerts)|dvr\/(settings|folders))$/;
 async function postJSON(path, data) {
   const r = await api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-  if (!path.endsWith('/test')) document.dispatchEvent(new Event('saved')); // Settings shows "Saved" (settings.js)
+  if (SAVES.test(path)) document.dispatchEvent(new Event('saved'));
   return r;
 }
 // onPage runs fn each time that Settings page opens (settings.js), to show fresh values.
@@ -43,16 +51,18 @@ function showOverlay({ spinner = false, hint = '', message = '', warning = false
 
 function teardownPlayer() {
   if (hls) { hls.destroy(); hls = null; }
+  tv.pausedAt = 0; // a pause belongs to the picture that is gone
   video.removeAttribute('src');
   video.load();
 }
 
 function attach(url) {
   if (window.Hls && Hls.isSupported()) {
-    hls = new Hls({ liveSyncDurationCount: 4 }); // 4 s behind the newest chunk: room for a hiccup without a stall
+    hls = new Hls({ liveSyncDurationCount: OFFERED }); // the first chunk offered: where rewind.js counts on, with room for a hiccup
     hls.on(Hls.Events.ERROR, (_, d) => {
       if (d.fatal) reconnect();
     });
+    hls.on(Hls.Events.FRAG_CHANGED, (_, d) => onChunk(d.frag));
     hls.loadSource(url);
     hls.attachMedia(video);
   } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
@@ -64,9 +74,38 @@ function attach(url) {
   video.play().catch(() => showOverlay({ hint: 'Press play to start.' }));
 }
 
+// picked notes what is starting now. Its token tells later answers from this one's.
+function picked(again) {
+  replay = again;
+  reconnects = 0;
+  gaveUp = false;
+  return ++playToken;
+}
+
+// halt ends what is playing, or still being opened.
+function halt() {
+  playToken++;
+  teardownPlayer();
+  stopRewind();
+  stop(session);
+  current = session = replay = null;
+  showOverlay({ hint: 'Pick a channel to start watching.' });
+}
+
+// openStream asks for a channel or recording. The stream shown so far goes along to be put
+// away, and only once: a second quick pick would put away what the first was given back.
+// The viewer's name lets a newer pick end one that is still opening (stream_ctl.go).
+const newViewer = () => Math.random().toString(36).slice(2);
+const viewer = newViewer();
+function openStream(what) {
+  const old = session;
+  session = null;
+  return postJSON('/api/play', { viewer, session: old, quality, audio: 0, pin: sessionStorage.getItem('signalhop.pin') || '', ...what });
+}
+
 async function play(num, audioIndex = 0) {
   if (typeof mvActive === 'function' && mvActive()) return mvPick(num); // Multiview: the channel list feeds the tile with sound
-  const token = ++playToken;
+  const token = picked(() => play(num, audioIndex));
   if (current && current !== num) previous = current;
   current = num;
   audio = audioIndex;
@@ -75,8 +114,7 @@ async function play(num, audioIndex = 0) {
   teardownPlayer();
   showOverlay({ spinner: true, hint: 'Tuning channel ' + num + '…' });
   try {
-    const pin = sessionStorage.getItem('signalhop.pin') || '';
-    const res = await postJSON('/api/play', { session, channel: num, quality, audio, pin });
+    const res = await openStream({ channel: num, audio });
     if (token !== playToken) { stop(res.session); return; } // user already clicked another channel
     session = res.session;
     tracks = res.tracks || [];
@@ -86,14 +124,21 @@ async function play(num, audioIndex = 0) {
     attach(res.playlist);
     setTimeout(() => { if (token === playToken) warmNext(num); }, 15000);
   } catch (e) {
-    if (token !== playToken) return;
-    stopRewind(); // nothing is playing, so the last channel's rewind bar goes too
-    showOverlay({ message: e.message });
-    askPin(e, () => play(num));
-    if (/busy/i.test(e.message)) { // show who has each tuner, with its Stop or Free button, at once
-      toast('busy', 'All tuners are in use: stop one below to watch this channel.', 'warning', ['Try again', () => play(num)]);
-      openTuner();
-    }
+    if (token === playToken) playFailed(e);
+  }
+}
+
+// playFailed says why nothing plays. When SignalHop is away (a restart, an update) or the
+// stream dropped a moment ago, it is tried again first.
+function playFailed(e) {
+  const busy = /^all tuners are busy/i.test(e.message);
+  if (e.offline || (reconnects && !busy && !/locked|PIN/.test(e.message))) { reconnect(e.message); return; }
+  stopRewind(); // nothing is playing, so the last one's rewind bar goes too
+  showOverlay({ message: e.message });
+  askPin(e, () => replay());
+  if (busy) { // show who has each tuner, with its Stop or Free button, at once
+    toast('busy', 'All tuners are in use: stop one below to watch this channel.', 'warning', ['Try again', () => replay && replay()]);
+    openTuner();
   }
 }
 
@@ -101,7 +146,7 @@ async function play(num, audioIndex = 0) {
 // then tries again; the PIN is remembered until this tab closes.
 function askPin(e, retry) {
   if (!/locked|wrong PIN/i.test(e.message)) return false;
-  const pin = prompt(`${e.message[0].toUpperCase() + e.message.slice(1)}. PIN:`);
+  const pin = prompt(e.message);
   if (pin) { sessionStorage.setItem('signalhop.pin', pin); retry(); }
   return true;
 }
@@ -124,62 +169,12 @@ for (const b of document.querySelectorAll('.toggle button')) {
   b.addEventListener('click', () => {
     if (b.dataset.quality === quality) return;
     setQuality(b.dataset.quality);
-    if (current) play(current, audio);
+    if (replay) replay();
   });
-}
-
-// signalLevel turns a quality percentage into good / fair / poor.
-function signalLevel(q) {
-  return q >= 80 ? 'good' : q >= 60 ? 'fair' : 'poor';
-}
-
-function showSignal(status) {
-  const t = current && session ? (status.tuners || []).find((x) => x.channel === current) : null;
-  const pill = $('#sig');
-  pill.hidden = !t;
-  if (!t) return;
-  $('#sig-text').textContent = `Signal ${t.strength}% · Quality ${t.quality}%`;
-  pill.className = 'sig ' + signalLevel(t.quality);
-  const lit = Math.ceil(t.quality / 25);
-  pill.querySelectorAll('.bars i').forEach((bar, i) => bar.classList.toggle('lit', i < lit));
-  checkWeak(t);
-}
-
-async function pollTuners() {
-  const keep = session && video.paused && tv.playlist ? '&paused=' + session : ''; // paused viewers keep their place
-  if (document.hidden && !keep) return; // a paused viewer in a background tab still needs its keep-alive
-  try {
-    const status = await api('/api/status' + (session ? '?me=' + session + keep : ''));
-    const { inUse, total } = status;
-    tunerTotal = total || tunerTotal;
-    badge.textContent = `${inUse}/${total} Tuners In Use`;
-    badge.className = 'badge' + (inUse === 0 ? '' : inUse >= total ? ' full' : ' busy');
-    showSignal(status);
-    renderUsage(status);
-    showViewers(status);
-    checkVersion(status.version);
-    warnRecording(status);
-  } catch {
-    badge.textContent = 'Tuner offline';
-    badge.className = 'badge unknown';
-    $('#sig').hidden = true;
-  }
 }
 
 window.addEventListener('pagehide', () => { // keeps the channel ready briefly (it yields its tuner when needed), unless a TV is casting it
   if (session && !castingNow) navigator.sendBeacon('/api/stop', JSON.stringify({ session, park: true }));
 });
-document.addEventListener('visibilitychange', pollTuners);
 
 setQuality(quality);
-pollTuners();
-setInterval(pollTuners, 5000);
-
-// How many SignalHop viewers (this one included) and Plex streams share the channel's tuner.
-function showViewers(status) {
-  const t = !tv.rec && (status.tuners || []).find((x) => x.channel === current && x.shared);
-  $('#viewers').hidden = !t;
-  if (t) $('#viewers').textContent = `👁 ${t.shared} watching`;
-  const on = !tv.rec && current && (guideData[current] || [])[0];
-  scoreWatch(on ? current : '', on && on.title, window.scoreMode);
-}

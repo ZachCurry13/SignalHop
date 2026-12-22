@@ -8,9 +8,6 @@ var menu = { at: 0, items: [] };
 function halfHour(t) { return Math.floor(t / HALF) * HALF; }
 function shows(num) { return (grid.ahead && grid.ahead[num]) || guide[num] || []; }
 function showAt(num, t) { return shows(num).filter(function (p) { return p.start <= t && p.end > t; })[0]; }
-function recorded(num, p) {
-  return (dvr.jobs || []).some(function (j) { return j.channel === num && j.start === p.start && (j.status === 'scheduled' || j.status === 'recording'); });
-}
 function rowsShown() { return Math.max(1, Math.floor($('g-rows').clientHeight / 56)); }
 
 function openGuide() {
@@ -22,6 +19,7 @@ function openGuide() {
   grid.top = Math.max(0, grid.row - 2);
   showTonight();
   refreshGrid();
+  api('/api/dvr').then(function (d) { dvr = d; refreshGrid(); }).catch(function () {}); // recordings set on a phone
   if (Date.now() - grid.loadedAt > 30 * 60000) {
     $('g-detail').textContent = 'Loading two days of guide…';
     api('/api/guide/ahead').then(function (g) { grid.ahead = g; grid.loadedAt = Date.now(); refreshGrid(); }).catch(function (e) { toast(e.message); });
@@ -55,7 +53,7 @@ function refreshGrid() {
     shows(c.GuideNumber).forEach(function (p) {
       if (p.end <= grid.from || p.start >= to) return;
       var a = Math.max(p.start, grid.from), b = Math.min(p.end, to), cell = document.createElement('div');
-      cell.className = 'cell' + (p.start <= now && p.end > now ? ' now' : '') + (recorded(c.GuideNumber, p) ? ' rec' : '');
+      cell.className = 'cell' + (p.start <= now && p.end > now ? ' now' : '') + (planOf(c.GuideNumber, p.start) ? ' rec' : '');
       cell.style.left = ((a - grid.from) / SPAN * 100) + '%';
       cell.style.width = ((b - a) / SPAN * 100) + '%';
       cell.textContent = p.title;
@@ -81,11 +79,12 @@ function detail(c, p) {
   d.innerHTML = '';
   if (!c) { d.textContent = 'No channels.'; return; }
   if (p && p.image) d.appendChild(tvPic(p.image, 'show-pic'));
+  var j = p && planOf(c.GuideNumber, p.start);
   var b = document.createElement('b'), small = document.createElement('small');
   b.textContent = p ? p.title + (p.episodeTitle ? ': ' + p.episodeTitle : '') : 'No guide here';
   d.appendChild(b);
-  d.appendChild(document.createTextNode(' · ' + c.GuideNumber + ' ' + c.GuideName + (p ? ' · ' + clock(p.start) + ' – ' + clock(p.end) : '') + (p && recorded(c.GuideNumber, p) ? ' · ● Recording' : '')));
-  small.textContent = (p && p.synopsis ? p.synopsis.slice(0, 160) + ' ' : '') + '· OK: watch or record · REC: record · BACK: close';
+  d.appendChild(document.createTextNode(' · ' + c.GuideNumber + ' ' + c.GuideName + (p ? ' · ' + clock(p.start) + ' – ' + clock(p.end) : '') + (j ? j.status === 'recording' ? ' · ● Recording now' : ' · ● Will be recorded' : '')));
+  small.textContent = (p && p.synopsis ? p.synopsis.slice(0, 160) + ' ' : '') + '· OK: watch or record · REC: ' + (j ? 'stop or cancel' : 'record') + ' · BACK: close';
   d.appendChild(document.createElement('br'));
   d.appendChild(small);
 }
@@ -106,6 +105,7 @@ function gridKey(k) {
   if (k === 'rec' && p) record(c.GuideNumber, p.start, p.title);
   if (k === 'ok' && c) {
     if (!p || p.start <= now) { play(c.GuideNumber); closeGuide(); return; }
+    if (planOf(c.GuideNumber, p.start)) { record(c.GuideNumber, p.start, p.title); return; }
     var items = [{ label: '● Record this show', fn: function () { record(c.GuideNumber, p.start, p.title); } }];
     if (p.seriesId) items.push({ label: '● Record new episodes of the series', fn: function () {
       if (dvr.enabled === false) { tell(RECORDING_OFF); return; }

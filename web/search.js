@@ -13,10 +13,6 @@ function airDay(unix) {
   return `${day} ${clock(unix)}`;
 }
 
-function planned(a) {
-  return dvr.jobs.some((j) => j.channel === a.channel && j.start === a.start && ['scheduled', 'recording'].includes(j.status));
-}
-
 function foundCard(f) {
   const card = el('div', 'found');
   const head = el('div', 'found-head');
@@ -47,10 +43,11 @@ function foundCard(f) {
     if (a.first) what.append(el('span', 'new', ' new'));
     const side = el('span', 'acts');
     if (a.start <= now) side.append(btn('▶ Watch', () => { guideDlg.close(); play(a.channel); }));
-    if (planned(a)) {
-      const s = el('span', 'hint', 'Scheduled');
+    const job = planFor(a.channel, a.start);
+    if (job) {
+      const s = el('span', 'hint', job.status === 'recording' ? 'Recording' : 'Scheduled');
       s.prepend(el('span', 'rec-dot'));
-      side.append(s);
+      side.append(s, btn(job.status === 'recording' ? 'Stop' : 'Cancel', run(() => unplan(job))));
     } else if (!dvr.enabled) {
       side.append(el('span', 'hint', 'Recording is off'));
     } else if (dvr.enabled) {
@@ -95,7 +92,7 @@ async function runSearch() {
     const [found] = await Promise.all([api('/api/guide/search?' + query), loadDVR()]);
     if (token !== searchToken) return;
     $('#search-note').textContent = (found.length
-      ? `${found.length} ${browseKind ? browseKind.toLowerCase() : 'show'}${browseKind ? '' : found.length > 1 ? 's' : ''} found in the next two days`
+      ? `${browseKind ? `${browseKind}: ${found.length}` : `${found.length} show${found.length > 1 ? 's' : ''}`} found in the next two days`
       : 'Nothing found in the next two days. The free guide reaches about two days ahead.')
       + (dvr.enabled ? '' : '. ' + (dvr.off || 'Recording is off.'));
     $('#search-results').replaceChildren(...found.map(foundCard));

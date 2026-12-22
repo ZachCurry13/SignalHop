@@ -2,9 +2,18 @@
 // Player extras: notices, previous channel, picture-in-picture, sleep timer,
 // reconnecting after a drop, and warnings for a weak signal or a slow connection.
 
-// toast shows one notice per key; action is [label, function].
-function toast(key, text, kind = 'warning', action = null) {
-  $('#toasts').querySelector(`[data-key="${key}"]`)?.remove();
+// Notices show over the picture, or over the screen that is open, which would hide them.
+function placeToasts() {
+  (document.activeElement?.closest('dialog[open]') || document.querySelector('dialog[open]') || $('#stage')).append($('#toasts'));
+}
+document.addEventListener('close', placeToasts, true);
+
+function untoast(key) { $('#toasts').querySelector(`[data-key="${key}"]`)?.remove(); }
+
+// toast shows one notice per key for 20 seconds, or until it is dismissed; action is [label, function].
+function toast(key, text, kind = 'warning', action = null, stay = false) {
+  placeToasts();
+  untoast(key);
   const box = document.createElement('div');
   box.className = 'toast ' + kind;
   box.dataset.key = key;
@@ -24,7 +33,7 @@ function toast(key, text, kind = 'warning', action = null) {
   x.addEventListener('click', () => box.remove());
   box.append(x);
   $('#toasts').append(box);
-  setTimeout(() => box.remove(), 20000);
+  if (!stay) setTimeout(() => box.remove(), 20000);
 }
 
 // Previous channel
@@ -60,7 +69,7 @@ $('#sleep-btn').addEventListener('click', () => {
   sleepStep = (sleepStep + 1) % sleepSteps.length;
   let step = sleepSteps[sleepStep];
   if (step === 'end') {
-    const now = (guideData[current] || [])[0];
+    const now = (guideData[current] || []).find((p) => p.end * 1000 > Date.now());
     if (!now) { sleepStep = 0; step = 0; toast('sleep', 'No show end time for this channel, so the sleep timer is off.', 'info'); }
     else sleepAt = now.end * 1000;
   }
@@ -78,29 +87,42 @@ setInterval(() => {
   sleepStep = 0;
   $('#sleep-btn').textContent = 'Sleep: off';
   $('#sleep-btn').setAttribute('aria-pressed', 'false');
-  teardownPlayer();
-  stopRewind();
-  stop(session);
-  session = null;
-  current = null;
+  if (mvActive()) mvExit(false);
+  halt();
   markCurrent();
   showOverlay({ hint: 'The sleep timer stopped playback. Pick a channel to watch again.' });
   pollTuners();
 }, 15000);
 
-// Reconnect after a dropped stream: up to 3 tries, reset once video plays again.
-let reconnects = 0;
-function reconnect() {
-  if (!current) return;
-  if (reconnects >= 3) {
-    showOverlay({ message: 'Playback stopped and did not come back. Pick the channel again to retry.' });
+// Reconnect a channel or recording after its stream dropped, with longer and longer waits:
+// 6 tries in about 45 seconds, enough for a restart. Counted afresh once video plays again.
+let retryFor = 0; // the start this was last done for: one drop can report several errors
+function reconnect(why = 'The stream dropped') {
+  if (!replay || tv.pausedAt || retryFor === playToken) return; // paused: pressing play finds out and comes back here
+  retryFor = playToken;
+  why = why.replace(/\.?$/, '.');
+  if (reconnects >= 6) {
+    gaveUp = true;
+    stopRewind();
+    showOverlay({ message: why + ' Six tries did not bring it back. Pick the channel or recording again to retry.' });
     return;
   }
   reconnects++;
-  showOverlay({ spinner: true, hint: `Stream dropped. Reconnecting (try ${reconnects} of 3)…` });
-  setTimeout(() => current && play(current, audio), 2000);
+  showOverlay({ spinner: true, hint: `${why} Trying again (${reconnects} of 6)…` });
+  const token = playToken;
+  setTimeout(() => {
+    if (token !== playToken || !replay) return;
+    const tries = reconnects;
+    replay(); // counts from zero, as something picked by hand does
+    reconnects = tries;
+  }, reconnects * 2000);
 }
 video.addEventListener('error', () => { if (video.getAttribute('src')) reconnect(); }); // Safari's own player
+video.addEventListener('ended', () => { // live TV has no end: the tuner's stream stopped
+  if (tv.rec) return;
+  tv.pausedAt = 0;
+  reconnect();
+});
 
 // Weak signal while watching: one notice per channel.
 const warnedWeak = new Set();
@@ -110,19 +132,17 @@ function checkWeak(t) {
   toast('weak', `Weak signal: quality ${t.quality}%. The picture may break up.`, 'warning', ['Open Antenna', openAntenna]);
 }
 
-// Slow connection: 3 stalls within a minute on High offers Mobile.
+// Slow connection: 3 stalls within a minute offer the next lower quality.
 let stalls = [];
 let watching = false;
-video.addEventListener('playing', () => { watching = true; reconnects = 0; });
+video.addEventListener('playing', () => { watching = true; reconnects = 0; gaveUp = false; });
 video.addEventListener('emptied', () => { watching = false; stalls = []; });
 video.addEventListener('waiting', () => {
-  if (!watching || quality !== 'high') return;
+  if (!watching || quality === 'audio') return;
   const now = Date.now();
   stalls = [...stalls.filter((t) => now - t < 60000), now];
   if (stalls.length < 3) return;
   stalls = [];
-  toast('slow', 'The connection is too slow for High quality.', 'info', ['Switch to Mobile', () => {
-    setQuality('mobile');
-    if (current) play(current, audio);
-  }]);
+  const [name, lower, label] = quality === 'high' ? ['High', 'mobile', 'Switch to Mobile'] : ['Mobile', 'audio', 'Switch to sound only'];
+  toast('slow', `The connection is too slow for ${name} quality.`, 'info', [label, () => { setQuality(lower); if (replay) replay(); }]);
 });

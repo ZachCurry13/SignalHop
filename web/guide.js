@@ -53,7 +53,9 @@ function showMenu(c, p, anchor) {
     openGuide();
   };
   if (dvr.enabled) {
-    items.push(item('● Record this show', () => rec('/api/dvr/record', { channel: c.GuideNumber, start: p.start }, `${p.title} will be recorded.`)));
+    const job = planFor(c.GuideNumber, p.start);
+    if (job) items.push(item(job.status === 'recording' ? '● Stop recording' : '● Cancel the recording', async () => { await unplan(job); openGuide(); }));
+    else items.push(item('● Record this show', () => rec('/api/dvr/record', { channel: c.GuideNumber, start: p.start }, `${p.title} will be recorded.`)));
     if (p.seriesId) {
       items.push(item('● Record series: new episodes', () => rec('/api/dvr/rules', { kind: 'series', seriesId: p.seriesId, newOnly: true }, `New episodes of ${p.title} will be recorded.`)));
       items.push(item('● Record series: all episodes', () => rec('/api/dvr/rules', { kind: 'series', seriesId: p.seriesId }, `All episodes of ${p.title} will be recorded, each once.`)));
@@ -71,7 +73,7 @@ function showMenu(c, p, anchor) {
   guideDlg.append(menu); // inside the dialog, so it shows above it
   const box = anchor.getBoundingClientRect();
   const host = guideDlg.getBoundingClientRect();
-  menu.style.left = Math.min(box.left - host.left, host.width - 300) + 'px';
+  menu.style.left = Math.max(8, Math.min(box.left - host.left, host.width - 308)) + 'px'; // a show can start left of the screen
   menu.style.top = box.bottom - host.top + 4 + 'px';
   menu.hidden = false;
   menu.querySelector('button').focus();
@@ -111,7 +113,7 @@ async function openGuide() {
       const to = Math.min(p.end, start + span) - start;
       const b = document.createElement('button');
       b.type = 'button';
-      const planned = dvr.jobs.some((j) => j.channel === c.GuideNumber && j.start === p.start && ['scheduled', 'recording'].includes(j.status));
+      const planned = planFor(c.GuideNumber, p.start);
       b.className = 'g-prog' + (p.start <= now && p.end > now ? ' now' : '') + (planned ? ' rec' : '');
       b.style.left = pct(from);
       b.style.width = `calc(${pct(to - from)} - 2px)`;

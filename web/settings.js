@@ -5,6 +5,8 @@
 const setDlg = $('#settings');
 
 function showPage(name) {
+  $('#set-saved').hidden = true;
+  untoast('set');
   setDlg.querySelectorAll('.set-page').forEach((p) => { p.hidden = p.dataset.page !== name; });
   setDlg.querySelectorAll('.set-row[data-page]').forEach((r) => r.setAttribute('aria-current', r.dataset.page === name ? 'page' : 'false'));
   setDlg.classList.toggle('paged', !!name);
@@ -40,6 +42,7 @@ function settingsStatus() {
 // page: open straight at that page; none opens the list (and the first page on wide screens).
 function openSettings(page) {
   settingsStatus();
+  loadLock().then(settingsStatus); // another device may have changed it
   if (!setDlg.open) setDlg.showModal();
   showPage(page || (matchMedia('(min-width: 900px)').matches ? 'look' : ''));
 }
@@ -51,10 +54,15 @@ let savedTimer = 0;
 function savedNote() {
   if (!setDlg.open) return;
   const n = $('#set-saved');
-  n.textContent = '✓ Saved';
+  untoast('set');
   n.hidden = false;
   clearTimeout(savedTimer);
   savedTimer = setTimeout(() => { n.hidden = true; }, 1800);
 }
 document.addEventListener('saved', savedNote);
+// saveFailed says why a change was not saved.
+function saveFailed(text) {
+  $('#set-saved').hidden = true;
+  toast('set', text);
+}
 for (const id of ['#theme', '#text-size', '#stats-on']) $(id).addEventListener('change', savedNote); // kept in this browser

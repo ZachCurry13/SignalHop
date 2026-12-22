@@ -13,6 +13,7 @@ async function checkAll() {
   const before = JSON.parse(localStorage.getItem('signalhop.scan') || 'null');
   const results = [];
   const started = Date.now();
+  const token = takeTuner();
   $('#scan-rows').replaceChildren();
   $('#overall').hidden = $('#spot-form').hidden = true;
   for (const [i, c] of list.entries()) {
@@ -20,10 +21,11 @@ async function checkAll() {
     $('#scan-summary').textContent = `Checking ${i + 1} of ${list.length}: ${c.GuideNumber} ${c.GuideName}…`;
     let t = null;
     for (let attempt = 0; attempt < 2 && !(t && t.quality > 0); attempt++) { // one retry: switching can briefly fail
+      if (token !== playToken) return; // the screen was closed
       try {
-        const res = await postJSON('/api/play', { session, channel: c.GuideNumber, quality: 'antenna' });
+        const res = await openStream({ channel: c.GuideNumber, quality: 'antenna' });
+        if (token !== playToken) { stop(res.session); return; }
         session = res.session;
-        antTuned = true;
         await sleep(2000); // give the tuner time to lock and settle
         t = await readSignal(c.GuideNumber);
       } catch { await sleep(1000); }

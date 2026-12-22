@@ -4,6 +4,7 @@
 const list = $('#channels');
 let channels = [];
 let guideData = {};
+let guideAt = 0; // when it was last asked for
 let logos = {}; // GuideNumber -> channel logo (guide.go)
 
 // pic makes a guide picture; it closes up if the picture fails to load.
@@ -195,6 +196,7 @@ async function loadChannels(refresh) {
 }
 
 async function loadGuide() {
+  guideAt = Date.now();
   try {
     guideData = (await api('/api/guide')) || {};
     logos = (await api('/api/guide/logos').catch(() => null)) || {};
@@ -204,4 +206,4 @@ async function loadGuide() {
 
 $('#search').addEventListener('input', (e) => { search = e.target.value.trim().toLowerCase(); renderChannels(); });
 loadChannels(false);
-setInterval(loadGuide, 5 * 60 * 1000);
+setInterval(() => { if (guideDue(guideData, guideAt)) loadGuide(); }, 15000);

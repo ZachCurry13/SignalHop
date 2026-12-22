@@ -38,13 +38,12 @@ $('#profile').addEventListener('change', async (e) => {
   if (!name) { renderProfiles(); return; }
   try {
     profiles = await postJSON('/api/profiles', { name, favs: [...favs], hidden: [...hidden] });
-    if (!profiles[name]) throw new Error('10 people at most');
     useProfile(name);
   } catch (err) { alert(err.message); renderProfiles(); }
 });
 $('#profile-del').addEventListener('click', async () => {
   if (!confirm(`Remove ${profileName}? Favorites and resume points for this person are forgotten.`)) return;
-  try { profiles = await postJSON('/api/profiles', { name: profileName, remove: true }); } catch { /* shown below */ }
+  try { profiles = await postJSON('/api/profiles', { name: profileName, remove: true }); } catch (e) { saveFailed(e.message); return; }
   useProfile('');
 });
 

@@ -3,7 +3,6 @@
 const ant = $('#antenna');
 let antChannel = null;   // station being measured
 let antTuned = false;    // true when this screen switched the tuner to tune-only mode
-let resumeAfter = null;  // channel to play again when the screen closes
 let antTimer = null;
 let peaks = {};
 let scanning = false;
@@ -97,27 +96,33 @@ async function antTick() {
   }
 }
 
+// takeTuner ends the picture, or a channel still being opened; closing this screen brings it back.
+function takeTuner() {
+  teardownPlayer();
+  stopRewind();
+  antTuned = true;
+  return ++playToken;
+}
+
 // tuneAntenna holds a station on a tuner without playing video.
 async function tuneAntenna(num) {
   antChannel = num;
   resetPeaks();
   showSignalHistory(num);
   if (num === current && session && !antTuned) return; // the playing video already holds it
-  teardownPlayer();
-  stopRewind();
+  const token = takeTuner();
   $('#ant-where').textContent = 'Tuning…';
   try {
-    const res = await postJSON('/api/play', { session, channel: num, quality: 'antenna' });
+    const res = await openStream({ channel: num, quality: 'antenna' });
+    if (token !== playToken) { stop(res.session); return; } // another station, or closed meanwhile
     session = res.session;
-    antTuned = true;
   } catch (e) {
-    $('#ant-where').textContent = e.message;
+    if (token === playToken) $('#ant-where').textContent = e.message;
   }
 }
 
 function openAntenna() {
   if (!channels.length) return;
-  resumeAfter = current;
   antTuned = false;
   const sel = $('#ant-channel');
   sel.replaceChildren(...stations().map((c) => new Option(`${c.GuideNumber} ${c.GuideName}`, c.GuideNumber)));
@@ -134,15 +139,9 @@ function openAntenna() {
 ant.addEventListener('close', () => {
   clearInterval(antTimer);
   scanning = false;
-  if (antTuned) {
-    antTuned = false;
-    if (resumeAfter) {
-      play(resumeAfter, audio);
-    } else {
-      stop(session);
-      session = null;
-    }
-  }
+  if (!antTuned) return;
+  antTuned = false;
+  if (replay) replay(); else halt();
 });
 
 $('#antenna-btn').addEventListener('click', openAntenna);
