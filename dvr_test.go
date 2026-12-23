@@ -11,6 +11,7 @@ import (
 
 func TestLibraryNames(t *testing.T) {
 	start := time.Date(2026, 12, 10, 19, 30, 0, 0, time.Local).Unix()
+	aired := func(y int, m time.Month, d int) int64 { return time.Date(y, m, d, 0, 0, 0, 0, time.UTC).Unix() }
 	cases := []struct {
 		j    job
 		want string
@@ -21,9 +22,16 @@ func TestLibraryNames(t *testing.T) {
 			"Nature/Season 42/Nature - S42E108.mkv"},
 		{job{Start: start, show: show{Title: "Evening News"}},
 			"Evening News/Season 2026/Evening News - 2026-12-10 - 19.30.mkv"},
-		{job{Start: start, show: show{Title: "Big Movie", Filter: []string{"Movies"},
-			Airdate: time.Date(1999, 6, 1, 0, 0, 0, 0, time.UTC).Unix()}},
+		{job{Start: start, show: show{Title: "Evening News", Airdate: aired(2005, 2, 28)}}, // when the series began
+			"Evening News/Season 2026/Evening News - 2026-12-10 - 19.30.mkv"},
+		{job{Start: start, show: show{Title: "World News", EpisodeNumber: "S2026E343", Airdate: aired(2026, 12, 9)}}, // a rerun
+			"World News/Season 2026/World News - 2026-12-09 - 19.30.mkv"},
+		{job{Start: start, show: show{Title: "Musicians", EpisodeTitle: "A Band", Airdate: aired(2025, 2, 20)}},
+			"Musicians/Season 2025/Musicians - 2025-02-20 - A Band.mkv"},
+		{job{Start: start, show: show{Title: "Big Movie", Filter: []string{"Movies"}, Airdate: aired(1999, 6, 1)}},
 			"Movies/Big Movie (1999)/Big Movie (1999).mkv"},
+		{job{Start: start, show: show{Title: "Old Movie", Filter: []string{"Movies"}}},
+			"Movies/Old Movie/Old Movie.mkv"},
 		{job{Start: start, show: show{Title: "../../etc/passwd: \x07Who?", EpisodeNumber: "S1E2", EpisodeTitle: "a/b"}},
 			"etc passwd Who/Season 01/etc passwd Who - S01E02 - a b.mkv"},
 	}
@@ -119,6 +127,16 @@ func TestRewindPlaylist(t *testing.T) {
 	if !strings.Contains(string(back), "MEDIA-SEQUENCE:64") || !strings.HasSuffix(string(back), "seg00069.ts\n") {
 		t.Errorf("30 s back:\n%s", back)
 	}
+	s.endAt = time.Now().Add(-20500 * time.Millisecond) // prepared to its end 20 seconds ago
+	s.ended.Store(true)
+	on, _ := s.livePlaylist(30)
+	if !strings.HasSuffix(string(on), "seg00089.ts\n") {
+		t.Errorf("30 s back, 20 s after the end:\n%s", on)
+	}
+	if done, _ := s.livePlaylist(15); !strings.HasSuffix(string(done), "seg00099.ts\n#EXT-X-ENDLIST\n") {
+		t.Errorf("a viewer 15 s behind does not get to the end:\n%s", done)
+	}
+	s.ended.Store(false)
 	far, _ := s.livePlaylist(10000) // beyond the window: the oldest kept chunks
 	if !strings.Contains(string(far), "MEDIA-SEQUENCE:40") {
 		t.Errorf("far back:\n%s", far)

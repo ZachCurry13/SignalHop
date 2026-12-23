@@ -1,16 +1,17 @@
 # Themes
 
 Each file in this folder is one theme. A theme only sets the CSS variables below;
-the stylesheets (`style.css`, `antenna.css`, `panels.css`) and the pages use these names
-and never raw colors.
+the stylesheets (`web/*.css`) and the pages use these names and never raw colors.
 
 - `dark.css` is always loaded and is the default.
 - `light.css` is loaded after it and wins when the device is set to light mode. The
-  **Theme** choice in the Tuner panel can pin Dark or Light in one browser (the sign-in
-  page always follows the device).
+  **Theme** choice in **⚙ Settings → Look and text** can pin Dark or Light in one browser
+  (the sign-in page always follows the device, and the TV page is always dark). Its last
+  lines give captions, hints and errors on the black picture light colors.
 
 To add a theme, copy `dark.css`, change the values, and add a `<link>` for it in
-`index.html` and `login.html`, plus an option in the Theme list (`web/tuner.js`).
+`index.html` and `login.html`, an option in the Theme list (`web/parts/settings.html`), and
+its name in `applyTheme` (`web/tuner.js`).
 
 | Name | What it colors |
 |------|----------------|

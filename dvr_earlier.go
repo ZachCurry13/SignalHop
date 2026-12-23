@@ -6,11 +6,10 @@ import (
 	"time"
 )
 
-// showNow is the guide's show on a channel right now.
-func (d *dvr) showNow(channel string) (title string, start int64) {
-	now := time.Now().Unix()
+// showAt is the guide's show on a channel at a time; the guide reaches back about an hour.
+func (d *dvr) showAt(channel string, at int64) (title string, start int64) {
 	for _, p := range d.g.upcoming()[channel] {
-		if p.Start <= now && p.End > now {
+		if p.Start <= at && p.End > at {
 			return p.Title, p.Start
 		}
 	}
@@ -19,29 +18,36 @@ func (d *dvr) showNow(channel string) (title string, start int64) {
 
 // saveEarlier saves what was already watched, from the rewind buffer, as a clip next to
 // the recording that starts now. Seconds < 0 means back to the start of the show on now.
-// It runs in the background; the buffer's oldest minute is left alone, as it is being pruned.
+// It runs in the background, so a failure is told in the Recordings list. The buffer's
+// oldest minute is left alone, as it is being pruned.
 func (d *dvr) saveEarlier(session, channel string, seconds int) {
 	s := d.m.get(session)
 	if s == nil || s.channel != channel {
 		return
 	}
-	title, start := d.showNow(channel)
+	now := time.Now().Unix()
+	title, start := d.showAt(channel, now)
 	from := float64(seconds)
 	if seconds < 0 {
-		from = float64(maxClip)
+		from = float64(maxClip) // no guide: the last half hour
 		if start > 0 {
-			from = float64(time.Now().Unix() - start)
+			from = float64(now - start)
 		}
 	}
-	from = min(from, float64(maxClip), float64(max(s.keep-60, 60)))
+	from = min(from, float64(max(s.keep-60, 60)))
 	if title == "" {
 		title = "Channel " + channel
 	}
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 		defer cancel()
-		if _, err := d.clipLive(ctx, s, from, 0, title+" (earlier part)"); err != nil {
+		title += " (earlier part)"
+		if _, err := d.clipLive(ctx, s, from, 0, title); err != nil {
 			log.Printf("earlier part of %s: %v", channel, err)
+			saveIgnoringDamage(d.store.update(func(db *dvrDB) {
+				db.Jobs = append(db.Jobs, &job{ID: newJobID(), Channel: channel, Start: now - int64(from), End: now,
+					show: show{Title: title}, Status: "failed", Error: "Not saved: " + err.Error() + "."})
+			}))
 		}
 	}()
 }

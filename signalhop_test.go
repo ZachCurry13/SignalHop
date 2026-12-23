@@ -105,11 +105,11 @@ func TestSessionLifecycle(t *testing.T) {
 	m := newManager(ramDir(t), newDevice("127.0.0.1"), 300*time.Millisecond)
 	m.command = fakeFFmpeg
 	m.hub.connect = fakeStream(new(atomic.Int32))
-	s, err := m.start("5.1", encodeOpts{Quality: "high"})
+	s, err := m.start(t.Context(), "5.1", encodeOpts{Quality: "high"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := m.waitReady(s, 5*time.Second); err != nil {
+	if err := m.waitReady(t.Context(), s, 5*time.Second); err != nil {
 		t.Fatal(err)
 	}
 	if !m.touch(s.id) {
@@ -136,11 +136,11 @@ func TestFailedTuneReportsError(t *testing.T) {
 		return exec.CommandContext(ctx, "false")
 	}
 	m.hub.connect = fakeStream(new(atomic.Int32))
-	s, err := m.start("5.1", encodeOpts{Quality: "mobile"})
+	s, err := m.start(t.Context(), "5.1", encodeOpts{Quality: "mobile"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := m.waitReady(s, 5*time.Second); err == nil || !strings.Contains(err.Error(), "tuners") {
+	if err := m.waitReady(t.Context(), s, 5*time.Second); err == nil || !strings.Contains(err.Error(), "tuners") {
 		t.Errorf("want tuner error, got %v", err)
 	}
 }

@@ -1,12 +1,14 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 )
 
@@ -41,7 +43,7 @@ type job struct {
 	End         int64  `json:"end"`
 	show
 	Rule     string       `json:"rule,omitempty"`
-	Status   string       `json:"status"` // scheduled, recording, processing, done, failed, missed, cancelled
+	Status   string       `json:"status"` // scheduled, recording, processing, done, failed, missed, cancelled, cleaned (by cleanup), deleted (by hand)
 	Error    string       `json:"error,omitempty"`
 	Began    int64        `json:"began,omitempty"` // when bytes started arriving
 	Length   float64      `json:"length,omitempty"`
@@ -58,6 +60,11 @@ type job struct {
 	Intro     []float64          `json:"intro,omitempty"`    // [start, end] seconds in the library file (dvr_marks.go)
 	Credits   []float64          `json:"credits,omitempty"`
 	Cut       bool               `json:"cut,omitempty"` // ads were cut out: times differ from the broadcast
+}
+
+// clip says whether this is a clip someone cut (dvr_clip.go) rather than a recording.
+func (j *job) clip() bool {
+	return strings.HasPrefix(j.File, "Clips/") && strings.HasSuffix(j.File, ".mp4")
 }
 
 // rule records a series by its guide ID, or a channel at set times.
@@ -103,10 +110,11 @@ var defaultDVRSettings = dvrSettings{Format: "av1", PadBefore: 1, PadAfter: 2, L
 
 // dvrStore keeps the DVR's list in the recordings folder, next to the files it describes.
 type dvrStore struct {
-	path string
-	mu   sync.Mutex
-	db   dvrDB
-	bad  bool // the file exists but does not parse: never overwrite it
+	path  string
+	mu    sync.Mutex
+	db    dvrDB
+	saved []byte // what the file holds, so an unchanged list is not written again
+	bad   string // why the file cannot be used ("is damaged"): never overwrite it then
 }
 
 func openDVRStore(path string) *dvrStore {
@@ -115,12 +123,12 @@ func openDVRStore(path string) *dvrStore {
 	switch {
 	case errors.Is(err, os.ErrNotExist):
 	case err != nil:
-		log.Printf("DVR: cannot read %s (%v); recordings are not saved until this is fixed", path, err)
-		s.bad = true
+		log.Printf("DVR: cannot read %s (%v); recording is off until this is fixed", path, err)
+		s.bad = "cannot be read"
 	default:
 		if err := json.Unmarshal(b, &s.db); err != nil {
 			log.Printf("DVR: %s is damaged (%v). It is left untouched and recording is off; move it away to start fresh.", path, err)
-			s.bad = true
+			s.bad = "is damaged"
 		}
 	}
 	if s.db.Settings.Format == "" {
@@ -148,18 +156,25 @@ func (s *dvrStore) read(fn func(*dvrDB)) {
 }
 
 func (s *dvrStore) saveLocked() error {
-	if s.bad {
-		return fmt.Errorf("%s is damaged; not overwriting it", s.path)
+	if s.bad != "" {
+		return fmt.Errorf("%s %s; not overwriting it", s.path, s.bad)
 	}
 	b, err := json.MarshalIndent(s.db, "", "  ")
 	if err != nil {
 		return err
 	}
+	if bytes.Equal(b, s.saved) {
+		return nil // the scheduler passes every 15 s, mostly with nothing to change
+	}
 	tmp := s.path + ".tmp"
 	if err := os.WriteFile(tmp, b, 0o600); err != nil {
 		return err
 	}
-	return os.Rename(tmp, filepath.Clean(s.path))
+	if err := os.Rename(tmp, filepath.Clean(s.path)); err != nil {
+		return err
+	}
+	s.saved = b
+	return nil
 }
 
 // pads gives a job's start-early and end-late minutes: its rule's, else the setting.

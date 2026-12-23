@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -17,7 +18,7 @@ func cleanupPlan(db *dvrDB, free int64, now time.Time) map[string]string {
 	del := map[string]string{}
 	var done []*job
 	for _, j := range db.Jobs {
-		if j.Status == "done" {
+		if j.Status == "done" && !j.clip() { // a clip was cut on purpose: it stays until someone deletes it
 			done = append(done, j)
 		}
 	}
@@ -62,7 +63,10 @@ func (d *dvr) cleanup(now time.Time) {
 	saveIgnoringDamage(d.store.update(func(db *dvrDB) {
 		for id, why := range cleanupPlan(db, free, now) {
 			j := db.job(id)
-			d.removeFiles(j)
+			if err := d.removeFiles(j); err != nil {
+				log.Printf("cleanup: %s: %v", j.Title, err)
+				continue
+			}
 			free += j.Size
 			j.Status, j.Error, j.File, j.Size = "cleaned", "Deleted by cleanup: "+why+".", "", 0
 			log.Printf("cleanup: deleted %s (%s)", j.Title, why)
@@ -79,18 +83,23 @@ func (d *dvr) cleanup(now time.Time) {
 	}))
 }
 
-// removeFiles deletes a recording's library file, captions and kept broadcast file.
-func (d *dvr) removeFiles(j *job) {
+// removeFiles deletes a recording's library file, captions, marks and kept broadcast file.
+// An error means the video is still there, so its entry must stay too.
+func (d *dvr) removeFiles(j *job) error {
 	if j.File != "" && inside(d.dir, j.File) {
-		base := filepath.Join(d.dir, strings.TrimSuffix(j.File, ".mkv"))
-		os.Remove(base + ".mkv")
-		os.Remove(base + ".en.srt")
-		os.Remove(base + ".edl")
+		if err := os.Remove(filepath.Join(d.dir, j.File)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("not deleted: %w", err)
+		}
+		os.Remove(d.srtPath(*j))
+		os.Remove(filepath.Join(d.dir, strings.TrimSuffix(j.File, ".mkv")+".edl"))
 	}
 	if j.Raw != "" && inside(d.work, j.Raw) {
-		os.Remove(filepath.Join(d.work, j.Raw))
+		if err := os.Remove(filepath.Join(d.work, j.Raw)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("not deleted: %w", err)
+		}
 		j.Raw = ""
 	}
+	return nil
 }
 
 // alertJob sends an alert naming a recording.

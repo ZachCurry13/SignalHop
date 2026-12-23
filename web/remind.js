@@ -1,5 +1,17 @@
 'use strict';
-// Reminders (reminders.go): shared by the page and the TV page, so written in ES5.
+// Shared by the page and the TV page, so written in ES5: when to fetch the guide again, and reminders.
+
+// guideDue: every 5 minutes, and soon after a show ends, because the first show listed for a
+// channel is taken as the one on now. The 20 seconds allow for clocks that differ a little.
+function guideDue(guide, fetched) {
+  var now = Date.now();
+  return now - fetched > 5 * 60000 || Object.keys(guide).some(function (num) {
+    var end = guide[num][0] ? guide[num][0].end * 1000 + 20000 : 0;
+    return end > fetched && end <= now;
+  });
+}
+
+// Reminders (reminders.go).
 // Every minute, a show with a reminder that starts within 10 minutes is announced once
 // on this device; notify(text, channel) is each page's own way to show it.
 var reminders = [];

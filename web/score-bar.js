@@ -15,7 +15,7 @@ function isGame(title) {
 function scoreDraw() {
   var box = document.getElementById('score'), s = scoreLast;
   if (!scoreFor || !s) { box.hidden = true; return; }
-  box.textContent = s.away.team + ' ' + s.away.score + '   ' + s.home.team + ' ' + s.home.score + '  ·  ' + s.clock;
+  box.textContent = s.away.team + ' ' + s.away.score + '   ' + s.home.team + ' ' + s.home.score + '  ·  ' + (s.state === 'pre' ? 'not started yet' : s.clock);
   box.hidden = !(scoreMode === 'always' || s['break'] || new Date().getTime() < scoreUntil);
 }
 

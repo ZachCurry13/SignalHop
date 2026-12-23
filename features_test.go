@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -51,6 +52,21 @@ func TestScanFFmpegAudioTracks(t *testing.T) {
 		if got[i].Label != w || got[i].Index != i {
 			t.Errorf("track %d = %+v, want %s", i, got[i], w)
 		}
+	}
+}
+
+// A weak signal repeats the same few errors all the time; the log gets each kind once a minute.
+func TestScanFFmpegRepeats(t *testing.T) {
+	var out strings.Builder
+	log.SetOutput(&out)
+	scanFFmpeg(strings.NewReader(`[mpeg2video @ 0x55f7] [error] Invalid frame dimensions 0x0.
+[mpeg2video @ 0x61a0] [error] Invalid frame dimensions 0x0.
+[hls @ 0x55f7] [warning] Non-monotonic DTS; previous: 12, current: 5
+[hls @ 0x55f7] [warning] Non-monotonic DTS; previous: 990504, current: 989459
+`), "repeats", nil)
+	log.SetOutput(os.Stderr)
+	if n := strings.Count(out.String(), "repeats ["); n != 2 {
+		t.Errorf("%d lines logged, want one of each kind:\n%s", n, out.String())
 	}
 }
 

@@ -24,6 +24,7 @@ type liveCap struct {
 	lines  []string
 	note   string
 	polled atomic.Int64 // unix seconds the page last asked
+	left   atomic.Bool  // stopped because nobody asked; asking again starts anew
 }
 
 func (c *liveCap) get() map[string]any {
@@ -97,7 +98,7 @@ func registerLiveCaptions(mux *http.ServeMux, a *ai, m *manager) {
 		}
 		mu.Lock()
 		c := on[id]
-		if c == nil {
+		if c == nil || c.left.Load() {
 			c = &liveCap{note: "Listening…"}
 			on[id] = c
 			go a.captionLive(s, c)
@@ -121,7 +122,8 @@ func (a *ai) captionLive(s *session, c *liveCap) {
 		case <-tick.C:
 		}
 		if time.Now().Unix()-c.polled.Load() > 15 {
-			return // the page stopped asking: CC off, another channel, or closed
+			c.left.Store(true) // the page stopped asking: CC off, another channel, or closed
+			return
 		}
 		segs := newSegments(s.dir, last, 8)
 		if len(segs) == 0 {

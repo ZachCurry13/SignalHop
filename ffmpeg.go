@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 )
 
 // encodeOpts are one viewer's choices for a stream.
@@ -54,7 +55,11 @@ func ffmpegArgs(src string, o encodeOpts, dir string) []string {
 			"-f", "hls", "-hls_time", "1", "-hls_list_size", "6", "-hls_flags", hlsFlags(o),
 			"-hls_segment_filename", filepath.Join(dir, "seg%05d.ts"), filepath.Join(dir, "index.m3u8"))
 	}
-	args = append(args, "-i", src, "-map", "0:v:0", "-map", fmt.Sprintf("0:a:%d?", o.Audio))
+	picture := "0:v:0"
+	if o.File != "" {
+		picture += "?" // a clip made while listening has sound only
+	}
+	args = append(args, "-i", src, "-map", picture, "-map", fmt.Sprintf("0:a:%d?", o.Audio))
 
 	mobile := o.Quality == "mobile"
 	filter := "yadif"
@@ -123,13 +128,18 @@ func trackLabel(n int, lang string, line string) string {
 	return label
 }
 
+// ffNumbersRe is what differs between two ffmpeg messages of the same kind.
+var ffNumbersRe = regexp.MustCompile(`0x[0-9a-f]+|\d+`)
+
 // scanFFmpeg reads ffmpeg's log: it collects the input's audio tracks and passes
-// only warnings and errors on to the container log.
+// only warnings and errors on to the container log, each kind once a minute: a weak
+// signal repeats the same few hundreds of times.
 // found gets the audio tracks and the input's stream lines (for stats.go).
 func scanFFmpeg(r io.Reader, prefix string, found func([]audioTrack, []string)) {
 	sc := bufio.NewScanner(r)
 	var tracks []audioTrack
 	var lines []string
+	logged := map[string]time.Time{}
 	inInput := false
 	for sc.Scan() {
 		line := sc.Text()
@@ -149,7 +159,10 @@ func scanFFmpeg(r io.Reader, prefix string, found func([]audioTrack, []string)) 
 		}
 		// The level tag follows the source tag: "[mpegts @ 0x1] [error] ...".
 		if strings.Contains(line, "[warning]") || strings.Contains(line, "[error]") || strings.Contains(line, "[fatal]") {
-			log.Printf("%s %s", prefix, line)
+			if kind := ffNumbersRe.ReplaceAllString(line, "0"); time.Since(logged[kind]) > time.Minute {
+				logged[kind] = time.Now()
+				log.Printf("%s %s", prefix, line)
+			}
 		}
 	}
 	io.Copy(io.Discard, r)

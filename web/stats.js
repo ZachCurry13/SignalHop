@@ -9,7 +9,7 @@ const codecName = { mpeg2video: 'MPEG-2', h264: 'H.264', hevc: 'HEVC', ac3: 'Dol
 const nice = (c) => codecName[c] || c;
 
 async function statsTick() {
-  if (!session || !current) { statsBox.hidden = true; return; }
+  if (!session || !(current || tv.rec)) { statsBox.hidden = true; return; }
   let s;
   try { s = await api('/api/stats?session=' + encodeURIComponent(session)); } catch { statsBox.hidden = true; return; }
   const rows = [];

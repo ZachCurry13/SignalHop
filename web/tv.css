@@ -20,41 +20,40 @@ html, body { margin: 0; height: 100%; background: var(--video-backdrop); color: 
 .side { position: fixed; top: 0; right: 0; bottom: 0; width: 46%; background: var(--page); opacity: .96; display: flex; padding: 5% 5% 5% 20px; box-sizing: border-box; }
 .tvbar { display: flex; flex-direction: column; width: 30%; margin-right: 16px; }
 .tvbtn { margin: 0 0 10px; padding: 12px 14px; text-align: left; font: inherit; font-size: 1rem; color: var(--text); background: var(--card); border: 2px solid var(--border); border-radius: 10px; }
-.list { flex: 1; overflow-y: auto; min-height: 0; }
+.list { flex: 1; overflow-y: auto; overflow-x: hidden; min-height: 0; padding: 10px 16px; } /* the padding leaves room for the focus ring */
 .ch { display: block; width: 100%; text-align: left; margin-bottom: 10px; padding: 12px 16px; font: inherit; color: var(--text); background: var(--card); border: 2px solid var(--border); border-radius: 10px; }
 .ch small { display: block; color: var(--text-muted); font-size: .9rem; margin-top: 3px; }
 .ch.on { border-color: var(--main-button); }
 .group { color: var(--text-muted); font-size: .9rem; margin: 10px 4px 6px; }
 
-.grid { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--page); opacity: .97; padding: 130px 5% 0; font-size: 1rem; }
-.ghead { display: flex; margin-left: 190px; color: var(--text-muted); margin-bottom: 6px; }
+.grid { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--page); opacity: .97; padding: 5vh 5vw; box-sizing: border-box; display: flex; flex-direction: column; font-size: 1rem; }
+.ghead { flex: none; display: flex; margin-left: 10.5rem; color: var(--text-muted); margin-bottom: 6px; }
 .ghead span { flex: 1; }
-.grows { position: absolute; top: 166px; left: 5%; right: 5%; bottom: 5%; overflow: hidden; }
+.grows { flex: 1; min-height: 0; overflow: hidden; }
 .row { display: flex; height: 50px; margin-bottom: 6px; }
-.row .rch { width: 190px; font-weight: 600; display: flex; align-items: center; overflow: hidden; white-space: nowrap; }
+.row .rch { flex: none; width: 10.5rem; box-sizing: border-box; padding-right: 8px; font-weight: 600; line-height: 50px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .row .shows { flex: 1; position: relative; overflow: hidden; }
 .cell { position: absolute; top: 0; bottom: 0; box-sizing: border-box; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 40px; }
 .cell.now { border-color: var(--main-button); }
 .cell.rec { border: 2px solid var(--recording); }
 .cell.rec:before { content: "● "; color: var(--recording); }
-.cell.focus { outline-offset: -2px; }
+.cell.focus, .rch.focus { outline-offset: -5px; -webkit-transform: none; transform: none; } /* inside, because the row cuts off what sticks out */
 /* The focused show, above the grid where the eye already is. */
-.detail { position: absolute; left: 5%; right: 5%; top: 5%; height: 96px; background: var(--panel); border-radius: 10px; padding: 10px 16px; box-sizing: border-box; overflow: hidden; }
+.detail { flex: none; height: 5.6rem; margin-bottom: 10px; background: var(--panel); border-radius: 10px; padding: 10px 16px; box-sizing: border-box; overflow: hidden; }
 .detail small { color: var(--text-muted); }
 
-.sheet { position: fixed; left: 15%; right: 15%; top: 12%; background: var(--panel); border: 2px solid var(--border); border-radius: 14px; padding: 20px 28px; }
+.sheet { position: fixed; left: 15%; right: 15%; top: 5%; max-height: 90%; overflow-y: auto; box-sizing: border-box; background: var(--panel); border: 2px solid var(--border); border-radius: 14px; padding: 20px 28px; }
 .sheet p { line-height: 1.5; }
 .sheet .ch { margin-bottom: 8px; }
 .askq { width: 100%; box-sizing: border-box; font: inherit; padding: 12px 16px; background: var(--card); color: var(--text); border: 2px solid var(--focus-ring); border-radius: 10px; }
-.tonight { margin: 0 0 8px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.grid .tonight + .ghead + .grows { top: 202px; }
+.tonight { flex: none; margin: 0 0 8px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cues { position: fixed; left: 10%; right: 10%; bottom: 8%; margin: 0; text-align: center; font-size: 1.5rem; white-space: pre-line; }
 .cues span { background: var(--video-backdrop); padding: 4px 14px; border-radius: 4px; }
 .skip { position: fixed; right: 4%; bottom: 14%; margin: 0; background: var(--panel); border: 2px solid var(--focus-ring); border-radius: 10px; padding: 10px 18px; font-size: 1.3rem; }
 .rch .logo { width: 40px; height: 26px; margin-right: 8px; vertical-align: middle; }
 .detail .show-pic { float: left; height: 76px; margin-right: 12px; border-radius: 6px; }
 /* Display choices set on a phone or computer (display.go) */
-html.text-large body { font-size: 27px; }
+html.text-large, html.text-large body { font-size: 27px; }
 html.cc-large .cues { font-size: 2rem; }
 html.cc-xl .cues { font-size: 2.6rem; }
 html.cc-clear .cues span { background: none; text-shadow: 0 0 5px var(--video-backdrop), 0 0 2px var(--video-backdrop); }

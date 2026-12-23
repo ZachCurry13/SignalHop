@@ -56,6 +56,10 @@ func registerOutside(mux *http.ServeMux, o *outside) {
 			reply(w, err)
 			return
 		}
+		if old := o.st.get().Library; req.Key == "" && old.Key != "" && old.Kind == req.Kind && old.URL != addr {
+			reply(w, errors.New("the address changed, so enter the key again: a saved key is only sent where it was meant to go"))
+			return
+		}
 		reply(w, o.st.update(func(s *settings) {
 			if req.Key == "" && s.Library.Kind == req.Kind {
 				req.Key = s.Library.Key // left blank: keep the saved key

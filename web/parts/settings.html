@@ -6,6 +6,7 @@
         <p class="set-group-name">Watching</p>
         <button type="button" class="set-row" data-page="look"><i aria-hidden="true">◐</i><span><b>Look and text</b><small>Theme, text size, captions</small></span></button>
         <button type="button" class="set-row" data-page="playback"><i aria-hidden="true">▶</i><span><b>Playback</b><small>Score bar, quick channel changes, GPU</small></span></button>
+        <button type="button" class="set-row" data-go="mv-btn"><i aria-hidden="true">⊞</i><span><b>Multiview</b><small>Watch channels side by side</small></span></button>
         <button type="button" class="set-row" data-page="people"><i aria-hidden="true">☺</i><span><b>Who's watching</b><small id="set-people"></small></span></button>
         <button type="button" class="set-row" data-page="lock"><i aria-hidden="true">🔒</i><span><b>Channel lock</b><small id="set-lock"></small></span></button>
         <p class="set-group-name">Recording</p>
@@ -97,7 +98,7 @@
         <label class="span">Save recordings as<select id="ds-format"><option value="av1">AV1 (about a third of the size, converted after recording)</option><option value="original">As broadcast (no conversion, larger)</option></select></label>
         <label class="check span"><input type="checkbox" id="ds-cut"> Remove detected ads from the saved file (AV1 only; detection can be wrong)</label>
         <label class="check span"><input type="checkbox" id="ds-keep"> Keep the broadcast file after converting</label>
-        <label>Start early (minutes)<input type="number" id="ds-before" min="0" max="30"></label>
+        <label>Start early (minutes)<input type="number" id="ds-before" min="0" max="60"></label>
         <label>End late (minutes)<input type="number" id="ds-after" min="0" max="60"></label>
       </form>
         <p class="hint">Recording at a set time, series and team rules are in Recordings → Rules.</p>
@@ -109,7 +110,7 @@
         <label class="check span"><input type="checkbox" id="ds-clean-low"> Delete the oldest recordings while free space is low</label>
         <label>Low means below (GB)<input type="number" id="ds-low" min="1" max="100000"></label>
         <label class="check span"><input type="checkbox" id="ds-clean-watched"> Delete a recording 30 days after it was watched to the end</label>
-        <p class="hint span">Never deletes a recording that is recording or converting. A series can also keep only its newest episodes: Edit on its rule. Deleted recordings are listed under Recorded → Cleaned up.</p>
+        <p class="hint span">Never deletes a clip, or a recording that is recording or converting. A series can also keep only its newest episodes: Edit on its rule. Deleted recordings are listed under Recorded → Cleaned up.</p>
       </form>
       </section>
       <section class="set-page" data-page="alerts" hidden aria-labelledby="sp-alerts">

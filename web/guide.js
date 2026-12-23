@@ -53,8 +53,10 @@ function showMenu(c, p, anchor) {
     openGuide();
   };
   if (dvr.enabled) {
-    items.push(item('● Record this show', () => rec('/api/dvr/record', { channel: c.GuideNumber, start: p.start }, `${p.title} will be recorded.`)));
-    if (p.seriesId) {
+    const job = planFor(c.GuideNumber, p.start);
+    if (job) items.push(item(job.status === 'recording' ? '● Stop recording' : '● Cancel the recording', async () => { await unplan(job); openGuide(); }));
+    else items.push(item('● Record this show', () => rec('/api/dvr/record', { channel: c.GuideNumber, start: p.start }, `${p.title} will be recorded.`)));
+    if (p.seriesId && !(p.filter || []).includes('Movies')) { // a movie has an id too, but no episodes
       items.push(item('● Record series: new episodes', () => rec('/api/dvr/rules', { kind: 'series', seriesId: p.seriesId, newOnly: true }, `New episodes of ${p.title} will be recorded.`)));
       items.push(item('● Record series: all episodes', () => rec('/api/dvr/rules', { kind: 'series', seriesId: p.seriesId }, `All episodes of ${p.title} will be recorded, each once.`)));
     }
@@ -71,10 +73,11 @@ function showMenu(c, p, anchor) {
   guideDlg.append(menu); // inside the dialog, so it shows above it
   const box = anchor.getBoundingClientRect();
   const host = guideDlg.getBoundingClientRect();
-  menu.style.left = Math.min(box.left - host.left, host.width - 300) + 'px';
-  menu.style.top = box.bottom - host.top + 4 + 'px';
-  menu.hidden = false;
-  menu.querySelector('button').focus();
+  menu.style.left = Math.max(8, Math.min(box.left - host.left, host.width - 308)) + 'px'; // a show can start left of the screen
+  menu.hidden = false; // shown first: its height decides where it fits on the screen
+  const top = Math.min(box.bottom - host.top + 4, guideDlg.clientHeight - menu.offsetHeight - 8);
+  menu.style.top = guideDlg.scrollTop + Math.max(8, top) + 'px';
+  menu.querySelector('button').focus({ preventScroll: true });
 }
 
 async function openGuide() {
@@ -86,7 +89,8 @@ async function openGuide() {
   const now = Date.now() / 1000;
   const start = Math.floor((guideFrom || now) / 1800) * 1800; // on the half hour
   $('#guide-jumps').replaceChildren(...guideJumps().map(([label, t]) => {
-    const b = btn(label, () => { guideFrom = t; openGuide(); });
+    const b = btn(label, () => { guideFrom = t; endSearch(); openGuide(); });
+    b.dataset.from = t;
     b.setAttribute('aria-pressed', String(guideFrom === t));
     return b;
   }));
@@ -111,7 +115,7 @@ async function openGuide() {
       const to = Math.min(p.end, start + span) - start;
       const b = document.createElement('button');
       b.type = 'button';
-      const planned = dvr.jobs.some((j) => j.channel === c.GuideNumber && j.start === p.start && ['scheduled', 'recording'].includes(j.status));
+      const planned = planFor(c.GuideNumber, p.start);
       b.className = 'g-prog' + (p.start <= now && p.end > now ? ' now' : '') + (planned ? ' rec' : '');
       b.style.left = pct(from);
       b.style.width = `calc(${pct(to - from)} - 2px)`;

@@ -22,13 +22,16 @@
   .bottom-nav button[aria-current="page"] i { background: var(--card-selected); }
 
   .icon-btn, .toggle button { min-height: 44px; }
-  .dialog .icon-btn, .dialog .chip, .dialog select, .dialog input { min-height: 48px; }
+  .dialog .icon-btn, .dialog .chip, .dialog select, .dialog input:not([type=checkbox]) { min-height: 48px; }
   .chip { min-height: 36px; }
 
   .channels { grid-template-columns: 1fr; }
   .channel { min-height: 56px; }
   .channel .name, .channel .now { white-space: normal; }
 
+  .rec-dialog[open] { display: flex; flex-direction: column; }
+  .rec-list { flex: none; max-height: none; } /* the rules: above the forms, all on one page */
+  .rec-list:has(~ #rec-rules[hidden]) { flex: 1 1 0; min-height: 0; } /* recordings: fill the screen */
   .dialog {
     width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0;
     border: 0; border-radius: 0; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));

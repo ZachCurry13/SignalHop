@@ -79,6 +79,16 @@ func (a *auth) wrap(next http.Handler) http.Handler {
 	})
 }
 
+// ownPages takes changes only from SignalHop's own pages (and from programs), never from
+// another website open in the same browser.
+func ownPages(next http.Handler) http.Handler {
+	p := http.NewCrossOriginProtection()
+	p.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		jsonError(w, http.StatusForbidden, "refused: this came from another website. A proxy in front of SignalHop must pass on the Host header.")
+	}))
+	return p.Handler(next)
+}
+
 // nextTV keeps a TV on its own page through signing in; any other page goes to "/".
 func nextTV(p string) string {
 	if p == "/tv" {

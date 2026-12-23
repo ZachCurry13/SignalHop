@@ -94,7 +94,7 @@ function checkVersion(v) {
   if (pageVersion === null) { pageVersion = v; return; }
   if (v === pageVersion || updateSaid) return;
   updateSaid = true;
-  toast('update', `SignalHop was updated to ${/^[0-9]/.test(v) ? 'v' + v : v}. Reload this page to use it.`, 'info', ['Reload', () => location.reload()]);
+  toast('update', `SignalHop was updated to ${/^[0-9]/.test(v) ? 'v' + v : v}. Reload this page to use it.`, 'info', ['Reload', () => location.reload()], true);
 }
 
 // Theme: follow the device, or pin dark or light in this browser.
@@ -132,9 +132,8 @@ async function chooseTuner(host) {
     tunerMessage('');
     dialog.close();
     // The server stopped streams on the old tuner; start fresh on the new one.
-    teardownPlayer();
-    current = null;
-    showOverlay({ hint: 'Pick a channel to start watching.' });
+    if (mvActive()) mvExit(false);
+    halt();
     loadChannels(false);
     pollTuners();
   } catch (e) {
@@ -171,7 +170,7 @@ $('#hw-on').addEventListener('change', async (e) => {
   try {
     await postJSON('/api/encoder', { on: e.target.checked });
   } catch (err) {
-    tunerMessage(err.message);
+    saveFailed(err.message);
   }
   loadEncoder();
 });

@@ -31,11 +31,14 @@ func (d *dvr) recordShow(channel string, start int64) error {
 	}
 	err := d.store.update(func(db *dvrDB) {
 		for _, x := range db.Jobs {
-			if x.Channel == j.Channel && x.Start == j.Start {
-				if x.Status == "cancelled" {
-					x.Status = "scheduled"
-				}
-				j = nil
+			if x.Channel != j.Channel || x.Start != j.Start {
+				continue
+			}
+			switch {
+			case x.Status == "scheduled" || x.Status == "recording":
+				return
+			case x.Status == "cancelled" || x.Status == "missed" || (x.Status == "failed" && x.Raw == ""):
+				x.Status, x.Error = "scheduled", "" // it never became a recording: plan it again
 				return
 			}
 		}
@@ -52,7 +55,11 @@ func (d *dvr) addRule(r rule) error {
 		return err
 	}
 	r.ID = newJobID()
-	err := d.store.update(func(db *dvrDB) { db.Rules = append(db.Rules, &r) })
+	plan := d.planner(time.Now()) // at once, so the answer to the page already has the planned shows
+	err := d.store.update(func(db *dvrDB) {
+		db.Rules = append(db.Rules, &r)
+		plan(db)
+	})
 	go d.tick(time.Now())
 	return err
 }
@@ -79,6 +86,7 @@ func (d *dvr) editRule(id string, r rule) error {
 		return err
 	}
 	r.ID = id
+	plan := d.planner(time.Now())
 	err := d.store.update(func(db *dvrDB) {
 		for i, x := range db.Rules {
 			if x.ID == id {
@@ -92,6 +100,7 @@ func (d *dvr) editRule(id string, r rule) error {
 			}
 		}
 		db.Jobs = kept
+		plan(db)
 	})
 	go d.tick(time.Now())
 	return err

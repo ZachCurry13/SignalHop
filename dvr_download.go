@@ -16,14 +16,36 @@ import (
 // since it keeps the CPU busy for about as long as the show runs at fast speed.
 var shrinking = make(chan struct{}, 1)
 
+// tickets let a browser download a locked channel's recording: the page gets one with the
+// PIN, so the PIN itself is never part of an address.
+var tickets = &castLinks{links: map[string]castLink{}}
+
 var unsafeName = regexp.MustCompile(`[^A-Za-z0-9 ._-]+`)
 
 func registerDownload(mux *http.ServeMux, d *dvr) {
+	mux.HandleFunc("POST /api/dvr/jobs/{id}/ticket", func(w http.ResponseWriter, r *http.Request) {
+		var req struct{ Pin string }
+		if !readBody(w, r, &req) {
+			return
+		}
+		id := r.PathValue("id")
+		if err := locks.allowPlay(playRequest{Recording: id, Pin: req.Pin}, d); err != nil {
+			jsonError(w, http.StatusForbidden, err.Error())
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]string{"ticket": tickets.add(id)})
+	})
 	mux.HandleFunc("GET /api/dvr/jobs/{id}/download", func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		if !jobIDRe.MatchString(id) {
 			jsonError(w, http.StatusBadRequest, "bad id")
 			return
+		}
+		if tickets.session(r.URL.Query().Get("ticket")) != id {
+			if err := locks.allowPlay(playRequest{Recording: id}, d); err != nil {
+				jsonError(w, http.StatusForbidden, err.Error())
+				return
+			}
 		}
 		path, growing, err := d.source(id)
 		if err == nil && growing {
@@ -67,13 +89,18 @@ func registerDownload(mux *http.ServeMux, d *dvr) {
 			return
 		}
 		cmd := exec.CommandContext(r.Context(), "ffmpeg", "-hide_banner", "-loglevel", "error", "-i", path,
-			"-map", "0:v:0", "-map", "0:a:0?", "-vf", "scale=-2:480", "-c:v", "libx264", "-preset", "veryfast", "-crf", "27",
+			"-map", "0:v:0?", "-map", "0:a:0?", "-vf", "yadif=deint=interlaced,scale=-2:480", "-c:v", "libx264", "-preset", "veryfast", "-crf", "27",
 			"-c:a", "aac", "-b:a", "96k", "-ac", "2", "-movflags", "frag_keyframe+empty_moov", "-f", "mp4", "pipe:1")
-		cmd.Stdout = w
+		var out tail
+		cmd.Stdout, cmd.Stderr = w, &out
 		w.Header().Set("Content-Type", "video/mp4")
 		w.Header().Set("Content-Disposition", `attachment; filename="`+name+` (small).mp4"`)
-		if err := cmd.Run(); err != nil && r.Context().Err() == nil {
-			log.Printf("download %s: smaller copy failed: %v", id, err)
+		err = startLow(cmd)
+		if err == nil {
+			err = cmd.Wait()
+		}
+		if err != nil && r.Context().Err() == nil {
+			log.Printf("download %s: smaller copy failed: %v: %s", id, err, out.b)
 		}
 	})
 }

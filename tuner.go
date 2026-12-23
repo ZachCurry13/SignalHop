@@ -26,7 +26,15 @@ func (c *tunerControl) startup(ctx context.Context) {
 		t, err := probe(c.fixed)
 		if err != nil {
 			log.Printf("WARNING: HDHR_IP %s did not answer like an HDHomeRun (%v); using it anyway.", c.fixed, err)
-			t = &tunerInfo{Host: c.fixed, Name: "HDHomeRun"}
+			c.dev.use(&tunerInfo{Host: c.fixed, Name: "HDHomeRun"})
+		}
+		for err != nil { // its name and number of tuners come once it answers
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(30 * time.Second):
+				t, err = probe(c.fixed)
+			}
 		}
 		c.dev.use(t)
 		return

@@ -66,18 +66,18 @@ function filterText(f) {
   return parts.join(' · ');
 }
 async function askGuide() {
+  clearTimeout(searchTimer); // Enter right after typing: the plain search would put its own answer over this one
   const q = searchBox.value.trim();
   const token = ++searchToken;
   $('#ask-btn').hidden = true;
-  $('#guide-grid').hidden = true;
-  $('#search-note').hidden = false;
-  $('#search-results').hidden = false;
+  browseKind = '';
+  searchView(true);
   $('#search-note').textContent = '✨ Asking…';
   try {
     const [r] = await Promise.all([api('/api/ai/ask?q=' + encodeURIComponent(q)), loadDVR()]);
     if (token !== searchToken) return;
     $('#search-note').textContent = `✨ Searched for: ${filterText(r.filters)}` + (r.found.length ? '' : ' · nothing found in the next two days');
-    $('#search-results').replaceChildren(...r.found.map(foundCard));
+    showCards(r.found);
   } catch (e) {
     if (token === searchToken) $('#search-note').textContent = e.message;
   }
@@ -92,8 +92,7 @@ $('#ask-btn').addEventListener('click', askGuide);
 
 // Tonight: three picks from the favorite channels (or the first ones), made once an hour.
 function tonightChannels() {
-  const favs = JSON.parse(localStorage.getItem('signalhop.favs') || '[]');
-  return (favs.length ? favs : channels.slice(0, 15).map((c) => c.GuideNumber)).slice(0, 30);
+  return (favs.size ? [...favs] : channels.slice(0, 15).map((c) => c.GuideNumber)).slice(0, 30);
 }
 async function showTonight() {
   const p = $('#ai-tonight');

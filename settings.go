@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io/fs"
 	"log"
+	"maps"
 	"os"
 	"path/filepath"
 	"sync"
@@ -40,13 +41,14 @@ type settings struct {
 type store struct {
 	path   string
 	usable bool
+	why    string // what keeps settings from being saved, when not usable
 
 	mu  sync.Mutex
 	cfg settings
 }
 
 func openStore(dir string) *store {
-	s := &store{path: filepath.Join(dir, "settings.json")}
+	s := &store{path: filepath.Join(dir, "settings.json"), why: "no writable " + dir + " folder"}
 	if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
 		log.Printf("No %s folder mounted: the tuner is found again at every start, and choices made in the page last until restart.", dir)
 		return s
@@ -56,10 +58,12 @@ func openStore(dir string) *store {
 	case errors.Is(err, fs.ErrNotExist):
 	case err != nil:
 		log.Printf("WARNING: cannot read %s (%v); settings will not be saved.", s.path, err)
+		s.why = s.path + " cannot be read"
 		return s
 	case json.Unmarshal(data, &s.cfg) != nil:
 		log.Printf("WARNING: %s is damaged and will not be overwritten. Fix or delete it to save settings again.", s.path)
 		s.cfg = settings{}
+		s.why = s.path + " is damaged; fix or delete it, then restart"
 		return s
 	}
 	if err := writable(dir); err != nil {
@@ -80,7 +84,9 @@ func (s *store) saves() bool {
 func (s *store) get() settings {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.cfg
+	c := s.cfg // update changes these two maps in place; everything else is replaced whole
+	c.Logins, c.Profiles = maps.Clone(c.Logins), maps.Clone(c.Profiles)
+	return c
 }
 
 // update changes the settings in memory and saves them if it can.
@@ -89,7 +95,7 @@ func (s *store) update(change func(*settings)) error {
 	defer s.mu.Unlock()
 	change(&s.cfg)
 	if !s.usable {
-		return errors.New("not saved: no writable /config folder")
+		return errors.New("not saved: " + s.why)
 	}
 	data, _ := json.MarshalIndent(s.cfg, "", "  ")
 	tmp := s.path + ".tmp"

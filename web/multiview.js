@@ -25,21 +25,38 @@ function mvApply(t) {
   t.ccBtn.setAttribute('aria-pressed', t.cc ? 'true' : 'false');
 }
 
+// mvAgain tunes a dropped picture again, as reconnect does in the player (extras.js).
+function mvAgain(t, why) {
+  const token = ++t.token; // one drop can report several errors
+  t.note.hidden = false;
+  if (t.tries >= 6) { t.note.textContent = why + '. Pick the channel again to retry.'; return; }
+  const tries = t.tries + 1;
+  t.note.textContent = `${why}. Trying again (${tries} of 6)…`;
+  setTimeout(() => {
+    if (token !== t.token) return;
+    mvTune(t, t.channel); // counts from zero, as a channel picked by hand does
+    t.tries = tries;
+  }, tries * 2000);
+}
+
 async function mvTune(t, num) {
   const token = ++t.token;
+  t.tries = 0;
   if (t.hls) { t.hls.destroy(); t.hls = null; }
   t.channel = num;
   t.pick.value = num;
   t.note.textContent = 'Tuning ' + num + '…';
   t.note.hidden = false;
+  const old = t.session;
+  t.session = null; // sent once, as in openStream (app.js)
   try {
-    const res = await postJSON('/api/play', { session: t.session, channel: num, quality: 'mobile', audio: 0, pin: sessionStorage.getItem('signalhop.pin') || '' });
+    const res = await postJSON('/api/play', { viewer: t.viewer, session: old, channel: num, quality: 'mobile', audio: 0, pin: sessionStorage.getItem('signalhop.pin') || '' });
     if (token !== t.token) { stop(res.session); return; }
     t.session = res.session;
     if (window.Hls && Hls.isSupported()) {
       t.hls = new Hls({ liveSyncDurationCount: 2 });
       t.hls.on(Hls.Events.ERROR, (_, d) => {
-        if (d.fatal && token === t.token) { t.note.textContent = 'The stream stopped. Pick the channel again to retry.'; t.note.hidden = false; }
+        if (d.fatal && token === t.token) mvAgain(t, 'The stream dropped');
       });
       t.hls.loadSource(res.playlist);
       t.hls.attachMedia(t.video);
@@ -49,7 +66,10 @@ async function mvTune(t, num) {
     mvApply(t);
     t.video.play().catch(() => {});
   } catch (e) {
-    if (token === t.token) { t.note.textContent = e.message; askPin(e, () => mvTune(t, num)); }
+    if (token !== t.token) return;
+    if (e.offline || (t.tries && !/^all tuners are busy|locked|PIN/i.test(e.message))) { mvAgain(t, e.message); return; }
+    t.note.textContent = e.message;
+    askPin(e, () => mvTune(t, num));
   }
 }
 
@@ -63,11 +83,12 @@ function mvChip(label, title, fn) {
 }
 
 function mvTile(num, sound) {
-  const t = { channel: num, sound, cc: ccOn, session: null, hls: null, token: 0 };
+  const t = { channel: num, sound, cc: ccOn, viewer: newViewer(), session: null, hls: null, token: 0, tries: 0 };
   t.el = el('div', 'mv-tile');
   t.video = document.createElement('video');
   t.video.playsInline = true;
-  t.video.addEventListener('playing', () => { t.note.hidden = true; });
+  t.video.addEventListener('playing', () => { t.note.hidden = true; t.tries = 0; });
+  for (const ev of ['error', 'ended']) t.video.addEventListener(ev, () => { if (t.video.getAttribute('src')) mvAgain(t, 'The stream dropped'); });
   t.video.textTracks.addEventListener('addtrack', () => mvApply(t));
   t.note = el('p', 'mv-note');
   t.pick = document.createElement('select');
@@ -82,6 +103,7 @@ function mvTile(num, sound) {
     mvChip('⤢', 'Watch only this channel', () => mvExit(t.channel)),
     mvChip('✕', 'Close this picture', () => mvClose(t)));
   t.el.append(t.video, t.note, bar);
+  mvApply(t);
   return t;
 }
 
@@ -123,11 +145,7 @@ function mvPick(num) {
 function mvEnter() {
   const num = current || localStorage.getItem('signalhop.last') || (orderedChannels()[0] || {}).GuideNumber;
   if (!num) return;
-  teardownPlayer();
-  stopRewind();
-  stop(session);
-  session = null;
-  current = null;
+  halt();
   mv.on = true;
   $('#stage').hidden = true;
   $('#multiview').hidden = false;
@@ -138,8 +156,9 @@ function mvEnter() {
   mvTune(t, num);
 }
 
+// mvExit goes back to one picture: channel num, or the one with sound; false plays nothing.
 function mvExit(num) {
-  const keep = num || (mv.tiles.find((x) => x.sound) || {}).channel;
+  const keep = num === false ? '' : num || (mv.tiles.find((x) => x.sound) || {}).channel;
   mv.tiles.forEach(mvStopTile);
   mv.tiles = [];
   mv.on = false;

@@ -2,6 +2,7 @@ package main
 
 import (
 	"io"
+	"log"
 	"os"
 )
 
@@ -23,10 +24,12 @@ func moveFile(src, dst string) error {
 	if cerr != nil {
 		return cerr // the real reason: no permission, no space, a read-only folder
 	}
-	if _, cerr = io.Copy(out, in); cerr == nil {
-		cerr = out.Close()
-	} else {
-		out.Close()
+	_, cerr = io.Copy(out, in)
+	if cerr == nil {
+		cerr = out.Sync() // on the disk before the original goes
+	}
+	if e := out.Close(); cerr == nil {
+		cerr = e
 	}
 	if cerr == nil {
 		cerr = os.Rename(part, dst)
@@ -35,5 +38,8 @@ func moveFile(src, dst string) error {
 		os.Remove(part)
 		return cerr
 	}
-	return os.Remove(src)
+	if err := os.Remove(src); err != nil {
+		log.Printf("a copy was left behind: %v", err) // the file itself is saved
+	}
+	return nil
 }

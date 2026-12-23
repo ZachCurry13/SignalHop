@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 )
 
 // Pause and rewind. ffmpeg keeps writing one-second chunks and its own short
@@ -66,12 +67,17 @@ func (s *session) dur(n int) float64 {
 	return 1 // chunks are one second long
 }
 
-// livePlaylist is ffmpeg's live playlist moved `delay` seconds into the past.
+// livePlaylist is ffmpeg's live playlist moved `delay` seconds into the past. When a recording
+// has been prepared to its end nothing new comes, but a viewer behind still has to get there:
+// the playlist moves on, a second each second.
 func (s *session) livePlaylist(delay int) ([]byte, error) {
 	s.ts.mu.Lock()
 	defer s.ts.mu.Unlock()
 	if err := s.scan(); err != nil {
 		return nil, err
+	}
+	if s.ended.Load() {
+		delay -= int(time.Since(s.endAt).Seconds())
 	}
 	oldest := max(s.ts.pruned, s.ts.latest-max(s.keep, 6)+1, 0)
 	end, back := s.ts.latest, 0.0
@@ -93,6 +99,16 @@ func (s *session) livePlaylist(delay int) ([]byte, error) {
 		b.WriteString("#EXT-X-ENDLIST\n")
 	}
 	return []byte(b.String()), nil
+}
+
+// age is how many seconds of video there are to go back to: a stream that was kept ready has some already.
+func (s *session) age() int {
+	s.ts.mu.Lock()
+	defer s.ts.mu.Unlock()
+	if s.scan() != nil {
+		return 0
+	}
+	return s.ts.latest + 1 - s.ts.pruned
 }
 
 // prune deletes chunks older than the rewind window.

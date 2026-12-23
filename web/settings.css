@@ -35,6 +35,7 @@
 .set-page .set-group { background: none; border: 0; padding: 0; }
 .set-page .check { margin-top: 0; justify-content: space-between; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
 .set-page .check:has(> input[type="checkbox"]) { flex-direction: row-reverse; }
+.set-page .check > input[type="password"] { flex: none; width: 9em; } /* a PIN */
 .set-page input[type="checkbox"] {
   appearance: none; flex: none; width: 44px; height: 26px; border-radius: 13px; margin: 0; cursor: pointer;
   background: var(--border); position: relative; transition: background .15s;
@@ -61,4 +62,4 @@
   .set-home, .set-pages { padding: max(12px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom)); }
   .set-row { min-height: 56px; }
 }
-.set-page select { max-width: 100%; }
+.set-page select { max-width: 100%; min-width: 0; }

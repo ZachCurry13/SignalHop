@@ -60,6 +60,9 @@ func showCast(ctx context.Context, s show) (castInfo, error) {
 	if err := getJSON(ctx, tvmazeBase+"/singlesearch/shows?embed=cast&q="+url.QueryEscape(s.Title), &sh); err != nil {
 		return castInfo{}, err
 	}
+	if !sameTitle(sh.Name, s.Title) {
+		return castInfo{}, errNotFound
+	}
 	out := castInfo{Title: sh.Name, Source: "tvmaze", Link: sh.URL, Cast: []castMember{}}
 	if m := epRe.FindStringSubmatch(s.EpisodeNumber); m != nil {
 		var ep struct {
@@ -126,7 +129,7 @@ func movieCast(ctx context.Context, s show) (castInfo, error) {
 	if err := getJSON(ctx, wikidataAPI+"?"+q.Encode(), &found); err != nil {
 		return castInfo{}, err
 	}
-	want := time.Unix(s.Airdate, 0).Year()
+	want := time.Unix(s.Airdate, 0).UTC().Year()
 	best, gap := "", 1<<30
 	for _, f := range found.Search {
 		m := filmYear.FindStringSubmatch(f.Description)
@@ -134,12 +137,9 @@ func movieCast(ctx context.Context, s show) (castInfo, error) {
 			continue
 		}
 		y, _ := strconv.Atoi(m[1])
-		d := y - want
-		if s.Airdate == 0 {
-			d = 0
-		}
-		if d < 0 {
-			d = -d
+		d := max(y-want, want-y)
+		if s.Airdate == 0 { // the guide has no date for films from before 1970: the first of those, else any
+			d = min(max(y-1969, 0), 1)
 		}
 		if d < gap {
 			best, gap = f.ID, d

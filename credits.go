@@ -8,8 +8,10 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"strings"
 	"sync"
 	"time"
+	"unicode"
 )
 
 // Cast and credits for the show on now: TVmaze for TV shows, Wikidata for movies. Both
@@ -88,7 +90,7 @@ func getJSON(ctx context.Context, url string, into any) error {
 	req.Header.Set("Accept", "application/json, application/sparql-results+json")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		if ctx.Err() != nil {
+		if errors.Is(err, context.DeadlineExceeded) { // not when the page just stopped asking
 			return context.DeadlineExceeded
 		}
 		return errors.New("the cast service could not be reached")
@@ -104,6 +106,20 @@ func getJSON(ctx context.Context, url string, into any) error {
 		return errors.New("the cast service sent something unexpected")
 	}
 	return nil
+}
+
+// sameTitle compares two titles by their letters and digits. The search answers with its
+// nearest match, which for a local newscast is some other show, with the wrong people.
+func sameTitle(a, b string) bool {
+	plain := func(s string) string {
+		return strings.Map(func(r rune) rune {
+			if unicode.IsLetter(r) || unicode.IsDigit(r) {
+				return unicode.ToLower(r)
+			}
+			return -1
+		}, strings.ReplaceAll(s, "&", "and"))
+	}
+	return plain(a) == plain(b)
 }
 
 var errNotFound = errors.New("No cast list was found for this show")

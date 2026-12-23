@@ -50,16 +50,24 @@ func TestEditRuleReplans(t *testing.T) {
 	root := ramDir(t)
 	dev := fakeTuner(t, `[{"GuideNumber":"5.1","GuideName":"Five"},{"GuideNumber":"7.1","GuideName":"Seven"}]`)
 	d := openDVR(root, dev, newManager(root, dev, time.Minute), &guide{dev: dev})
-	start := time.Now().Add(48 * time.Hour).Unix()
+	start := time.Now().Add(24 * time.Hour).Unix()
+	planned := func(channel string, minutes int64) { // at once, for the answer to the page
+		t.Helper()
+		if jobs := d.view().Jobs; len(jobs) != 1 || jobs[0].Status != "scheduled" || jobs[0].Channel != channel || jobs[0].End != start+minutes*60 {
+			t.Errorf("planned = %+v, want one show on %s", jobs, channel)
+		}
+	}
 	if err := d.addRule(rule{Kind: "time", Channel: "5.1", Start: start, Minutes: 30, Repeat: "once", Title: "Show"}); err != nil {
 		t.Fatal(err)
 	}
+	planned("5.1", 30)
 	var id string
 	d.store.read(func(db *dvrDB) { id = db.Rules[0].ID })
 	five := 5
 	if err := d.editRule(id, rule{Kind: "series", Channel: "7.1", Start: start, Minutes: 45, Repeat: "weekly", Title: "Show 2", After: &five}); err != nil {
 		t.Fatal(err)
 	}
+	planned("7.1", 45)
 	d.store.read(func(db *dvrDB) {
 		r := db.Rules[0]
 		if len(db.Rules) != 1 || r.ID != id || r.Kind != "time" || r.Channel != "7.1" || r.Minutes != 45 || *r.After != 5 {

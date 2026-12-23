@@ -8,7 +8,6 @@ import (
 	"os/exec"
 	"strconv"
 	"sync"
-	"syscall"
 	"time"
 )
 
@@ -79,13 +78,12 @@ func (b *breakWatch) listen(channel string, t *tap) {
 	cmd.Stdin = t
 	out, err := cmd.StderrPipe()
 	if err == nil {
-		err = cmd.Start()
+		err = startLow(cmd)
 	}
 	if err != nil {
 		log.Printf("score bar: break guess unavailable: %v", err)
 		return
 	}
-	syscall.Setpriority(syscall.PRIO_PROCESS, cmd.Process.Pid, 15)
 	watchMarks(io.LimitReader(out, 1<<30), func() {
 		b.mu.Lock()
 		b.mark[channel] = time.Now()

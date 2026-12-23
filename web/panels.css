@@ -10,6 +10,7 @@
 .jump[hidden] { display: none; }
 
 .toasts { position: absolute; left: 12px; bottom: 56px; display: flex; flex-direction: column; gap: 8px; max-width: min(340px, 80%); }
+.dialog .toasts { position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 6; } /* an open screen would hide them (extras.js) */
 .toast {
   background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--warning);
   border-radius: 10px; padding: 10px 12px; font-size: .9rem; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
@@ -28,6 +29,9 @@
 .check select { padding: 4px 6px; background: var(--card); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font: inherit; }
 
 .guide-dialog { width: min(1100px, 96vw); max-height: 90dvh; }
+/* The grid or the results take the height that is left, so only they scroll. A short screen scrolls as a whole. */
+@media (min-height: 600px) { .guide-dialog[open] { display: flex; flex-direction: column; } }
+#ask-btn { align-self: start; }
 .guide-grid { overflow: auto; max-height: 70dvh; font-size: .85rem; }
 .g-row { display: grid; grid-template-columns: 9rem 1fr; border-bottom: 1px solid var(--border); min-width: 640px; }
 .g-head { position: sticky; top: 0; background: var(--panel); color: var(--text-muted); z-index: 1; }
@@ -50,8 +54,8 @@
 .mv-tile { position: relative; aspect-ratio: 16 / 9; background: var(--card); border: 2px solid transparent; border-radius: 8px; overflow: hidden; }
 .mv-tile.sound { border-color: var(--main-button); }
 .mv-tile video { width: 100%; height: 100%; display: block; background: var(--video-backdrop); }
-.mv-bar { position: absolute; top: 6px; left: 6px; right: 6px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.mv-pick { margin-right: auto; max-width: 60%; }
+.mv-bar { position: absolute; top: 6px; left: 6px; right: 6px; display: flex; gap: 6px; align-items: center; }
+.mv-pick { margin-right: auto; max-width: 60%; min-width: 0; }
 .mv-note { position: absolute; left: 0; right: 0; bottom: 8px; margin: 0; text-align: center; color: var(--text-muted); padding: 0 8px; }
 .mv-note[hidden] { display: none; }
 .mv-add { border: 2px dashed var(--border); color: var(--text-muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; font: inherit; }

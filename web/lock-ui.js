@@ -32,10 +32,10 @@ async function saveLock(off) {
   } catch (e) { $('#lock-note').textContent = e.message; }
 }
 
-onPage('lock', async () => {
-  try { lockState = await api('/api/lock'); } catch { /* shown as off */ }
-  lockState.channels = lockState.channels || [];
-  renderLock();
-});
+async function loadLock() {
+  try { lockState = await api('/api/lock'); } catch { /* shown as it was */ }
+}
+loadLock(); // the Settings list and downloads (play-rec.js) need to know
+onPage('lock', () => loadLock().then(renderLock));
 $('#lock-save').addEventListener('click', () => saveLock(false));
 $('#lock-off').addEventListener('click', () => { if (confirm('Turn the channel lock off?')) saveLock(true); });

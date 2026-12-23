@@ -3,7 +3,11 @@
 // the last hours of chunks; the player asks for the live playlist moved `delay`
 // seconds into the past (see timeshift.go). A recording plays the same way from
 // an offset; seeking outside what has been converted restarts it there.
-const tv = { playlist: '', delay: 0, keep: 0, since: 0, rec: null, offset: 0, pausedAt: 0 };
+const OFFERED = 6;   // chunks in each playlist, a second each; a player always begins with the first
+const tv = { playlist: '', delay: 0, keep: 0, since: 0, rec: null, offset: 0, pausedAt: 0, pausedLag: 0, at: 0 };
+let startLag = 4;    // seconds behind the newest chunk at "Live"; measured each time that starts
+let started = false; // the picture has moved since the player was attached
+let clockWas = null; // the picture's own clock when tv.at was last right
 
 function fmtTime(s) {
   s = Math.max(0, Math.round(s));
@@ -14,8 +18,10 @@ function fmtTime(s) {
 // startRewind is called after each successful play with the server's answer.
 function startRewind(res, rec = null, offset = 0) {
   closeClip(); // a new channel or recording ends a cut in progress (clip.js)
-  Object.assign(tv, { playlist: res.playlist, delay: 0, keep: res.rewind || 0, since: Date.now(), rec, offset, pausedAt: 0 });
+  // age: a channel that was kept ready already has some of the past to go back to
+  Object.assign(tv, { playlist: res.playlist, delay: 0, keep: res.rewind || 0, since: Date.now() - (res.age || 0) * 1000, rec, offset, pausedAt: 0, at: offset });
   $('#rewind').hidden = !tv.keep;
+  $('#rw-clip').hidden = !!rec && rec.status === 'recording'; // clips are cut from finished files
   video.controls = !tv.keep; // the browser's own controls would show through behind the rewind bar
   $('#rw-live').hidden = !!rec;
   renderRewind();
@@ -24,42 +30,81 @@ function startRewind(res, rec = null, offset = 0) {
 function stopRewind() { closeClip(); tv.playlist = ''; tv.rec = null; $('#rewind').hidden = true; $('#skip-ad').hidden = true; video.controls = true; }
 
 function age() { return (Date.now() - tv.since) / 1000; }
-function lag() { return hls && hls.latency ? hls.latency : 3; }
-// edge is the media position of the newest chunk: seconds of the recording, or seconds since tuning.
+// lag is how far the picture is behind the newest chunk it could play: more after a pause or a stall.
+// While paused it goes by the clock, because a phone that is locked stops the player's own count.
+function lag() {
+  if (tv.pausedAt) return tv.pausedLag + (Date.now() - tv.pausedAt) / 1000;
+  return hls && hls.latency ? hls.latency : tv.delay ? OFFERED : startLag;
+}
+// oldest and edge are the first and last second ready to play: places in the recording, or seconds since tuning.
+function oldest() { return tv.offset + Math.max(0, age() - tv.keep + 10); } // 10: it is not deleted while it is fetched
 function edge() {
   const e = tv.offset + age();
-  return tv.rec && tv.rec.length ? Math.min(e, tv.rec.length) : e;
+  return tv.rec ? Math.min(e, recEnd()) : e;
 }
-function position() { return Math.max(tv.offset, edge() - tv.delay - lag()); }
-function available() { return Math.min(age(), tv.keep); }
+// recEnd is how long the recording is; one still running grows until its show ends.
+function recEnd() {
+  const r = tv.rec;
+  return r.length || Math.max(1, Math.min(Date.now() / 1000, r.end + 60 * (dvr.settings.padAfter || 0)) - r.began);
+}
+function position() {
+  if (tv.rec) { followClock(); return tv.at; }
+  return Math.max(0, edge() - tv.delay - lag());
+}
+function behindLive() { return edge() - startLag - position(); }
+function available() { return edge() - oldest(); }
+
+// tv.at is the place in a recording. A chunk's number is its second of the stream, so hls.js,
+// which tells the chunk on screen, gives it exactly; for Safari's own player it is worked out
+// once, when the picture starts. In between it goes by the picture's own clock: it stands still
+// while the stream stalls or is gone, so captions, clips, resuming and reconnecting stay right.
+function onChunk(frag) {
+  if (!tv.rec) return;
+  tv.at = tv.offset + frag.sn + video.currentTime - frag.start;
+  clockWas = video.currentTime;
+}
+video.addEventListener('emptied', () => { started = false; clockWas = null; });
+video.addEventListener('playing', () => { started = true; });
+function followClock() {
+  if (!started || (hls && !hls.latency && video.currentTime < 2)) return; // hls.js knows its lag a moment later
+  if (clockWas === null) {
+    if (!tv.delay) startLag = lag();
+    tv.at = Math.max(tv.offset, tv.offset + age() - tv.delay - lag());
+  } else if (video.currentTime > clockWas) {
+    tv.at += video.currentTime - clockWas;
+  }
+  clockWas = video.currentTime;
+}
 
 function reattach() {
   teardownPlayer();
-  attach(tv.playlist + '?delay=' + Math.round(tv.delay));
+  attach(tv.playlist + '?delay=' + tv.delay);
 }
 
 // seekTo moves to a media position; inside the kept chunks it is quick, otherwise a recording restarts there.
 function seekTo(target) {
-  const d = edge() - target - lag();
-  if (tv.rec && (d < 0 || target < edge() - available())) {
+  target = tv.rec ? Math.min(target, recEnd() - 5) : Math.max(target, oldest());
+  const back = Math.round(age()) - Math.floor(target - tv.offset) - OFFERED; // puts the target's chunk first
+  if (tv.rec && (back < 0 || target < oldest())) {
     playRecording(tv.rec, Math.max(0, target));
     return;
   }
-  tv.delay = Math.max(0, Math.min(available(), d));
+  tv.delay = Math.max(0, back);
+  tv.at = target;
   reattach();
 }
 
 function renderRewind() {
   if (!tv.playlist) return;
   const pos = position();
-  const total = tv.rec ? (tv.rec.length || edge()) : available();
-  const start = tv.rec ? 0 : edge() - available();
+  const total = tv.rec ? recEnd() : available();
+  const start = tv.rec ? 0 : oldest();
   const frac = total > 0 ? (pos - start) / total : 1;
   $('#rw-pos').style.left = `calc(${Math.min(100, Math.max(0, frac * 100))}% - 2px)`;
-  $('#rw-buf').style.left = tv.rec ? `${(Math.max(0, edge() - available()) / Math.max(1, total)) * 100}%` : '0';
+  $('#rw-buf').style.left = tv.rec ? `${(oldest() / Math.max(1, total)) * 100}%` : '0';
   $('#rw-buf').style.width = tv.rec ? `${(available() / Math.max(1, total)) * 100}%` : '100%';
   $('#rw-track').setAttribute('aria-valuenow', Math.round(frac * 100));
-  const behind = edge() - lag() - pos;
+  const behind = behindLive();
   $('#rw-time').textContent = tv.rec ? `${fmtTime(pos)} / ${fmtTime(total)}` : behind < 5 ? 'Live' : '−' + fmtTime(behind);
   $('#rw-pause').textContent = video.paused ? '▶' : '⏸';
   $('#rw-pause').setAttribute('aria-label', video.paused ? 'Play' : 'Pause');
@@ -80,31 +125,43 @@ $('#skip-ad').addEventListener('click', (e) => seekTo(Number(e.target.dataset.to
 $('#rw-track').addEventListener('click', (e) => {
   const box = e.currentTarget.getBoundingClientRect();
   const frac = (e.clientX - box.left) / box.width;
-  const total = tv.rec ? (tv.rec.length || edge()) : available();
-  seekTo((tv.rec ? 0 : edge() - available()) + frac * total);
+  const total = tv.rec ? recEnd() : available();
+  seekTo((tv.rec ? 0 : oldest()) + frac * total);
 });
 $('#rw-track').addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft') { e.preventDefault(); seekTo(position() - 10); }
   if (e.key === 'ArrowRight') { e.preventDefault(); seekTo(position() + 30); }
 });
 
-// After a pause the player has fallen behind by the paused time: keep that place.
-video.addEventListener('pause', () => { if (tv.playlist) tv.pausedAt = Date.now(); renderRewind(); });
+// carriesOn: after a short pause nothing has to be done. The player went on loading meanwhile, up
+// to 30 seconds ahead, so what comes next is at hand or still offered.
+function carriesOn() {
+  if (!hls) return Date.now() - tv.pausedAt < 2000;
+  const b = video.buffered;
+  return hls.loadingEnabled && b.length > 0 && lag() - (b.end(b.length - 1) - video.currentTime) < OFFERED - 2;
+}
+// After a longer one the player has fallen behind by the paused time: keep that place.
+video.addEventListener('pause', () => {
+  if (tv.playlist) { tv.pausedLag = lag(); tv.pausedAt = Date.now(); }
+  renderRewind();
+});
 video.addEventListener('play', () => {
   if (!tv.playlist || !tv.pausedAt) return;
-  const paused = (Date.now() - tv.pausedAt) / 1000;
-  tv.pausedAt = 0;
-  if (paused > 2) {
-    tv.delay = Math.min(available(), tv.delay + paused);
-    reattach();
-  }
+  const p = position();
+  if (tv.rec && p > recEnd() - 1) playRecording(tv.rec); // it had ended: from the start
+  else if (carriesOn()) tv.pausedAt = 0;
+  else seekTo(p);
 });
-setInterval(renderRewind, 1000);
+setInterval(() => { followClock(); renderRewind(); }, 1000);
 
 // Recordings remember where playback stopped.
 setInterval(() => {
-  if (tv.rec && !video.paused) {
+  if (tv.rec && started && !video.paused) {
     postJSON(`/api/dvr/jobs/${tv.rec.id}/position`, { position: Math.round(position()), profile: profileName }).catch(() => {});
   }
 }, 15000);
-video.addEventListener('ended', () => { if (tv.rec) showOverlay({ hint: `End of ${tv.rec.title}.` }); });
+video.addEventListener('ended', () => {
+  if (!tv.rec) return;
+  tv.at = recEnd();
+  showOverlay({ hint: `End of ${tv.rec.title}.` });
+});

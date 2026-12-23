@@ -1,6 +1,7 @@
 package main
 
 import (
+	"maps"
 	"net/http"
 	"regexp"
 )
@@ -14,7 +15,7 @@ type profile struct {
 
 var profileRe = regexp.MustCompile(`^[\p{L}0-9 ]{1,20}$`)
 
-func registerProfiles(mux *http.ServeMux, st *store) {
+func registerProfiles(mux *http.ServeMux, st *store, d *dvr) {
 	mux.HandleFunc("GET /api/profiles", func(w http.ResponseWriter, _ *http.Request) {
 		p := st.get().Profiles
 		if p == nil {
@@ -44,23 +45,36 @@ func registerProfiles(mux *http.ServeMux, st *store) {
 			}
 		}
 		var out map[string]profile
+		full := false
 		err := st.update(func(s *settings) {
 			if s.Profiles == nil {
 				s.Profiles = map[string]profile{}
 			}
 			if _, ok := s.Profiles[req.Name]; !ok && !req.Remove && len(s.Profiles) >= 10 {
-				return // 10 at most; the page shows them all
+				full = true
+				return
 			}
 			if req.Remove {
 				delete(s.Profiles, req.Name)
 			} else {
 				s.Profiles[req.Name] = req.profile
 			}
-			out = s.Profiles
+			out = maps.Clone(s.Profiles) // sent after the lock is let go
 		})
+		if full {
+			jsonError(w, http.StatusConflict, "10 people at most; remove one first")
+			return
+		}
 		if err != nil {
 			jsonError(w, http.StatusInternalServerError, err.Error())
 			return
+		}
+		if req.Remove && d != nil { // someone new with this name starts fresh
+			saveIgnoringDamage(d.store.update(func(db *dvrDB) {
+				for _, j := range db.Jobs {
+					delete(j.Positions, req.Name)
+				}
+			}))
 		}
 		writeJSON(w, http.StatusOK, out)
 	})

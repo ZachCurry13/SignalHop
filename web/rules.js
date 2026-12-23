@@ -62,9 +62,9 @@ function editRule(r, row) {
     e.preventDefault();
     try {
       dvr = await api(`/api/dvr/rules/${r.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...read(), priority: Number(prio.value), before: padValue(before), after: padValue(after) }) });
-      msg('Saved. Upcoming recordings were planned again.');
+      toast('rec', 'Saved. Upcoming recordings were planned again.', 'info');
       renderRecordings();
-    } catch (err) { msg(err.message); }
+    } catch (err) { toast('rec', err.message); }
   });
   row.replaceWith(form);
   form.querySelector('select, input').focus();
@@ -75,8 +75,8 @@ $('#kw-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   try {
     dvr = await postJSON('/api/dvr/rules', { kind: 'keyword', title: $('#kw-words').value, sportsOnly: $('#kw-sports').value === 'true', priority: Number($('#kw-prio').value) });
-    msg(`Shows with "${$('#kw-words').value}" in the next two days will be recorded, and new ones as the guide adds them.`);
+    toast('rec', `Shows with "${$('#kw-words').value}" in the next two days will be recorded, and new ones as the guide adds them.`, 'info');
     $('#kw-words').value = '';
     renderRecordings();
-  } catch (err) { msg(err.message); }
+  } catch (err) { toast('rec', err.message); }
 });

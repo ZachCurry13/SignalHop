@@ -3,6 +3,7 @@
 const searchBox = $('#guide-search');
 let searchTimer = 0;
 let searchToken = 0;
+let found = []; // the shows on the cards: what the last search, or ✨ Ask (ai.js), found
 
 function chName(num) { const c = channels.find((x) => x.GuideNumber === num); return c ? `${num} ${c.GuideName}` : num; }
 
@@ -13,18 +14,15 @@ function airDay(unix) {
   return `${day} ${clock(unix)}`;
 }
 
-function planned(a) {
-  return dvr.jobs.some((j) => j.channel === a.channel && j.start === a.start && ['scheduled', 'recording'].includes(j.status));
-}
-
 function foundCard(f) {
   const card = el('div', 'found');
   const head = el('div', 'found-head');
   const name = el('div');
   name.append(el('b', null, f.title), el('span', 'hint', ` · ${f.movie ? 'movie' : f.seriesId ? 'series' : 'show'} · ${f.airings.length} airing${f.airings.length > 1 ? 's' : ''}`));
   const acts = el('div', 'acts');
-  const run = (fn) => async () => { try { await fn(); } catch (e) { $('#search-note').hidden = false; $('#search-note').textContent = e.message; } runSearch(); };
-  if (dvr.enabled && f.seriesId) {
+  // run does what a button says, then draws the cards again with what is planned now
+  const run = (fn) => async () => { try { await fn(); } catch (e) { toast('rec', e.message); } showCards(found); };
+  if (dvr.enabled && f.seriesId && !f.movie) {
     for (const [label, newOnly] of [['Series: new', true], ['Series: all', false]]) {
       const b = btn(label, run(async () => {
         dvr = await postJSON('/api/dvr/rules', { kind: 'series', seriesId: f.seriesId, newOnly });
@@ -47,10 +45,11 @@ function foundCard(f) {
     if (a.first) what.append(el('span', 'new', ' new'));
     const side = el('span', 'acts');
     if (a.start <= now) side.append(btn('▶ Watch', () => { guideDlg.close(); play(a.channel); }));
-    if (planned(a)) {
-      const s = el('span', 'hint', 'Scheduled');
+    const job = planFor(a.channel, a.start);
+    if (job) {
+      const s = el('span', 'hint', job.status === 'recording' ? 'Recording' : 'Scheduled');
       s.prepend(el('span', 'rec-dot'));
-      side.append(s);
+      side.append(s, btn(job.status === 'recording' ? 'Stop' : 'Cancel', run(() => unplan(job))));
     } else if (!dvr.enabled) {
       side.append(el('span', 'hint', 'Recording is off'));
     } else if (dvr.enabled) {
@@ -62,12 +61,26 @@ function foundCard(f) {
     row.append(what, side);
     return row;
   });
-  card.append(...rows.slice(0, 3));
-  if (rows.length > 3) {
-    const more = btn(`+ ${rows.length - 3} more`, () => { more.replaceWith(...rows.slice(3)); });
+  card.append(...rows.slice(0, f.all ? rows.length : 3));
+  if (rows.length > 3 && !f.all) {
+    const more = btn(`+ ${rows.length - 3} more`, () => { f.all = true; more.replaceWith(...rows.slice(3)); });
     card.append(more);
   }
   return card;
+}
+
+function showCards(shows) {
+  found = shows;
+  $('#search-results').replaceChildren(...found.map(foundCard));
+}
+
+// searchView shows what was found, or the grid.
+function searchView(on) {
+  for (const id of ['#guide-grid', '#guide-note']) $(id).hidden = on;
+  for (const id of ['#search-results', '#search-note']) $(id).hidden = !on;
+  for (const b of $('#guide-kinds').children) b.setAttribute('aria-pressed', String(b.dataset.kind === browseKind));
+  for (const b of $('#guide-jumps').children) b.setAttribute('aria-pressed', String(!on && Number(b.dataset.from) === guideFrom));
+  if (!searchBox.value.trim()) $('#ask-btn').hidden = true;
 }
 
 // Browse buttons: the guide's own kinds (guide_search.go), shown like a search.
@@ -81,28 +94,26 @@ $('#guide-kinds').replaceChildren(...['Movies', 'Sports', 'News', 'Kids'].map((k
 async function runSearch() {
   const q = searchBox.value.trim();
   if (q) browseKind = '';
-  for (const b of $('#guide-kinds').children) b.setAttribute('aria-pressed', String(b.dataset.kind === browseKind));
   const searching = q.length >= 2 || !!browseKind;
-  $('#guide-grid').hidden = searching;
-  $('#guide-note').hidden = searching;
-  $('#search-results').hidden = !searching;
-  $('#search-note').hidden = !searching;
+  searchView(searching);
   if (!searching) return;
   const token = ++searchToken;
   $('#search-note').textContent = 'Searching…';
   try {
     const query = browseKind ? 'kind=' + browseKind : 'q=' + encodeURIComponent(q);
-    const [found] = await Promise.all([api('/api/guide/search?' + query), loadDVR()]);
+    const [shows] = await Promise.all([api('/api/guide/search?' + query), loadDVR()]);
     if (token !== searchToken) return;
+    showCards(shows);
     $('#search-note').textContent = (found.length
-      ? `${found.length} ${browseKind ? browseKind.toLowerCase() : 'show'}${browseKind ? '' : found.length > 1 ? 's' : ''} found in the next two days`
+      ? `${browseKind ? `${browseKind}: ${found.length}` : `${found.length === 40 ? 'The first ' : ''}${found.length} show${found.length > 1 ? 's' : ''}`} found in the next two days`
       : 'Nothing found in the next two days. The free guide reaches about two days ahead.')
       + (dvr.enabled ? '' : '. ' + (dvr.off || 'Recording is off.'));
-    $('#search-results').replaceChildren(...found.map(foundCard));
   } catch (e) {
     if (token === searchToken) $('#search-note').textContent = e.message;
   }
 }
 
+// endSearch goes back to the grid.
+function endSearch() { searchBox.value = ''; browseKind = ''; runSearch(); }
 searchBox.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 300); });
-guideDlg.addEventListener('close', () => { searchBox.value = ''; browseKind = ''; runSearch(); });
+guideDlg.addEventListener('close', endSearch);

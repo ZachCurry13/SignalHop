@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -31,14 +32,37 @@ func adTotal(ads [][2]float64) float64 {
 	return t
 }
 
-// runLow runs ffmpeg at low CPU priority so live viewers and recordings come first.
-func runLow(ctx context.Context, args []string) error {
-	cmd := exec.CommandContext(ctx, "ffmpeg", args...)
+// startLow starts a program at low CPU priority, so live viewers and recordings come first.
+func startLow(cmd *exec.Cmd) error {
 	if err := cmd.Start(); err != nil {
 		return err
 	}
 	syscall.Setpriority(syscall.PRIO_PROCESS, cmd.Process.Pid, 15)
-	if err := cmd.Wait(); err != nil {
+	return nil
+}
+
+// tail keeps the end of a program's output, to log it when the program fails.
+type tail struct{ b []byte }
+
+func (t *tail) Write(p []byte) (int, error) {
+	t.b = append(t.b, p...)
+	t.b = t.b[max(0, len(t.b)-2048):]
+	return len(p), nil
+}
+
+// runLow runs ffmpeg at low CPU priority; its last words go to the log when it fails.
+func runLow(ctx context.Context, args []string) error {
+	cmd := exec.CommandContext(ctx, "ffmpeg", args...)
+	var out tail
+	cmd.Stderr = &out
+	err := startLow(cmd)
+	if err == nil {
+		err = cmd.Wait()
+	}
+	if err != nil {
+		if ctx.Err() == nil {
+			log.Printf("ffmpeg: %v: %s", err, strings.TrimSpace(string(out.b)))
+		}
 		return fmt.Errorf("conversion failed: %w", err)
 	}
 	return nil
@@ -51,8 +75,12 @@ func captions(ctx context.Context, raw, out string) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Minute)
 	defer cancel()
-	err := exec.CommandContext(ctx, "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi",
-		"-i", "movie='"+raw+"'[out0+subcc]", "-map", "0:s?", "-c:s", "srt", out).Run()
+	cmd := exec.CommandContext(ctx, "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi",
+		"-i", "movie='"+raw+"'[out0+subcc]", "-map", "0:s?", "-c:s", "srt", out)
+	err := startLow(cmd)
+	if err == nil {
+		err = cmd.Wait()
+	}
 	if fi, e := os.Stat(out); err != nil || e != nil || fi.Size() == 0 {
 		os.Remove(out) // no captions in this broadcast
 	}

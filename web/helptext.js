@@ -12,7 +12,7 @@ const HELP = [
     <tr><td>Swipe ← →</td><td>On a phone: swipe on the picture to change channel</td></tr>
   </table>`],
   ['📺 Watching TV', `<p>Tap a channel in the list (on a phone, the list is below the picture). The last channel opens again next time.</p>
-    <p><b>High</b> is full quality; <b>Mobile</b> uses less data, for phones or slow Wi-Fi. <b>Audio</b> sends only the sound (about 1/30th of the data of High), for slow connections or listening with the screen off. If the picture keeps stopping on High, SignalHop offers Mobile.</p>
+    <p><b>High</b> is full quality; <b>Mobile</b> uses less data, for phones or slow Wi-Fi. <b>Audio</b> sends only the sound (about 1/30th of the data of High), for slow connections or listening with the screen off. If the picture keeps stopping, SignalHop offers the next lower one. If it stops altogether, SignalHop tries again by itself for about 45 seconds.</p>
     <p><b>CC</b> turns on captions and <b>Audio</b> picks another language, when the channel has them. <b>↩</b> goes back to the previous channel.</p>
     <p><b>Sleep</b> stops the TV after 30, 60 or 90 minutes, or when the show ends. <b>PiP</b> keeps a small picture on top of other windows.</p>`],
   ['⭐ Favorites and hidden channels', `<p><b>Favorite:</b> tap ☆ next to a channel. Favorites stay at the top of the list.</p>
@@ -24,18 +24,19 @@ const HELP = [
     <p>The search box at the top of the Guide finds a show in the next two days, which is as far as the free guide reaches. Each airing has a <b>Record</b> button.</p>`],
   ['⏸ Pause and rewind', `<p>The bar under the picture pauses live TV (⏸), jumps back 10 seconds or ahead 30, and <b>Live</b> catches up. Tap anywhere on the bar to jump there.</p>
     <p>You can go back up to 3½ hours when a recordings folder is set up, otherwise 10 minutes. A paused channel keeps its tuner.</p>`],
-  ['● Recording and series', `<p><b>● Record</b> (on the picture) saves the show that is on now, to the end. In the Guide, tap a show for <b>Record this show</b> or <b>Record series</b> (new episodes only, or every episode once).</p>
+  ['● Recording and series', `<p><b>● Record</b> (on the picture) saves the show that is on now, to the end. After a minute of watching, it also offers to keep the part you already watched. In the Guide, tap a show for <b>Record this show</b> or <b>Record series</b> (new episodes only, or every episode once).</p>
     <p><b>Recordings</b> lists what was recorded, what is planned and your rules. <b>Rules</b> records a channel at a set time, once, daily, on weekdays or weekly.</p>
     <p><b>Follow a team, or record by words</b> (in Recordings → Rules) records every game with a team's name, or every show with words like <i>Christmas</i>, on any channel.</p>
-    <p><b>Edit</b> on a rule changes it: the channel, time, how many episodes to keep, how early to start and how late to end, and its priority when tuners run out.</p>
-    <p><b>Continue watching</b> at the top of Recordings picks up where you stopped. <b>Download…</b> saves a recording, full size or smaller for a phone.</p>
+    <p><b>Edit</b> on a rule changes it: the channel, time, how many episodes to keep, how early to start and how late to end, and its priority when tuners run out. When a station moves a planned show, the recording follows.</p>
+    <p><b>Continue watching</b> at the top of Recordings picks up where you stopped. <b>Download…</b> saves a recording on your phone or computer, full size or smaller for a phone.</p>
+    <p><b>✂ Clip</b> (in the bar under the picture) cuts a part out of live TV or a recording: move the picture to where it starts and tap <b>Start here</b>, move to where it ends and tap <b>End here</b>, then <b>Save clip</b>. <b>Save to phone</b> gets it as an MP4; it is also in Recordings, marked <b>✂ Clip</b>.</p>
     <p>Recordings are saved in the recordings folder in the layout Plex, Jellyfin and Emby read, and by default shrunk to AV1. <b>Skip ad</b> appears where an ad break was guessed; it is not always right. <b>Skip intro</b> and <b>Skip credits</b> appear once two recordings of a show exist: their theme and end music are compared. <b>⚙ Settings → Recording → Library folders</b> picks where shows and movies go.</p>
     <p>A recording takes a tuner when it needs one. A minute before, anyone watching the channel it will stop sees a warning.</p>`],
   ['🧹 Cleanup, library refresh and alerts', `<p>All three are in <b>⚙ Settings</b> (Cleanup and space, Plex, Jellyfin or Emby, and Alerts) and are off until turned on. Changes save at once; the steps for finding a Plex token are next to it.</p>
-    <p><b>Cleanup</b> deletes the oldest recordings when free space is low, and recordings watched to the end 30 days later. What it deleted is listed under <b>Recorded → Cleaned up</b>.</p>
+    <p><b>Cleanup</b> deletes the oldest recordings when free space is low, and recordings watched to the end 30 days later. It never deletes clips. What it deleted is listed under <b>Recorded → Cleaned up</b>.</p>
     <p><b>Library refresh</b> tells Plex, Jellyfin or Emby about each new recording, so it shows up there within a minute. <b>Test</b> checks the address and key.</p>
     <p><b>Alerts</b> send a message to your phone (with the free ntfy app) when a recording fails or is missed, or the disk is nearly full.</p>`],
-  ['🔲 Multiview', `<p><b>Multiview</b> shows channels side by side: two on a two-tuner model, up to four on a four-tuner model.</p>
+  ['🔲 Multiview', `<p><b>Multiview</b> shows channels side by side: two on a two-tuner model, up to four on a four-tuner model. On a phone, it is in <b>⚙ Settings</b>.</p>
     <p>Tap 🔊 on the picture you want to hear. <b>CC</b> turns captions on for that picture only, <b>⤢</b> goes back to one channel, and <b>✕</b> closes a picture. Channels tapped in the list go to the picture with sound.</p>`],
   ['📺 TVs, other apps and casting', `<p><b>TV remote mode</b> is a page for a TV's web browser, used with the remote's arrows and OK. LG, Fire TV and Sony TV browsers open it by themselves; the button below turns it on for this device. LG TVs can also install the SignalHop app from the release page; on a rooted LG TV, the README's one-line setup command installs it, saves this address, and keeps the app updated at each TV start.</p>
     <p><b>Watch in other apps</b> (⚙ Settings → Other apps) gives links for VLC, Kodi, TiviMate and similar apps. Anyone with the links can watch, so keep them at home.</p>
@@ -53,8 +54,8 @@ const HELP = [
     <p><b>Stats for nerds</b> (⚙ Settings → Playback) shows the broadcast's resolution, sound and bitrate, the signal, and what this device plays.</p>
     <p>If SignalHop is down, the installed app still opens and offers each channel in the <b>VLC</b> app, straight from the tuner.</p>`],
   ['🏈 Score, lock, backup', `<p>During an NFL, college, NBA, WNBA, NHL or MLB game, a <b>score bar</b> shows during what looks like an ad break (a guess, so it can miss one) and for 10 seconds when you tap the picture (<b>Info</b> on a TV remote). <b>⚙ Settings → Playback</b> can show it the whole game, or turn it off.</p>
-    <p><b>🔒 Lock channels with a PIN</b> (same place) asks for the PIN before those channels or their recordings play, on every device. On a TV, type it with the number buttons, then OK.</p>
-    <p><b>💾 Back up or restore settings</b> saves favorites, people, display choices and recording rules in one file.</p>`],
+    <p><b>🔒 Channel lock</b> (⚙ Settings → Channel lock) asks for the PIN before those channels or their recordings play, on every device. On a TV, type it with the number buttons, then OK.</p>
+    <p><b>💾 Back up or restore</b> (in ⚙ Settings) saves favorites, people, display choices and recording rules in one file.</p>`],
 ];
 
 const TOUR = [

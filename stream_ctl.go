@@ -1,6 +1,43 @@
 package main
 
-import "time"
+import (
+	"context"
+	"time"
+)
+
+// opening is a start that is still under way.
+type opening struct {
+	cancel context.CancelFunc
+	done   chan struct{}
+}
+
+// turn lets a viewer start one thing at a time: a newer pick ends the one still under way and
+// waits until its tuner is free. Without it a few quick channel changes held every tuner
+// themselves, and the last was refused. Call the function it returns once the start is over.
+func (m *manager) turn(ctx context.Context, viewer string) (context.Context, func()) {
+	ctx, cancel := context.WithCancel(ctx)
+	if viewer == "" { // a page from before 1.17, still open
+		return ctx, cancel
+	}
+	me := &opening{cancel, make(chan struct{})}
+	m.mu.Lock()
+	prev := m.opening[viewer]
+	m.opening[viewer] = me
+	m.mu.Unlock()
+	if prev != nil {
+		prev.cancel()
+		<-prev.done
+	}
+	return ctx, func() {
+		cancel()
+		close(me.done)
+		m.mu.Lock()
+		if m.opening[viewer] == me {
+			delete(m.opening, viewer)
+		}
+		m.mu.Unlock()
+	}
+}
 
 // touch marks a session as watched; false if it no longer exists.
 func (m *manager) touch(id string) bool {

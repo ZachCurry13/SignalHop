@@ -27,7 +27,7 @@ type dvrView struct {
 var dvrOff string
 
 func (d *dvr) view() dvrView {
-	v := dvrView{Enabled: true, Free: d.freeSpace()}
+	v := dvrView{Enabled: true, Free: d.freeSpace(), Jobs: []job{}, Rules: []rule{}} // [] when empty, never null
 	d.store.read(func(db *dvrDB) {
 		v.Settings = db.Settings
 		for _, j := range db.Jobs {
@@ -63,12 +63,12 @@ func userText(s string) string {
 func registerDVR(mux *http.ServeMux, d *dvr) {
 	registerDownload(mux, d)
 	registerClip(mux, d)
-	mux.HandleFunc("GET /api/dvr", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("GET /api/dvr", func(w http.ResponseWriter, r *http.Request) {
 		if d == nil {
-			writeJSON(w, http.StatusOK, dvrView{Off: dvrOff, Found: foundFolders()})
+			writeJSON(w, http.StatusOK, dvrView{Jobs: []job{}, Rules: []rule{}, Off: dvrOff, Found: foundFolders()})
 			return
 		}
-		writeJSON(w, http.StatusOK, d.view())
+		writeLong(w, r, d.view())
 	})
 	if d == nil {
 		return
@@ -188,7 +188,7 @@ func registerDVR(mux *http.ServeMux, d *dvr) {
 				} else {
 					j.Position = req.Position
 				}
-				if j.Watched == 0 && j.Length > 0 && req.Position >= j.Length-120 { // the last two minutes count as the end
+				if j.Watched == 0 && j.Length > 0 && req.Position >= j.Length-min(120, j.Length/10) { // near enough to the end
 					j.Watched = time.Now().Unix()
 				}
 			}
@@ -204,7 +204,7 @@ func registerDVR(mux *http.ServeMux, d *dvr) {
 			jsonError(w, http.StatusBadRequest, "format must be av1 or original")
 			return
 		}
-		req.PadBefore, req.PadAfter = clamp(req.PadBefore, 0, 30), clamp(req.PadAfter, 0, 60)
+		req.PadBefore, req.PadAfter = clamp(req.PadBefore, 0, 60), clamp(req.PadAfter, 0, 60)
 		req.LowSpaceGB = clamp(req.LowSpaceGB, 1, 100000)
 		reply(w, d.store.update(func(db *dvrDB) {
 			req.TVFolder, req.MovieFolder = db.Settings.TVFolder, db.Settings.MovieFolder // set by /api/dvr/folders

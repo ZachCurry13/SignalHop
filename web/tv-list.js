@@ -40,10 +40,11 @@ function renderChannels() {
 function renderRecordings() {
   api('/api/dvr').then(function (d) {
     dvr = d;
+    if (side.view !== 'recordings') return; // closed or changed while this loaded
     var list = $('list');
     list.innerHTML = '';
     list.appendChild(group('Recordings · Back returns to channels'));
-    var done = (d.jobs || []).filter(function (j) { return j.status === 'done'; }).reverse();
+    var done = (d.jobs || []).filter(function (j) { return j.status === 'done' || (j.raw && (j.status === 'recording' || j.status === 'processing')); }).reverse();
     var part = done.filter(function (j) { return j.position > 30 && !j.watched; });
     if (part.length) { // Continue watching first, then everything
       list.appendChild(group('Continue watching'));
@@ -54,7 +55,7 @@ function renderRecordings() {
     }
     done.forEach(function (j) {
       var when = new Date(j.start * 1000).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-      list.appendChild(item(j.title + (j.episodeNumber ? ' · ' + j.episodeNumber : ''), when + (j.position > 30 ? ' · resumes' : ''), function () { playRecording(j); closeSide(); }));
+      list.appendChild(item(j.title + (j.episodeNumber ? ' · ' + j.episodeNumber : ''), (/^Clips\//.test(j.file) ? '✂ Clip · ' : '') + when + (j.status === 'recording' ? ' · ● recording now' : j.position > 30 ? ' · resumes' : ''), function () { playRecording(j); closeSide(); }));
     });
     if (!done.length) list.appendChild(group(d.enabled ? 'Nothing recorded yet.' : 'Recording is off on this SignalHop.'));
     side.at = 0;
@@ -82,7 +83,10 @@ function mark() {
   if (!t.length || $('side').hidden) return;
   side.at = Math.max(0, Math.min(side.at, t.length - 1));
   t[side.at].classList.add('focus');
-  if (side.zone === 'list') t[side.at].scrollIntoView(false);
+  if (side.zone === 'list') { // kept in the middle, so what comes next shows too
+    var list = $('list'), b = t[side.at].getBoundingClientRect();
+    list.scrollTop += (b.top + b.bottom) / 2 - list.getBoundingClientRect().top - list.clientHeight / 2;
+  }
 }
 // sideKey handles a remote key while the panel is open.
 function sideKey(k) {
@@ -121,8 +125,6 @@ setInterval(remindTV, 60000);
 
 // Where a recording stopped, so Recordings and the page can resume it (every 15 seconds while playing).
 setInterval(function () {
-  if (!live.rec || video.paused || !session) return;
-  var p = live.offset + (video.currentTime || 0);
-  if (live.rec.length) p = Math.min(p, live.rec.length);
-  api('/api/dvr/jobs/' + live.rec.id + '/position', { position: Math.round(p) }).catch(function () {});
+  if (!live.rec || video.paused || clockWas === null) return;
+  api('/api/dvr/jobs/' + live.rec.id + '/position', { position: Math.round(recTime()) }).catch(function () {});
 }, 15000);
