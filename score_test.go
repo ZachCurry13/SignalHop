@@ -29,6 +29,9 @@ func TestScore(t *testing.T) {
 	scoreBase = srv.URL + "/"
 	defer func() { scoreBase = old }()
 	s := show{Title: "NFL Football", EpisodeTitle: "Minnesota Vikings at Chicago Bears"}
+	if leagueOf(show{Title: "Women's College Basketball"}) != "basketball/womens-college-basketball" {
+		t.Error("a women's game would show a men's score")
+	}
 	if leagueOf(s) != "football/nfl" || leagueOf(show{Title: "College Football"}) != "football/college-football" {
 		t.Fatal("league")
 	}
