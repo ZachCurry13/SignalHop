@@ -1,7 +1,9 @@
 package main
 
 import (
+	"cmp"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -37,33 +39,41 @@ func byKind(all map[string][]program, kind string, now time.Time) []found {
 	return groupShows(all, now, func(_ string, p program) bool { return contains(p.Filter, kind) })
 }
 
+// airings lists the shows that match and have not ended, soonest first; of two at the same time, the lower channel.
+func airings(all map[string][]program, now time.Time, match func(ch string, p program) bool) []airing {
+	var out []airing
+	for ch, progs := range all {
+		for _, p := range progs {
+			if p.End > now.Unix() && match(ch, p) {
+				out = append(out, airing{program: p, Channel: ch})
+			}
+		}
+	}
+	slices.SortFunc(out, func(a, b airing) int {
+		return cmp.Or(cmp.Compare(a.Start, b.Start), cmp.Compare(len(a.Channel), len(b.Channel)), cmp.Compare(a.Channel, b.Channel))
+	})
+	return out
+}
+
 // groupShows collects the airings that match, grouped by show, soonest first.
 func groupShows(all map[string][]program, now time.Time, match func(ch string, p program) bool) []found {
 	byKey := map[string]*found{}
 	var order []*found
-	for ch, progs := range all {
-		for _, p := range progs {
-			if p.End <= now.Unix() || !match(ch, p) {
-				continue
-			}
-			key := p.SeriesID
-			if key == "" {
-				key = "t:" + strings.ToLower(p.Title)
-			}
-			f := byKey[key]
-			if f == nil {
-				f = &found{Title: p.Title, SeriesID: p.SeriesID, Movie: p.movie()}
-				byKey[key] = f
-				order = append(order, f)
-			}
-			f.Airings = append(f.Airings, airing{program: p, Channel: ch})
+	for _, a := range airings(all, now, match) {
+		key := a.SeriesID
+		if key == "" {
+			key = "t:" + strings.ToLower(a.Title)
+		}
+		f := byKey[key]
+		if f == nil {
+			f = &found{Title: a.Title, SeriesID: a.SeriesID, Movie: a.movie()}
+			byKey[key] = f
+			order = append(order, f)
+		}
+		if len(f.Airings) < 30 {
+			f.Airings = append(f.Airings, a)
 		}
 	}
-	for _, f := range order {
-		sort.Slice(f.Airings, func(i, j int) bool { return f.Airings[i].Start < f.Airings[j].Start })
-		f.Airings = f.Airings[:min(len(f.Airings), 30)]
-	}
-	sort.Slice(order, func(i, j int) bool { return order[i].Airings[0].Start < order[j].Airings[0].Start })
 	out := make([]found, 0, min(len(order), 40))
 	for _, f := range order[:min(len(order), 40)] {
 		out = append(out, *f)

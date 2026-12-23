@@ -23,6 +23,27 @@ func TestKeywordRule(t *testing.T) {
 	}
 }
 
+// An episode shown more than once is recorded the first time, on the lower channel when two show it at once.
+func TestFirstAiringIsPlanned(t *testing.T) {
+	now := time.Unix(10000, 0)
+	s := show{Title: "Made Up", SeriesID: "S1", EpisodeNumber: "S01E05"}
+	guide := map[string][]program{
+		"5.2":  {{show: s, Start: 50000, End: 51000}},
+		"11.1": {{show: s, Start: 20000, End: 21000}},
+		"9.1":  {{show: s, Start: 20000, End: 21000}, {show: s, Start: 90000, End: 91000}},
+		"20.1": {{show: s, Start: 40000, End: 41000}},
+	}
+	for range 50 { // a map is walked in a new order each time
+		for _, r := range []*rule{{ID: "r", Kind: "series", SeriesID: "S1"}, {ID: "r", Kind: "keyword", Title: "made up"}} {
+			db := &dvrDB{Rules: []*rule{r}}
+			expandRules(db, guide, now)
+			if len(db.Jobs) != 1 || db.Jobs[0].Channel != "9.1" || db.Jobs[0].Start != 20000 {
+				t.Fatalf("%s rule planned %s at %d (%d jobs), want 9.1 at 20000", r.Kind, db.Jobs[0].Channel, db.Jobs[0].Start, len(db.Jobs))
+			}
+		}
+	}
+}
+
 func TestPriorityConflicts(t *testing.T) {
 	db := &dvrDB{
 		Rules: []*rule{{ID: "low"}, {ID: "high", Priority: 2}},

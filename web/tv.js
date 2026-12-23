@@ -41,12 +41,14 @@ function toast(text, stay) {
 // The banner: channel, the show on now and what's next; shown after a change and on INFO.
 function banner(show) {
   clearTimeout(bannerTimer);
-  if (!show || !current) { $('banner').hidden = true; return; }
+  var r = current ? null : live.rec; // a recording: its name and how far in
+  if (!show || !(current || r)) { $('banner').hidden = true; return; }
   var c = channel(current), g = guide[current] || [], p = g[0], now = Date.now() / 1000;
-  $('b-num').textContent = current;
-  $('b-title').textContent = (c ? c.GuideName : '') + (p ? ' · ' + p.title : '');
-  $('b-sub').textContent = p ? clock(p.start) + ' – ' + clock(p.end) + (g[1] ? ' · then: ' + g[1].title : '') + ' · REC to record' : 'No guide for this channel';
-  $('b-bar').style.width = p ? Math.max(0, Math.min(100, (now - p.start) / (p.end - p.start) * 100)) + '%' : '0';
+  $('b-num').textContent = r ? '▶' : current;
+  $('b-title').textContent = r ? r.title + (r.episodeTitle ? ': ' + r.episodeTitle : '') : (c ? c.GuideName : '') + (p ? ' · ' + p.title : '');
+  $('b-sub').textContent = r ? place(recTime()) + ' of ' + place(recEnd()) : p ? clock(p.start) + ' – ' + clock(p.end) + (g[1] ? ' · then: ' + g[1].title : '') + ' · REC to record' : 'No guide for this channel';
+  var part = r ? recTime() / recEnd() : p ? (now - p.start) / (p.end - p.start) : 0;
+  $('b-bar').style.width = Math.max(0, Math.min(100, part * 100)) + '%';
   $('b-clock').textContent = clock(now);
   $('banner').hidden = false;
   bannerTimer = setTimeout(function () { $('banner').hidden = true; }, 6000);

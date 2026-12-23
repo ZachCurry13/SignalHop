@@ -46,6 +46,7 @@ func (m *manager) label(rep *tunerReport, me string, recording []string) {
 		}
 		delete(feeds, t.Channel) // one tuner per shared channel
 		t.Stream, t.Since, t.Shared = f.tag, f.started.Unix(), f.kinds["viewer"]+f.kinds["plex"]
+		slices.Sort(devices[t.Channel]) // the same order at every refresh
 		t.Devices = strings.Join(devices[t.Channel], ", ")
 		switch {
 		case slices.Contains(recording, t.Channel) || f.kinds["recording"] > 0:

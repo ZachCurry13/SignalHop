@@ -84,7 +84,9 @@ function detail(c, p) {
   b.textContent = p ? p.title + (p.episodeTitle ? ': ' + p.episodeTitle : '') : 'No guide here';
   d.appendChild(b);
   d.appendChild(document.createTextNode(' · ' + c.GuideNumber + ' ' + c.GuideName + (p ? ' · ' + clock(p.start) + ' – ' + clock(p.end) : '') + (j ? j.status === 'recording' ? ' · ● Recording now' : ' · ● Will be recorded' : '')));
-  small.textContent = (p && p.synopsis ? p.synopsis.slice(0, 160) + ' ' : '') + '· OK: watch or record · REC: ' + (j ? 'stop or cancel' : 'record') + ' · BACK: close';
+  var about = p && p.synopsis || '';
+  if (about.length > 160) about = about.slice(0, 157) + '…'; // leaves room for the line about the buttons
+  small.textContent = (about ? about + ' · ' : '') + 'OK: watch or record · REC: ' + (j ? 'stop or cancel' : 'record') + ' · BACK: close';
   d.appendChild(document.createElement('br'));
   d.appendChild(small);
 }

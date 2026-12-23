@@ -135,28 +135,21 @@ func expandRules(db *dvrDB, guide map[string][]program, now time.Time) {
 		j.ID, j.Status = newJobID(), "scheduled"
 		db.Jobs = append(db.Jobs, j)
 	}
+	// The first airing goes first, so a repeat on another channel never takes its place.
+	addShows := func(r *rule, want func(ch string, p program) bool) {
+		for _, a := range airings(guide, now, want) {
+			add(&job{Channel: a.Channel, Start: a.Start, End: a.End, show: a.show, Rule: r.ID})
+		}
+	}
 	horizon := now.Add(scheduleAhead).Unix()
 	for _, r := range db.Rules {
 		switch r.Kind {
 		case "series":
-			for ch, list := range guide {
-				if r.Channel != "" && ch != r.Channel {
-					continue
-				}
-				for _, p := range list {
-					if p.SeriesID == r.SeriesID && p.End > now.Unix() && (!r.NewOnly || p.First) {
-						add(&job{Channel: ch, Start: p.Start, End: p.End, show: p.show, Rule: r.ID})
-					}
-				}
-			}
+			addShows(r, func(ch string, p program) bool {
+				return p.SeriesID == r.SeriesID && (r.Channel == "" || ch == r.Channel) && (!r.NewOnly || p.First)
+			})
 		case "keyword":
-			for ch, list := range guide {
-				for _, p := range list {
-					if p.End > now.Unix() && p.Start <= horizon && keywordMatch(r, p.show) {
-						add(&job{Channel: ch, Start: p.Start, End: p.End, show: p.show, Rule: r.ID})
-					}
-				}
-			}
+			addShows(r, func(_ string, p program) bool { return p.Start <= horizon && keywordMatch(r, p.show) })
 		case "time":
 			for _, start := range occurrences(r, now.Add(-time.Duration(r.Minutes)*time.Minute), horizon) {
 				add(&job{Channel: r.Channel, Start: start, End: start + int64(r.Minutes)*60, show: show{Title: r.Title}, Rule: r.ID})

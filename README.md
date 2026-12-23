@@ -232,7 +232,7 @@ schedule unless that `.signalhop` folder is moved along.
   more of watching, it also offers to keep what was already watched (the show so far, or
   the last few minutes) as its own clip, taken from the rewind buffer. Tapping a show in
   the Guide offers recording that show, or the series (new episodes only, or every episode
-  once). **Recordings → Rules** records a channel at a set time, once, daily,
+  once), each at its first airing. **Recordings → Rules** records a channel at a set time, once, daily,
   on weekdays or weekly. The guide reaches about two days ahead, so series recordings are
   planned that far ahead and topped up as the guide moves on. **Edit** on a rule changes
   it in place and plans its upcoming recordings again; recordings already made stay.
@@ -348,9 +348,10 @@ tuners: Plex watching a channel that is already open in SignalHop needs no extra
     **OK** watches a show on now or offers to record a later one (or its series).
   - **REC** records the show on now, and after a minute of watching offers to keep what was
     already watched too. On a show set to record, it offers to stop or cancel that.
-  - **INFO** shows the banner, **❚❚ ▶ ◀◀ ▶▶ ■** pause, play, go back
-    10 s, ahead 30 s and back to live, **CC** turns captions on where the TV's player
-    has them. The colored buttons open Recordings, the Guide, the list and Help.
+  - **INFO** shows the banner (for a recording, its name and how far in),
+    **❚❚ ▶ ◀◀ ▶▶ ■** pause, play, go back 10 s, ahead 30 s and back to live, **CC** turns
+    captions on where the TV's player has them. The colored buttons open Recordings, the
+    Guide, the list and Help.
   - It is written for old TV browsers (LG webOS 4 and later) and leaves out guide search,
     Multiview, the antenna screen and settings, which stay on the full page.
 

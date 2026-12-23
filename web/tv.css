@@ -31,13 +31,13 @@ html, body { margin: 0; height: 100%; background: var(--video-backdrop); color: 
 .ghead span { flex: 1; }
 .grows { flex: 1; min-height: 0; overflow: hidden; }
 .row { display: flex; height: 50px; margin-bottom: 6px; }
-.row .rch { width: 10.5rem; font-weight: 600; display: flex; align-items: center; overflow: hidden; white-space: nowrap; }
+.row .rch { flex: none; width: 10.5rem; box-sizing: border-box; padding-right: 8px; font-weight: 600; line-height: 50px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .row .shows { flex: 1; position: relative; overflow: hidden; }
 .cell { position: absolute; top: 0; bottom: 0; box-sizing: border-box; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 40px; }
 .cell.now { border-color: var(--main-button); }
 .cell.rec { border: 2px solid var(--recording); }
 .cell.rec:before { content: "● "; color: var(--recording); }
-.cell.focus { outline-offset: -5px; -webkit-transform: none; transform: none; } /* inside, because the row cuts off what sticks out */
+.cell.focus, .rch.focus { outline-offset: -5px; -webkit-transform: none; transform: none; } /* inside, because the row cuts off what sticks out */
 /* The focused show, above the grid where the eye already is. */
 .detail { flex: none; height: 5.6rem; margin-bottom: 10px; background: var(--panel); border-radius: 10px; padding: 10px 16px; box-sizing: border-box; overflow: hidden; }
 .detail small { color: var(--text-muted); }

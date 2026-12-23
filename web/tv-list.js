@@ -83,7 +83,10 @@ function mark() {
   if (!t.length || $('side').hidden) return;
   side.at = Math.max(0, Math.min(side.at, t.length - 1));
   t[side.at].classList.add('focus');
-  if (side.zone === 'list') t[side.at].scrollIntoView(false);
+  if (side.zone === 'list') { // kept in the middle, so what comes next shows too
+    var list = $('list'), b = t[side.at].getBoundingClientRect();
+    list.scrollTop += (b.top + b.bottom) / 2 - list.getBoundingClientRect().top - list.clientHeight / 2;
+  }
 }
 // sideKey handles a remote key while the panel is open.
 function sideKey(k) {
