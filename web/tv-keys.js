@@ -62,7 +62,11 @@ document.addEventListener('keydown', function (e) {
   e.preventDefault();
   if (k === 'ok' && digits) { tuneDigits(); return; }
   if (!$('menu').hidden) { menuKey(k); return; }
-  if (!$('help').hidden) { if (k === 'back' || k === 'ok' || k === 'blue') $('help').hidden = true; return; }
+  if (!$('help').hidden) {
+    if (k === 'back' || k === 'ok' || k === 'blue') { $('help').scrollTop = 0; $('help').hidden = true; }
+    if (k === 'up' || k === 'down') $('help').scrollTop += k === 'up' ? -200 : 200; // a smaller screen does not fit it all
+    return;
+  }
   if (!$('grid').hidden) { if (k === 'guide' || k === 'green') closeGuide(); else if (k === 'rec' || !anywhere(k)) gridKey(k); return; }
   if (anywhere(k)) return;
   if (!$('side').hidden) sideKey(k); else watchKey(k);

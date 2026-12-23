@@ -5,7 +5,7 @@
 .channel-item.is-hidden .channel { border-style: dashed; }
 
 #help-btn { border-color: var(--focus-ring); font-weight: 700; }
-@media (max-width: 700px) { #help-btn .label { display: none; } }
+@media (max-width: 1400px) { #help-btn .label { display: none; } }
 
 .tour { width: min(460px, 94vw); }
 .tour h2 { margin: 0 0 8px; }

@@ -71,7 +71,7 @@ function warnRecording(status) {
 
 function jobLine(j) {
   const parts = [`${j.channel}`, when(j.start)];
-  if ((j.file || '').startsWith('Clips/')) parts.unshift('✂ Clip');
+  if (isClip(j)) parts.unshift('✂ Clip');
   if (j.status === 'recording') parts.push('recording now');
   else if (j.status === 'processing') parts.push(j.error ? 'converting (' + j.error + ')' : 'converting…');
   else if (j.length) parts.push(fmtTime(j.length));

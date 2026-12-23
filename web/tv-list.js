@@ -40,6 +40,7 @@ function renderChannels() {
 function renderRecordings() {
   api('/api/dvr').then(function (d) {
     dvr = d;
+    if (side.view !== 'recordings') return; // closed or changed while this loaded
     var list = $('list');
     list.innerHTML = '';
     list.appendChild(group('Recordings · Back returns to channels'));

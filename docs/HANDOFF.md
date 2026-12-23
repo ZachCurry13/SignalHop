@@ -25,6 +25,9 @@ Where the project stands, for picking the work up again.
   and hls.js then starts at the oldest chunk offered. Test clips with an even 30 hide faults
   in rewinding, captions and clip times.
 - The service worker keeps the page from the second visit on, so test it with two.
+- Look at a layout with show pictures, channel logos and about 40 channels, at phone, laptop
+  and TV size (the TV app is 1920x1080). A small made-up guide without pictures hides faults.
+- The page's scripts share one set of names; `TestScriptNamesOnce` fails when two use the same.
 
 ## Ideas, not started
 

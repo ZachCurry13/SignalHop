@@ -74,9 +74,10 @@ function showMenu(c, p, anchor) {
   const box = anchor.getBoundingClientRect();
   const host = guideDlg.getBoundingClientRect();
   menu.style.left = Math.max(8, Math.min(box.left - host.left, host.width - 308)) + 'px'; // a show can start left of the screen
-  menu.style.top = box.bottom - host.top + 4 + 'px';
-  menu.hidden = false;
-  menu.querySelector('button').focus();
+  menu.hidden = false; // shown first: its height decides where it fits on the screen
+  const top = Math.min(box.bottom - host.top + 4, guideDlg.clientHeight - menu.offsetHeight - 8);
+  menu.style.top = guideDlg.scrollTop + Math.max(8, top) + 'px';
+  menu.querySelector('button').focus({ preventScroll: true });
 }
 
 async function openGuide() {
@@ -88,7 +89,8 @@ async function openGuide() {
   const now = Date.now() / 1000;
   const start = Math.floor((guideFrom || now) / 1800) * 1800; // on the half hour
   $('#guide-jumps').replaceChildren(...guideJumps().map(([label, t]) => {
-    const b = btn(label, () => { guideFrom = t; openGuide(); });
+    const b = btn(label, () => { guideFrom = t; endSearch(); openGuide(); });
+    b.dataset.from = t;
     b.setAttribute('aria-pressed', String(guideFrom === t));
     return b;
   }));

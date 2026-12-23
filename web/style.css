@@ -14,6 +14,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
   padding-top: max(10px, env(safe-area-inset-top));
 }
+@media (min-width: 801px) and (max-width: 1400px) { .bar { gap: 8px; } .bar .icon-btn { padding: 6px 9px; } } /* one row on a 1280 px laptop */
 .brand { font-weight: 700; font-size: 1.15rem; margin-right: auto; }
 .version { font-weight: 400; font-size: .8rem; color: var(--text-muted); font-family: var(--font-numbers); }
 .badge {

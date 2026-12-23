@@ -103,7 +103,8 @@ first one found is used, and the others are offered in **⚙ Settings → Tuner 
   channel, Backspace goes back to the previous channel, Space pauses, Left/Right jump back
   10 seconds or ahead 30, F full screen, C captions, M mute, G Guide, R Recordings, ? Help.
   On a phone, swipe left or right on the video. The **↩** button also goes back.
-- **Help:** the **? Help** button at the top right (or the ? key) opens a short user guide
+- **Help:** the **? Help** button at the top right (only **?** on smaller screens), or the
+  ? key, opens a short user guide
   with a search box and the quick keys. A welcome tour opens on each browser's first visit;
   Help can show it again.
 - **Sleep** stops playback and frees the tuner after 30, 60 or 90 minutes, or when the
@@ -262,7 +263,7 @@ schedule unless that `.signalhop` folder is moved along.
   being recorded shares the recording's tuner and needs no second one.
 - **The Recordings list:** a **Continue watching** row (on the page and the TV app) for
   recordings stopped part way; recordings of the same series grouped under one poster
-  from the guide, with a dot on unwatched ones. Shows that were missed or failed are listed
+  from the guide (its clips in a group of their own), with a dot on unwatched ones. Shows that were missed or failed are listed
   at the top for a week, with the reason. **Download…** saves the recording as is,
   or a **smaller copy for a phone** (480p MP4, made while it downloads, one at a time;
   it keeps the server's processor busy, so it is slow on small NAS boxes).

@@ -2,7 +2,8 @@
 // Recordings grouped by series, with the guide's picture as a poster, a dot on
 // unwatched ones, and a "Continue watching" row for recordings stopped part way.
 
-function seriesKey(j) { return j.seriesId || 't:' + j.title.toLowerCase(); }
+const isClip = (j) => (j.file || '').startsWith('Clips/');
+function seriesKey(j) { return (isClip(j) ? 'clip:' : '') + (j.seriesId || 't:' + j.title.toLowerCase()); }
 const unwatched = (j) => j.status === 'done' && !j.watched && !(pos(j) > 30);
 const partWatched = (j) => j.status === 'done' && !j.watched && pos(j) > 30;
 
@@ -42,7 +43,9 @@ function groupRecordings(done, row) {
     const n = list.filter(unwatched).length;
     const name = el('b', null, list[0].title);
     if (n) name.prepend(el('span', 'unseen-dot'));
-    sum.append(name, el('span', 'hint', `${list.length} recordings` + (n ? ` · ${n} unwatched` : '')));
+    const text = el('div');
+    text.append(name, el('div', 'hint', (isClip(list[0]) ? `✂ ${list.length} clips` : `${list.length} recordings`) + (n ? ` · ${n} unwatched` : '')));
+    sum.append(text);
     box.append(sum, ...list.map((j) => withPoster(row(j), j)));
     out.push(box);
   }

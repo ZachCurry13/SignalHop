@@ -75,7 +75,9 @@
 /* Recordings: series groups, posters, continue watching (recgroups.js) */
 #rec-list .item > .show-pic { width: 72px; height: 54px; }
 details.series { border-bottom: 1px solid var(--border); }
-details.series > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 8px 4px; cursor: pointer; }
+details.series > summary { display: flex; align-items: center; gap: 8px; padding: 8px 4px; cursor: pointer; overflow-wrap: anywhere; }
+details.series > summary::after { content: "▸"; margin-left: auto; color: var(--text-muted); }
+details.series[open] > summary::after { content: "▾"; }
 details.series > summary .show-pic { width: 72px; height: 54px; margin: 0; }
 details.series > .item { padding-left: 24px; }
 .unseen-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--main-button); margin-right: 6px; vertical-align: middle; }

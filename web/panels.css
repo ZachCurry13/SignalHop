@@ -29,6 +29,9 @@
 .check select { padding: 4px 6px; background: var(--card); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font: inherit; }
 
 .guide-dialog { width: min(1100px, 96vw); max-height: 90dvh; }
+/* The grid or the results take the height that is left, so only they scroll. A short screen scrolls as a whole. */
+@media (min-height: 600px) { .guide-dialog[open] { display: flex; flex-direction: column; } }
+#ask-btn { align-self: start; }
 .guide-grid { overflow: auto; max-height: 70dvh; font-size: .85rem; }
 .g-row { display: grid; grid-template-columns: 9rem 1fr; border-bottom: 1px solid var(--border); min-width: 640px; }
 .g-head { position: sticky; top: 0; background: var(--panel); color: var(--text-muted); z-index: 1; }

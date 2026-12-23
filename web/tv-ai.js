@@ -23,6 +23,7 @@ function runAsk() {
   toast('✨ Asking…', true);
   api('/api/ai/ask?q=' + encodeURIComponent(q)).then(function (r) {
     toast('');
+    closeGuide(); // opened while the answer was on its way: it would cover it
     openSide('channels');
     side.view = 'ask';
     var list = $('list'), now = Date.now() / 1000;
