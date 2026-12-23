@@ -60,16 +60,15 @@ func cleanName(s string) string {
 //
 //	Show/Season 01/Show - S01E16 - Episode Title.mkv     (episode numbers known)
 //	Show/Season 2026/Show - 2026-12-10 - Title.mkv       (news, sports: by date)
-//	Movies/Title (1999)/Title (1999).mkv                 (movies)
+//	Movies/Title (1999)/Title (1999).mkv                 (movies; the guide has no year for those from before 1970)
 func libraryPath(j *job) string {
 	name := cleanName(j.Title)
 	start := time.Unix(j.Start, 0)
 	if j.movie() {
-		year := start.Year()
+		base := name
 		if j.Airdate > 0 {
-			year = time.Unix(j.Airdate, 0).UTC().Year()
+			base = fmt.Sprintf("%s (%d)", name, time.Unix(j.Airdate, 0).UTC().Year())
 		}
-		base := fmt.Sprintf("%s (%d)", name, year)
 		return filepath.Join("Movies", base, base+".mkv")
 	}
 	if m := episodeRe.FindStringSubmatch(j.EpisodeNumber); m != nil {
@@ -79,13 +78,17 @@ func libraryPath(j *job) string {
 		}
 		return filepath.Join(name, "Season "+pad2(m[1]), file+".mkv")
 	}
-	file := fmt.Sprintf("%s - %s", name, start.Format("2006-01-02"))
+	day := start
+	if j.Airdate > 0 && j.EpisodeNumber+j.EpisodeTitle != "" { // the day it first aired, which media servers go by; without either it is the series' first
+		day = time.Unix(j.Airdate, 0).UTC()
+	}
+	file := fmt.Sprintf("%s - %s", name, day.Format("2006-01-02"))
 	if j.EpisodeTitle != "" {
 		file += " - " + cleanName(j.EpisodeTitle)
 	} else {
 		file += " - " + start.Format("15.04") // two airings on one day stay apart
 	}
-	return filepath.Join(name, fmt.Sprintf("Season %d", start.Year()), file+".mkv")
+	return filepath.Join(name, fmt.Sprintf("Season %d", day.Year()), file+".mkv")
 }
 
 // pad2 writes a season or episode number with at least two digits: "1" and "001" become "01".

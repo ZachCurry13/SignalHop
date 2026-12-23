@@ -6,14 +6,19 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 )
 
 // deleteRecording removes a recording's files and its entry. One still being made is
-// stopped first, and so is its conversion.
+// stopped first, and so is its conversion. What a rule could record again, a show still on
+// or a later airing of the episode, stays in the list as "deleted" (dropOld forgets it).
 func (d *dvr) deleteRecording(id string) error {
 	d.stopRecording(id)
+	recorded := false
 	saveIgnoringDamage(d.store.update(func(db *dvrDB) {
-		if j := db.job(id); j != nil && j.Status == "processing" { // the worker skips it from now on
+		j := db.job(id)
+		recorded = j != nil && (j.Status == "done" || j.Status == "processing")
+		if j != nil && j.Status == "processing" { // the worker skips it from now on
 			j.Status, j.Error = "failed", "Converting was stopped to delete this."
 		}
 	}))
@@ -26,8 +31,14 @@ func (d *dvr) deleteRecording(id string) error {
 			if j.ID != id {
 				return false
 			}
-			kept = d.removeFiles(j)
-			return kept == nil
+			if kept = d.removeFiles(j); kept != nil {
+				return false
+			}
+			if j.clip() || j.End <= time.Now().Unix() && !(recorded && episodeKey(j.show) != "") {
+				return true
+			}
+			j.Status, j.Error, j.File, j.Size = "deleted", "", "", 0
+			return false
 		})
 	})
 	return cmp.Or(kept, err)

@@ -24,7 +24,8 @@ func TestShowAndMovieCast(t *testing.T) {
 		case r.URL.Path == "/episodes/99/guestcast":
 			w.Write([]byte(`[{"person":{"id":2,"name":"Guest Star"},"character":{"name":"Villain"}}]`))
 		case r.URL.Path == "/w/api.php":
-			w.Write([]byte(`{"search":[{"id":"Q1","label":"Test Movie","description":"1960 film by someone"},{"id":"Q2","label":"Test Movie","description":"1994 film by someone else"},{"id":"Q3","label":"Test Movie","description":"1994 novel"}]}`))
+			w.Write([]byte(`{"search":[{"id":"Q1","label":"Test Movie","description":"1960 film by someone"},{"id":"Q2","label":"Test Movie","description":"1994 film by someone else"},{"id":"Q3","label":"Test Movie","description":"1994 novel"},
+				{"id":"Q4","label":"Remade Movie","description":"2003 film by someone"},{"id":"Q2","label":"Remade Movie","description":"1950 film by someone else"}]}`))
 		case r.URL.Path == "/sparql":
 			if !strings.Contains(r.URL.Query().Get("query"), "wd:Q2 ") {
 				t.Errorf("wrong film asked: %s", r.URL.Query().Get("query"))
@@ -47,6 +48,9 @@ func TestShowAndMovieCast(t *testing.T) {
 	m, err := movieCast(context.Background(), show{Title: "Test Movie", Airdate: air, Filter: []string{"Movies"}})
 	if err != nil || len(m.Cast) != 1 || m.Cast[0].ID != "Q10" || !strings.HasPrefix(m.Cast[0].Image, "https://") {
 		t.Fatalf("movie cast = %+v, %v", m, err)
+	}
+	if _, err := movieCast(context.Background(), show{Title: "Remade Movie", Filter: []string{"Movies"}}); err != nil { // no date: the 1950 one
+		t.Fatal(err)
 	}
 	if _, err := showCast(context.Background(), show{Title: "Nothing"}); err == nil {
 		t.Fatal("a show with no cast should say so")

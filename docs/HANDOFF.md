@@ -28,6 +28,10 @@ Where the project stands, for picking the work up again.
 - Look at a layout with show pictures, channel logos and about 40 channels, at phone, laptop
   and TV size (the TV app is 1920x1080). A small made-up guide without pictures hides faults.
 - The page's scripts share one set of names; `TestScriptNamesOnce` fails when two use the same.
+- The real guide, as of December 2026: one page covers a little over four hours; movies have a
+  series ID too (`MV…`); movies from before 1970 have no air date; a newscast's air date is the
+  day its series began. Check the guide, rules and file names against a saved copy of the real
+  guide (kept out of the repo). Made-up shows had hidden faults in all three.
 
 ## Ideas, not started
 

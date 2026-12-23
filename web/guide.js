@@ -56,7 +56,7 @@ function showMenu(c, p, anchor) {
     const job = planFor(c.GuideNumber, p.start);
     if (job) items.push(item(job.status === 'recording' ? '● Stop recording' : '● Cancel the recording', async () => { await unplan(job); openGuide(); }));
     else items.push(item('● Record this show', () => rec('/api/dvr/record', { channel: c.GuideNumber, start: p.start }, `${p.title} will be recorded.`)));
-    if (p.seriesId) {
+    if (p.seriesId && !(p.filter || []).includes('Movies')) { // a movie has an id too, but no episodes
       items.push(item('● Record series: new episodes', () => rec('/api/dvr/rules', { kind: 'series', seriesId: p.seriesId, newOnly: true }, `New episodes of ${p.title} will be recorded.`)));
       items.push(item('● Record series: all episodes', () => rec('/api/dvr/rules', { kind: 'series', seriesId: p.seriesId }, `All episodes of ${p.title} will be recorded, each once.`)));
     }

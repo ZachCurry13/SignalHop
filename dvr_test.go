@@ -11,6 +11,7 @@ import (
 
 func TestLibraryNames(t *testing.T) {
 	start := time.Date(2026, 12, 10, 19, 30, 0, 0, time.Local).Unix()
+	aired := func(y int, m time.Month, d int) int64 { return time.Date(y, m, d, 0, 0, 0, 0, time.UTC).Unix() }
 	cases := []struct {
 		j    job
 		want string
@@ -21,9 +22,16 @@ func TestLibraryNames(t *testing.T) {
 			"Nature/Season 42/Nature - S42E108.mkv"},
 		{job{Start: start, show: show{Title: "Evening News"}},
 			"Evening News/Season 2026/Evening News - 2026-12-10 - 19.30.mkv"},
-		{job{Start: start, show: show{Title: "Big Movie", Filter: []string{"Movies"},
-			Airdate: time.Date(1999, 6, 1, 0, 0, 0, 0, time.UTC).Unix()}},
+		{job{Start: start, show: show{Title: "Evening News", Airdate: aired(2005, 2, 28)}}, // when the series began
+			"Evening News/Season 2026/Evening News - 2026-12-10 - 19.30.mkv"},
+		{job{Start: start, show: show{Title: "World News", EpisodeNumber: "S2026E343", Airdate: aired(2026, 12, 9)}}, // a rerun
+			"World News/Season 2026/World News - 2026-12-09 - 19.30.mkv"},
+		{job{Start: start, show: show{Title: "Musicians", EpisodeTitle: "A Band", Airdate: aired(2025, 2, 20)}},
+			"Musicians/Season 2025/Musicians - 2025-02-20 - A Band.mkv"},
+		{job{Start: start, show: show{Title: "Big Movie", Filter: []string{"Movies"}, Airdate: aired(1999, 6, 1)}},
 			"Movies/Big Movie (1999)/Big Movie (1999).mkv"},
+		{job{Start: start, show: show{Title: "Old Movie", Filter: []string{"Movies"}}},
+			"Movies/Old Movie/Old Movie.mkv"},
 		{job{Start: start, show: show{Title: "../../etc/passwd: \x07Who?", EpisodeNumber: "S1E2", EpisodeTitle: "a/b"}},
 			"etc passwd Who/Season 01/etc passwd Who - S01E02 - a b.mkv"},
 	}

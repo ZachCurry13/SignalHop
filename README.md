@@ -234,7 +234,9 @@ schedule unless that `.signalhop` folder is moved along.
   the Guide offers recording that show, or the series (new episodes only, or every episode
   once), each at its first airing. **Recordings → Rules** records a channel at a set time, once, daily,
   on weekdays or weekly. The guide reaches about two days ahead, so series recordings are
-  planned that far ahead and topped up as the guide moves on. **Edit** on a rule changes
+  planned that far ahead and topped up as the guide moves on. It is read again every hour:
+  when a station moves or lengthens a planned show, the recording follows. A show the guide
+  gives neither an episode number nor an episode title counts as new each time it is on. **Edit** on a rule changes
   it in place and plans its upcoming recordings again; recordings already made stay.
 - **Clips:** **✂ Clip** in the rewind bar (live TV, or a saved recording being played)
   picks a start and an end and saves that part as an MP4 in a `Clips` folder, ready to
@@ -242,7 +244,7 @@ schedule unless that `.signalhop` folder is moved along.
 - **Follow a team, or record by words:** in **Recordings → Rules**, words such as a team's
   name record every show whose title or episode title has them, on any channel. "Sports
   only" limits them to games (the guide names the teams there, e.g. "Vikings at Bears");
-  "Every show" catches anything, such as "Christmas".
+  "Every show" catches anything, such as "Christmas". A movie is recorded once.
 - **Priority:** each rule can be Normal, High or Highest. When more recordings overlap
   than there are tuners, recordings under way keep going, then higher priority wins, then
   the earlier start.
@@ -268,8 +270,9 @@ schedule unless that `.signalhop` folder is moved along.
   or a **smaller copy for a phone** (480p MP4, made while it downloads, one at a time;
   it keeps the server's processor busy, so it is slow on small NAS boxes).
 - **Names:** `Show/Season 01/Show - S01E04 - Episode.mkv`; shows the guide numbers by
-  date get `Show/Season 2026/Show - 2026-12-10 - Episode.mkv`; movies get
-  `Title (Year)/Title (Year).mkv` in the movies folder. Captions are saved beside the video as
+  date get `Show/Season 2026/Show - 2026-12-10 - Episode.mkv`, with the day the episode first aired; movies get
+  `Title (Year)/Title (Year).mkv` in the movies folder, or no year when the guide has none (movies
+  from before 1970). Captions are saved beside the video as
   `.en.srt`. Names come from the guide; media servers then match them to their own data.
   When the folder already holds the show or movie under a tagged name such as `Show {tmdb-1234}` or
   `Show [tvdb-5678]`, recordings go into that folder, so an existing library keeps its match.
@@ -308,8 +311,8 @@ schedule unless that `.signalhop` folder is moved along.
   **Delete the oldest recordings while free space is low** removes the oldest finished
   recordings until free space is back above the low-space level (50 GB by default); and
   recordings watched to the end can be deleted 30 days later. Clips, and anything recording
-  or converting, are never touched. Deleted recordings are listed under **Recorded → Cleaned up**,
-  and an episode cleaned up is not recorded again by an "every episode" rule.
+  or converting, are never touched. What it deleted is listed under **Recorded → Cleaned up**.
+  An episode that was cleaned up, or deleted by hand, is not recorded again by a rule for 90 days.
 - **Library refresh (optional):** with Plex, Jellyfin or Emby set in **⚙ Settings →
   Plex, Jellyfin or Emby** (address and Plex token or API key), each saved recording asks that server
   to look for new files, so it shows up at once. **Test** checks the address and key.

@@ -109,6 +109,7 @@ func (d *dvr) planner(now time.Time) func(*dvrDB) {
 
 // expandRules adds the shows that rules ask for to the job list.
 func expandRules(db *dvrDB, guide map[string][]program, now time.Time) {
+	followGuide(db, guide)
 	have := map[string]bool{}    // channel@start
 	episode := map[string]bool{} // series/episode already recorded or planned
 	for _, j := range db.Jobs {
@@ -161,10 +162,13 @@ func expandRules(db *dvrDB, guide map[string][]program, now time.Time) {
 // episodeKey identifies an episode across channels and repeats; "" when unknown.
 func episodeKey(s show) string {
 	switch {
+	case s.SeriesID != "" && s.movie(): // a movie is its own only episode
+		return s.SeriesID
 	case s.SeriesID != "" && s.EpisodeNumber != "":
 		return s.SeriesID + "/" + s.EpisodeNumber
 	case s.SeriesID != "" && s.EpisodeTitle != "":
-		return s.SeriesID + "/" + s.EpisodeTitle
+		// With the air date, which a rerun keeps: a team's next game against the same team has the same title.
+		return s.SeriesID + "/" + s.EpisodeTitle + "/" + itoa64(s.Airdate)
 	}
 	return ""
 }
@@ -199,7 +203,7 @@ func dropOld(jobs []*job, now time.Time) []*job {
 	out := jobs[:0]
 	for _, j := range jobs {
 		gone := j.Status == "cancelled" || j.Status == "missed" || (j.Status == "failed" && j.Raw == "")
-		if (gone && now.Unix()-j.End > 7*24*3600) || (j.Status == "cleaned" && now.Unix()-j.End > 90*24*3600) {
+		if (gone && now.Unix()-j.End > 7*24*3600) || ((j.Status == "cleaned" || j.Status == "deleted") && now.Unix()-j.End > 90*24*3600) {
 			log.Printf("DVR: forgetting %s (%s)", j.Title, j.Status)
 			continue
 		}

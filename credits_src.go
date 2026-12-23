@@ -137,12 +137,9 @@ func movieCast(ctx context.Context, s show) (castInfo, error) {
 			continue
 		}
 		y, _ := strconv.Atoi(m[1])
-		d := y - want
-		if s.Airdate == 0 {
-			d = 0
-		}
-		if d < 0 {
-			d = -d
+		d := max(y-want, want-y)
+		if s.Airdate == 0 { // the guide has no date for films from before 1970: the first of those, else any
+			d = min(max(y-1969, 0), 1)
 		}
 		if d < gap {
 			best, gap = f.ID, d

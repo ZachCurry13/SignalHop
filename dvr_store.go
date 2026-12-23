@@ -43,7 +43,7 @@ type job struct {
 	End         int64  `json:"end"`
 	show
 	Rule     string       `json:"rule,omitempty"`
-	Status   string       `json:"status"` // scheduled, recording, processing, done, failed, missed, cancelled
+	Status   string       `json:"status"` // scheduled, recording, processing, done, failed, missed, cancelled, cleaned (by cleanup), deleted (by hand)
 	Error    string       `json:"error,omitempty"`
 	Began    int64        `json:"began,omitempty"` // when bytes started arriving
 	Length   float64      `json:"length,omitempty"`

@@ -9,7 +9,7 @@ import (
 )
 
 // upcoming returns about two days of shows for scheduling. The free guide service
-// answers in pages of a few hours and refuses starts more than about two days ahead.
+// answers in pages of a little over four hours and refuses starts more than about two days ahead.
 func (g *guide) upcoming() map[string][]program {
 	t := g.dev.current()
 	if t == nil {
@@ -24,7 +24,12 @@ func (g *guide) upcoming() map[string][]program {
 	all := map[string][]program{}
 	seen := map[string]bool{}
 	now := time.Now().Unix()
-	for _, ahead := range []int64{0, 8, 16, 24, 32, 40} {
+	// shortcut: the page length was measured, measure again if a channel's guide has holes.
+	for ahead := int64(0); ahead <= 44; ahead += 4 {
+		if time.Since(g.longAt) > 30*time.Second {
+			log.Print("guide (scheduling): slow, the later hours come with the next refresh")
+			break // a recording may be waiting for this
+		}
 		start := int64(0)
 		if ahead > 0 {
 			start = now + ahead*3600

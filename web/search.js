@@ -22,7 +22,7 @@ function foundCard(f) {
   const acts = el('div', 'acts');
   // run does what a button says, then draws the cards again with what is planned now
   const run = (fn) => async () => { try { await fn(); } catch (e) { toast('rec', e.message); } showCards(found); };
-  if (dvr.enabled && f.seriesId) {
+  if (dvr.enabled && f.seriesId && !f.movie) {
     for (const [label, newOnly] of [['Series: new', true], ['Series: all', false]]) {
       const b = btn(label, run(async () => {
         dvr = await postJSON('/api/dvr/rules', { kind: 'series', seriesId: f.seriesId, newOnly });
@@ -105,7 +105,7 @@ async function runSearch() {
     if (token !== searchToken) return;
     showCards(shows);
     $('#search-note').textContent = (found.length
-      ? `${browseKind ? `${browseKind}: ${found.length}` : `${found.length} show${found.length > 1 ? 's' : ''}`} found in the next two days`
+      ? `${browseKind ? `${browseKind}: ${found.length}` : `${found.length === 40 ? 'The first ' : ''}${found.length} show${found.length > 1 ? 's' : ''}`} found in the next two days`
       : 'Nothing found in the next two days. The free guide reaches about two days ahead.')
       + (dvr.enabled ? '' : '. ' + (dvr.off || 'Recording is off.'));
   } catch (e) {

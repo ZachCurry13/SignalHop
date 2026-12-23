@@ -63,12 +63,12 @@ func userText(s string) string {
 func registerDVR(mux *http.ServeMux, d *dvr) {
 	registerDownload(mux, d)
 	registerClip(mux, d)
-	mux.HandleFunc("GET /api/dvr", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("GET /api/dvr", func(w http.ResponseWriter, r *http.Request) {
 		if d == nil {
 			writeJSON(w, http.StatusOK, dvrView{Jobs: []job{}, Rules: []rule{}, Off: dvrOff, Found: foundFolders()})
 			return
 		}
-		writeJSON(w, http.StatusOK, d.view())
+		writeLong(w, r, d.view())
 	})
 	if d == nil {
 		return

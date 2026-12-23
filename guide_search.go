@@ -26,9 +26,10 @@ type found struct {
 // searchGuide finds shows in the next two days whose title or episode title contains q.
 func searchGuide(all map[string][]program, q string, now time.Time) []found {
 	q = strings.ToLower(strings.TrimSpace(q))
-	return groupShows(all, now, func(_ string, p program) bool {
+	out := groupShows(all, now, func(_ string, p program) bool {
 		return strings.Contains(strings.ToLower(p.Title), q) || strings.Contains(strings.ToLower(p.EpisodeTitle), q)
 	})
+	return out[:min(len(out), 40)] // two letters match hundreds (search.js says when there may be more)
 }
 
 // guideKinds are the guide's own show kinds offered as Browse buttons.
@@ -74,8 +75,8 @@ func groupShows(all map[string][]program, now time.Time, match func(ch string, p
 			f.Airings = append(f.Airings, a)
 		}
 	}
-	out := make([]found, 0, min(len(order), 40))
-	for _, f := range order[:min(len(order), 40)] {
+	out := make([]found, 0, len(order))
+	for _, f := range order {
 		out = append(out, *f)
 	}
 	return out
@@ -88,7 +89,7 @@ func (g *guide) registerSearch(mux *http.ServeMux) {
 				jsonError(w, http.StatusBadRequest, "unknown kind")
 				return
 			}
-			writeJSON(w, http.StatusOK, byKind(g.upcoming(), k, time.Now()))
+			writeLong(w, r, byKind(g.upcoming(), k, time.Now()))
 			return
 		}
 		q := r.URL.Query().Get("q")
@@ -96,7 +97,7 @@ func (g *guide) registerSearch(mux *http.ServeMux) {
 			jsonError(w, http.StatusBadRequest, "type 2 to 60 letters")
 			return
 		}
-		writeJSON(w, http.StatusOK, searchGuide(g.upcoming(), q, time.Now()))
+		writeLong(w, r, searchGuide(g.upcoming(), q, time.Now()))
 	})
 }
 

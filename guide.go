@@ -148,14 +148,14 @@ func trimGuide(all map[string][]program) map[string][]program {
 }
 
 func (g *guide) register(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/guide", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, http.StatusOK, g.get())
+	mux.HandleFunc("GET /api/guide", func(w http.ResponseWriter, r *http.Request) {
+		writeLong(w, r, g.get())
 	})
 	g.registerLogos(mux)
 	g.registerScore(mux)
 	g.registerCredits(mux)
 	// About two days ahead, for the TV guide grid; the same pages scheduling uses.
-	mux.HandleFunc("GET /api/guide/ahead", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, http.StatusOK, aheadOnly(g.upcoming(), time.Now().Unix()))
+	mux.HandleFunc("GET /api/guide/ahead", func(w http.ResponseWriter, r *http.Request) {
+		writeLong(w, r, aheadOnly(g.upcoming(), time.Now().Unix()))
 	})
 }
